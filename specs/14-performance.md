@@ -104,8 +104,8 @@ lets it, and never below the poor band. A fourth number, `doomfire-conpty`, is t
 own ceiling: the demo through the pseudo console with its output read and dropped. OneTerm
 ships a newer host than the system's (specs/01, R15): OneTerm's `scripts/conpty.sh` puts it beside the
 binaries, and every number of OneTerm is taken with it. `tools/doomfire.sh` runs that script
-through the link (`apps/oneterm`) when it is checked out, and says so when it measures the
-system's host instead.
+where `tools/oneterm.sh` has fetched the app (`.tmp/oneterm-check`), and says so when it
+measures the system's host instead.
 
 ## Baselines
 

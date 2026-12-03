@@ -115,8 +115,11 @@ pub fn bar_chart_page() -> Div {
 fn topology(lit: quadra::Signal<Option<Hit>>) -> Graph {
     let node = |id: &'static str, kind: &'static str, status: Status, (x, y): (f32, f32)| {
         let face = move || {
-            let line =
-                row().align_items(Align::Center).gap(token::SPACE_SM).height(40.0).padding_x(token::SPACE_LG);
+            let line = row()
+                .align_items(Align::Center)
+                .gap(token::SPACE_SM)
+                .height(quadra::by_text(40.0))
+                .padding_x(token::SPACE_LG);
             let line =
                 line.bg(token::PANEL).radius(token::RADIUS_MD).border(1.0).border_color(token::LINE_STRONG);
             line.child(status_mark(status)).child(plain_badge(kind, Tone::Primary)).child(text(id))
@@ -180,8 +183,11 @@ fn topology(lit: quadra::Signal<Option<Hit>>) -> Graph {
 fn storage() -> Graph {
     let box_of = |id: &'static str, (x, y): (f32, f32)| {
         let face = move || {
-            let line =
-                row().align_items(Align::Center).height(28.0).padding_x(token::SPACE_MD).bg(token::PANEL);
+            let line = row()
+                .align_items(Align::Center)
+                .height(quadra::by_text(28.0))
+                .padding_x(token::SPACE_MD)
+                .bg(token::PANEL);
             line.radius(token::RADIUS_SM).border(1.0).border_color(token::LINE_STRONG).child(mono(id))
         };
         Node::new(id, Point::new(x, y), Size::new(120.0, 28.0), id, face)

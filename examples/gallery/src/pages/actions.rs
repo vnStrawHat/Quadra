@@ -64,7 +64,11 @@ pub fn icon_button_page() -> Div {
     let sizes = [("xs", Size::Xs), ("sm", Size::Sm), ("md", Size::Md), ("lg", Size::Lg)];
     let sizes = sizes.map(|(name, size)| tooltip(name, icon_button(icons::SETTINGS, name).size(size)));
     let small = |body, name: &'static str| tooltip(name, icon_button(body, name).size(Size::Xs));
-    let actions = row().align_items(Align::Center).height(28.0).padding_x(token::SPACE_MD).bg(token::PANEL);
+    let actions = row()
+        .align_items(Align::Center)
+        .height(quadra::by_text(28.0))
+        .padding_x(token::SPACE_MD)
+        .bg(token::PANEL);
     let actions = actions.border(1.0).border_color(token::LINE).child(label("Pods")).child(div().grow(1.0));
     let actions = actions
         .child(small(icons::FILTER, "Filter"))

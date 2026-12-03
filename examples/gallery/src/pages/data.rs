@@ -176,7 +176,11 @@ pub fn stress_page() -> Div {
     let mut grid =
         div().grid_fill(96.0).gap(token::SPACE_XS).font_family(fonts::MONO).text_size(size::TEXT_XS.size);
     for i in 0..1000 {
-        let cell = row().height(28.0).align_items(Align::Center).justify(Justify::Center).bg(token::PANEL);
+        let cell = row()
+            .height(quadra::by_text(28.0))
+            .align_items(Align::Center)
+            .justify(Justify::Center)
+            .bg(token::PANEL);
         let cell = cell.hover(|s| s.bg(token::ACCENT).text_color(token::TEXT_ON_ACCENT));
         grid = grid.child(cell.child(text(format!("Item {i}"))));
     }

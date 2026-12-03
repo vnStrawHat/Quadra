@@ -41,7 +41,7 @@ pub fn demo(title: &str, content: impl View + 'static, code: &str) -> Div {
         .height(quadra::by_text(28.0))
         .border_bottom(1.0)
         .border_color(token::LINE)
-        .child(label(title));
+        .child(label(title).ellipsis());
     let body = column().padding(token::SPACE_XL).bg(token::CANVAS).child(content);
     let framed = column().border(1.0).border_color(token::LINE).child(head).child(body);
     if code.is_empty() {

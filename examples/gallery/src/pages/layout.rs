@@ -53,10 +53,13 @@ pub fn split_page() -> Div {
 pub fn scroll_page() -> Div {
     let mut list = column();
     for i in 0..60 {
-        let item =
-            row().gap(token::SPACE_LG).padding_x(token::SPACE_LG).height(26.0).align_items(Align::Center);
+        let item = row()
+            .gap(token::SPACE_LG)
+            .padding_x(token::SPACE_LG)
+            .height(quadra::by_text(26.0))
+            .align_items(Align::Center);
         let item = item.border_bottom(1.0).border_color(token::LINE).child(mono(format!("{:3}", i + 1)));
-        list = list.child(item.child(text(format!("12:04:{:02}  GET /api/v1/pods 200", i % 60))));
+        list = list.child(item.child(text(format!("12:04:{:02}  GET /api/v1/pods 200", i % 60)).ellipsis()));
     }
     let area = framed(scroll(signal(0.0), list)).size(460.0, 222.0);
     page(

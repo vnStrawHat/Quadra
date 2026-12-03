@@ -2,7 +2,8 @@
 //! gallery is laid out in a window of its size and of half its width, with text at 1, 1.5 and
 //! 2, with no OS and the fixed face, and each thing is held against the box of what holds it.
 //! What is outside today is counted in `room.txt`, a page a line; a count that changes fails,
-//! with what is outside. `QUADRA_ROOM=write` records the counts again, after a look at them.
+//! with what is outside. `QUADRA_ROOM=write` records the counts again, after a look at them;
+//! `QUADRA_ROOM=list` prints all that is outside (with `--nocapture`).
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -27,22 +28,27 @@ const RECORD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/room.txt");
 
 /// What is not inside the box of what holds it, where that neither clips nor scrolls that
 /// way and lays the thing out itself: what it is and says, its box, and the box around it.
-fn outside(tree: &Tree, id: NodeId, found: &mut Vec<String>) {
+/// A box of no size is a place, not a box. `layer` says the box is placed by hand in what cuts
+/// that way (the cells of a table, moved sideways under its pinned columns): what leaves it
+/// that way is cut as what leaves the box around it is.
+fn outside(tree: &Tree, id: NodeId, layer: (bool, bool), found: &mut Vec<String>) {
     let style = tree.layout_style(id);
-    let clips = (style.overflow_x != Overflow::Visible, style.overflow_y != Overflow::Visible);
+    let cuts = (style.overflow_x != Overflow::Visible, style.overflow_y != Overflow::Visible);
+    let clips = (cuts.0 || layer.0, cuts.1 || layer.1);
     let around = tree.window_rect(id);
     for &child in tree.children(id) {
         let rect = tree.window_rect(child);
         let laid = tree.layout_style(child).position == Position::Relative;
         let wide = !clips.0 && (rect.x < around.x - 0.5 || rect.right() > around.right() + 0.5);
         let high = !clips.1 && (rect.y < around.y - 0.5 || rect.bottom() > around.bottom() + 0.5);
-        if laid && rect.width > 0.0 && rect.height > 0.0 && around.width > 0.0 && (wide || high) {
+        let boxes = rect.width > 0.0 && rect.height > 0.0 && around.width > 0.0 && around.height > 0.0;
+        if laid && boxes && (wide || high) {
             let says = tree.meaning(child);
             let words: String = says.value.unwrap_or(says.name).chars().take(40).collect();
             let size = |r: Rect| format!("{:.0} x {:.0} at {:.0}, {:.0}", r.width, r.height, r.x, r.y);
             found.push(format!("{:?} {words:?} {} in {}", says.role, size(rect), size(around)));
         }
-        outside(tree, child, found);
+        outside(tree, child, if laid { (false, false) } else { cuts }, found);
     }
 }
 
@@ -75,7 +81,7 @@ fn pages(text: f32, width: f32) -> Vec<Vec<String>> {
             platform.advance(Duration::from_millis(75), &mut app);
         }
         let (tree, mut found) = (app.tree(window).expect("its tree"), Vec::new());
-        outside(tree, tree.root().expect("a root"), &mut found);
+        outside(tree, tree.root().expect("a root"), (false, false), &mut found);
         all.push(found);
     }
     all
@@ -93,6 +99,13 @@ fn nothing_new_leaves_its_box_on_a_page_of_the_gallery() {
             lines += &format!("{} {}\n", info.id, counts.join(" "));
         }
         return std::fs::write(RECORD, lines).expect("room.txt is written");
+    }
+    if std::env::var("QUADRA_ROOM").is_ok_and(|it| it == "list") {
+        for (at, (text, width)) in SETTINGS.iter().enumerate() {
+            for (page, info) in PAGES.iter().enumerate() {
+                found[at][page].iter().for_each(|it| println!("{} {text} {width}: {it}", info.id));
+            }
+        }
     }
     let record = include_str!("room.txt");
     let known: BTreeMap<&str, Vec<usize>> = record

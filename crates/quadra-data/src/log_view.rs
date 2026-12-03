@@ -235,7 +235,7 @@ impl View for LogView {
             false => lines,
         };
         let lines = match header {
-            Some(said) => lines.child(words().child(text(move || said()))),
+            Some(said) => lines.child(words().child(text(move || said()).ellipsis())),
             None => lines,
         };
         let lines = sheet.frame(lines, use_context::<Rc<dyn Clipboard>>()).label("Log".to_string());

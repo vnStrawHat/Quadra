@@ -74,8 +74,8 @@ impl View for ValueView {
             }
         };
 
-        let path_text = text(move || chosen.get().unwrap_or_else(|| "Select a value".to_string()));
-        let path = div().grow(1.0).text_size(12.0).font_family(fonts::MONO);
+        let path_text = text(move || chosen.get().unwrap_or_else(|| "Select a value".to_string())).ellipsis();
+        let path = div().grow(1.0).min_width(0.0).text_size(12.0).font_family(fonts::MONO);
         let path = path.child(path_text.color(token::TEXT_2).selectable());
         let button = button("Copy path").size(Size::Sm).disabled(move || chosen.with(Option::is_none));
         let bar = row().align_items(Align::Center).gap(6.0).padding_x(8.0).height(by_text(28.0)).shrink(0.0);

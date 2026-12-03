@@ -814,7 +814,14 @@ of what holds it; what is outside is counted a page in `room.txt` (3 570 in all 
 written, most of them with text at 2), and a count that changes fails. Found and mended with
 it: a place of the sidebar, a table's title and a status bar's item wrapped where they had
 no room (one line now, cut with an ellipsis), and the gallery's own section heads did not
-grow with the text. The rest is owed.
+grow with the text. Brought down to 342 the same day, none of them at the gallery's own size
+with text at 1: the gallery's rows of a line of text, the times under a line chart, a bar
+chart's rows and a calendar's cells grow with the text (`by_text`), a tab's cross is placed
+by hand in its room, a count's line is as high as its chip; the test knows a place of no size
+and a layer placed in what cuts it. Owed, by what they are: a control given a width of its
+own in a column narrower than it (the gallery's fields of 320 and more in a window of 600,
+which specs/design/layout.md does not ask to give way: a decision), a graph's nodes, which do
+not grow with the text, and rows whose words wrap with text at 2.
 What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
 what floats over the window with no scope of its own after the window's stops, so a
 notification's buttons are reached (issue #51); the seam of a split and of a workbench's

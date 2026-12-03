@@ -238,11 +238,14 @@ makes a hover lay out a node fails a test, whatever its timing.
 - **Room** (`examples/gallery/tests/room.rs`): every page of the gallery is laid out with no
   OS and the fixed face, in a window of 1200 and of 600, with text at 1, 1.5 and 2, and each
   thing is held against the box of what holds it (unless that clips or scrolls that way, or
-  the thing is placed out of the flow). What is outside its box today is counted a page in
+  the thing is placed out of the flow). A box of no size is a place and holds nothing; what
+  is placed by hand in a box that cuts it (the cells of a table, moved sideways under its
+  pinned columns) is cut by that box. What is outside its box today is counted a page in
   `room.txt`; a count that changes fails the test and says what is outside, so that a row
   whose words wrap over the next, or a field wider than its column, is seen when it is
-  written. `QUADRA_ROOM=write` records the counts again, after a look at what changed. The
-  counts are owed: a page with none left loses its line.
+  written. `QUADRA_ROOM=write` records the counts again, after a look at what changed, and
+  `QUADRA_ROOM=list` prints all that is outside. The counts are owed: a page with none left
+  loses its line. At the gallery's own size, with text at 1, there are none.
 - **The comparison bench** and micro-benches (14) run outside the gate.
 
 ## Devtools

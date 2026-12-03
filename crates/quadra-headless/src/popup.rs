@@ -209,6 +209,8 @@ pub fn hang_with<V: View + 'static>(
             let root = scope.run(|| build().mount(&mut MountCx::new(tree)));
             tree.set_scope(root, scope);
             tree.open_overlay(root, untrack(&*anchor));
+            // Escape sends it away, wherever the focus is.
+            tree.on_escape(root, move || shown.set(false));
             open.set(Some(root));
         });
     });

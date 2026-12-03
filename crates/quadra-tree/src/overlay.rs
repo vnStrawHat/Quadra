@@ -153,6 +153,27 @@ impl Tree {
         self.add_handler(root, Handler::OutsidePress(Box::new(f)));
     }
 
+    /// Runs `f` when Escape is pressed while the overlay shows, wherever the focus is, and
+    /// nothing else hears that press: how what only shows and has no focus (a tooltip, a
+    /// hover card) is sent away by the keys.
+    pub fn on_escape(&mut self, root: NodeId, f: impl FnMut() + 'static) {
+        self.add_handler(root, Handler::Escape(Box::new(f)));
+    }
+
+    /// Escape for the topmost overlay that goes by it. Whether one did.
+    pub(crate) fn escape_overlay(&mut self) -> bool {
+        let takes = |tree: &Tree, root: NodeId| {
+            tree.nodes[root.index as usize].handlers.iter().any(|h| matches!(h, Handler::Escape(_)))
+        };
+        let Some(root) = self.overlays().rev().find(|&root| takes(self, root)) else { return false };
+        for handler in &mut self.nodes[root.index as usize].handlers {
+            if let Handler::Escape(run) = handler {
+                run();
+            }
+        }
+        true
+    }
+
     /// Tells the overlays a press missed: the top one first. A press in an overlay that stands
     /// beside a node of another (a submenu beside its row) is inside that one too.
     pub(crate) fn press_outside(&mut self, path: &[NodeId]) {

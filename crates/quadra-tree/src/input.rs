@@ -104,6 +104,9 @@ pub(crate) enum Handler {
     /// A press landed outside the overlay the node is the root of.
     /// It is given the path of the press, the deepest node first.
     OutsidePress(OutsideFn),
+    /// Escape was pressed while the overlay the node is the root of shows, wherever the
+    /// focus is: what only shows (a tooltip) goes by it.
+    Escape(Box<dyn FnMut()>),
     /// The node can be dragged: asked for the value when a drag of it starts. `off`, when
     /// not zero, is how far above or below the press the pointer goes before that.
     Drag {

@@ -243,8 +243,8 @@ impl Tree {
     pub fn key(&mut self, key: Key, code: u32, mods: Mods, down: bool, repeat: bool) {
         let Some(target) = self.focus.filter(|&id| self.is_alive(id)).or(self.root) else { return };
         batch(|| {
-            if down && key == Key::Escape && self.drag_cancel() {
-                return; // Escape gave up the drag, and did nothing else
+            if down && key == Key::Escape && (self.drag_cancel() || self.escape_overlay()) {
+                return; // Escape gave up the drag, or sent a tooltip away, and did nothing else
             }
             // A modifier pressed on its way to a keystroke is not one itself.
             let modifier = matches!(key, Key::Shift | Key::Ctrl | Key::Alt | Key::Super);

@@ -29,6 +29,14 @@ impl Tree {
         });
         let mut stops = Vec::new();
         self.tab_stops(scope.unwrap_or(root), &mut stops);
+        // What floats over the window with no scope of its own (a notification) comes after
+        // the window's stops: nothing that shows and can have the focus is out of Tab's reach.
+        if scope.is_none() {
+            let above: Vec<NodeId> = self.overlays().filter(|&over| !self.is_drag_preview(over)).collect();
+            for over in above {
+                self.tab_stops(over, &mut stops);
+            }
+        }
         // Those with an index above zero come first, lowest first; the rest in tree order.
         stops.sort_by_key(|id| match self.nodes[id.index as usize].tab_index {
             0 => i16::MAX,

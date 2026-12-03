@@ -221,7 +221,7 @@ fn place(
         Some(body) => line.child(div().text_color(tone).child(icon(body).size(14.0))),
         None => line,
     };
-    let line = line.child(div().grow(1.0).min_width(0.0).display(words).child(text(item.label)));
+    let line = line.child(div().grow(1.0).min_width(0.0).display(words).child(text(item.label).ellipsis()));
     let line = match counts {
         Some(of) => {
             let (said, there) = (of.clone(), of);

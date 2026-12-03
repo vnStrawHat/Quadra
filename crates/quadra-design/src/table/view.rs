@@ -68,7 +68,9 @@ fn header(state: &Sheet, columns: &[Column], (pinned, sx, look): (usize, Signal<
             true => title.justify(Justify::End).padding_right(2.0 * look.pad - GRIP),
             false => title,
         };
-        let title = title.child(text(at.title.clone())).child(arrow);
+        // One line: a title wider than its column is cut, not wrapped over the rows.
+        let name = div().min_width(0.0).child(text(at.title.clone()).ellipsis());
+        let title = title.child(name).child(arrow);
         let title = match at.sortable {
             true => title.cursor(Cursor::Pointer).hover(|s| s.bg(token::PANEL_HOVER).text_color(token::TEXT)),
             false => title,

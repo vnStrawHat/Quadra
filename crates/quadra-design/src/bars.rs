@@ -65,12 +65,13 @@ impl View for Statusbar {
 
 /// An entry of a status bar: words, after an icon if there is one.
 pub fn status_item<M>(body: Option<&'static str>, words: impl IntoProp<String, M>) -> Div {
-    let item = row().align_items(Align::Center).gap(token::SPACE_XS);
+    let item = row().align_items(Align::Center).gap(token::SPACE_XS).min_width(0.0);
     let item = match body {
         Some(body) => item.child(icon(body).size(14.0).color(token::TEXT_2)),
         None => item,
     };
-    item.child(text(words))
+    // One line: in a bar too narrow for its items the words are cut, not wrapped.
+    item.child(div().min_width(0.0).child(text(words).ellipsis()))
 }
 
 /// A toggle of a status bar that is only an icon: muted, and the accent while `on`: the

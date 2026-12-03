@@ -260,12 +260,14 @@ the user, and is open to change:
 - A slider is under the third rule; a row of buttons (`button_row()`) wraps.
 - A settings page (`settings()`) is made for a window, and is not asked to fit a column:
   who shows it in less than a window lets it scroll (the gallery does).
-- 76 are left (docs/progress.md names each kind), 4 of them with text at 1 in a window of
+- 74 are left (docs/progress.md names each kind), 4 of them with text at 1 in a window of
   600: three pictures, which keep their size by the third rule, and a log's bar in 260 px,
   less than its buttons. They are left as they are.
 
-One thing is owed: **a settings row does not wrap its control under its words.** The control
-keeps its width, so with text at 1.5 in a column of 262 a segmented control is 12 px over
-its card. A row that wraps only when its words are at their least needs a basis a view can
-set (`quadra-layout` has one, `quadra-view` does not offer it). No screen of an app shows
-it; it is done when one does.
+**A settings row puts its control under its words** where it cannot hold both (asked by the
+user the same day). Its words gave way to nothing before: beside a select of 200 in a card
+of 236 they were 24 px wide, a letter a line. Beside a control they are 160 px at the least now (by the text's size: a title of some 25
+letters in one line), and a row that has not that much beside its control is two lines, the
+control at the left under the words, neither wider than the row.
+
+Nothing is owed.

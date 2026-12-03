@@ -151,8 +151,9 @@ When there is less room than a row wants:
 1. The spacer goes first, then text that may wrap wraps, then names end with an ellipsis.
 2. Controls never overlap. Beside others in a row a button, a select and a switch keep their
    width and a text field gives way to 80 px at the least; a row that cannot hold its
-   controls wraps them (`button_row()` does; a settings row does not yet, decisions.md). A
-   control alone in a column narrower than its width takes the column's (section 6).
+   controls wraps them: `button_row()` goes on in a second line, and a settings row puts
+   its control under its words once these would be under 160 px. A control alone in a
+   column narrower than its width takes the column's (section 6).
 3. A column that is too tall scrolls its body; its head and foot stay.
 4. Nothing is cut silently: what is cut ends with `…` and says the rest in a tooltip.
 

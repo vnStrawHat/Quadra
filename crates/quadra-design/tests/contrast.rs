@@ -1,6 +1,6 @@
 //! The contrast of the bundled themes (specs/design/color.md, rule 6; issue #56): words on
 //! every plane they stand on, the marks and the borders that carry a state, by the relative
-//! luminance of WCAG. What is let off is named here, with the least it must still reach.
+//! luminance of WCAG. What is not asked is named at the end of the test.
 
 use quadra_design::{KitTheme, dark, light, token};
 use quadra_prim::Color;
@@ -77,7 +77,6 @@ fn the_words_of_the_bundled_themes_can_be_read_on_their_planes() {
         let canvas = theme.color(token::CANVAS);
         let plane = |token: Token| (key(token).to_string(), over(theme.color(token), canvas));
         let planes: Vec<(String, Color)> = PLANES.iter().map(|&token| plane(token)).collect();
-        let panel = planes[1].1;
         let mut said = Vec::new();
         // Words: 4.5 on every plane. The quietest text is 3: it is never the only carrier.
         under(&theme, &[token::TEXT, token::TEXT_2], &planes, 4.5, &mut said);
@@ -87,19 +86,22 @@ fn the_words_of_the_bundled_themes_can_be_read_on_their_planes() {
         // where it marks what is chosen or on, which is not on the window's frame.
         under(&theme, &[token::BORDER_FOCUSED], &planes, 3.0, &mut said);
         under(&theme, &[token::ACCENT], &planes[..3], 3.0, &mut said);
-        // On what is chosen (the accent's tint over a panel) plain words keep their 4.5. A
-        // coloured word there, and on the tint of its own colour (a badge, a banner), is let
-        // off at 3, the least of a mark: it stands by a shape or is one word of a kind.
-        let chosen = vec![("a chosen row".to_string(), over(theme.color(token::ACCENT_TINT), panel))];
+        // What is chosen is the accent's tint over its plane, and a badge or a banner the tint
+        // of its own colour: words are words there too.
+        let tinted = |tint: Color, what: &str| -> Vec<(String, Color)> {
+            let on = |(plane, ground): &(String, Color)| (format!("{what} on {plane}"), over(tint, *ground));
+            planes[..3].iter().map(on).collect()
+        };
+        let chosen = tinted(theme.color(token::ACCENT_TINT), "a chosen row");
         under(&theme, &[token::TEXT, token::TEXT_2], &chosen, 4.5, &mut said);
-        under(&theme, &WORDS, &chosen, 3.0, &mut said);
+        under(&theme, &WORDS, &chosen, 4.5, &mut said);
         for &color in &WORDS {
-            let tint = over(theme.color(color).alpha(0.16), panel);
-            under(&theme, &[color], &[(format!("its own tint, {}", key(color)), tint)], 3.0, &mut said);
+            under(&theme, &[color], &tinted(theme.color(color).alpha(0.16), "its own tint"), 4.5, &mut said);
         }
-        // The words of the primary button: let off at 3 (color.md, "Accent and feedback").
-        let accent = vec![("the accent".to_string(), over(theme.color(token::ACCENT), canvas))];
-        under(&theme, &[token::TEXT_ON_ACCENT], &accent, 3.0, &mut said);
+        // The words of the primary button, as it is, under the pointer and pressed.
+        let fills = [token::ACCENT, token::ACCENT_HOVER, token::ACCENT_PRESS];
+        let fills: Vec<(String, Color)> = fills.iter().map(|&fill| plane(fill)).collect();
+        under(&theme, &[token::TEXT_ON_ACCENT], &fills, 4.5, &mut said);
         // Not asked: a field's hairline (decisions.md), and what is disabled.
         assert!(said.is_empty(), "{name}:\n{}", said.join("\n"));
     }

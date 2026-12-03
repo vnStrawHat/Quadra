@@ -1,6 +1,7 @@
 """The design language's ladders, checked (specs/design/checklist.md): a distance, a radius or
 a text size written as a number in the kit, the gallery and the apps is a step of its ladder,
-or carries its reason on its line or the line before (`// design: why`).
+or carries its reason on its line or the line before (`// design: why`). A file with more
+than two such reasons fails too.
 
     python tools/check_design.py          the gate's check: exits 1 when a number is off
     python tools/check_design.py --list   every number off its ladder, and those with a reason
@@ -76,8 +77,11 @@ def main():
     if "--list" in sys.argv:
         print("\n".join(off + [it + " (with a reason)" for it in excused]))
     print(f"design: {len(off)} off the ladders, {len(excused)} with a reason")
-    if off and "--list" not in sys.argv:
-        print("\n".join(off[:40]))
+    # A file that needs more than two reasons is not following the language (checklist.md).
+    files = [entry.split(":", 1)[0] for entry in excused]
+    many = [f"{path}: {files.count(path)} numbers with a reason, more than 2" for path in sorted(set(files)) if files.count(path) > 2]
+    if (off or many) and "--list" not in sys.argv:
+        print("\n".join(off[:40] + many))
         sys.exit(1)
 
 

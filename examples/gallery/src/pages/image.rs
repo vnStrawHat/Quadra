@@ -39,7 +39,12 @@ fn dropped() -> Div {
         Some(path) => AnyView::new(image(path).width(280.0).height(140.0).fit(Fit::Contain)),
         None => AnyView::new(text("Drop a picture here from the file manager").color(token::TEXT_3)),
     });
-    let frame = div().width(320.0).height(160.0).align_items(Align::Center).justify(Justify::Center);
+    let frame = div()
+        .width(320.0)
+        .max_width(quadra::Length::Pct(100.0))
+        .height(160.0)
+        .align_items(Align::Center)
+        .justify(Justify::Center);
     let frame = frame.border(1.0).border_color(token::LINE_STRONG).border_style(BorderStyle::Dashed);
     let frame = frame.radius(token::RADIUS_MD).drop_target(|s| s.bg(token::ACCENT_TINT));
     frame.on_drop(move |files: &DroppedFiles, _| file.set(files.0.first().cloned())).child(shown)
@@ -56,7 +61,11 @@ pub fn image_page() -> Div {
         [
             demo(
                 "Its own size, no wider than there is room",
-                column().width(480.0).align_items(Align::Start).child(image(HILLS).label("Hills at dusk")),
+                column()
+                    .width(480.0)
+                    .max_width(quadra::Length::Pct(100.0))
+                    .align_items(Align::Start)
+                    .child(image(HILLS).label("Hills at dusk")),
                 "image(include_bytes!(\"hills.png\").as_slice())",
             ),
             demo(
@@ -76,7 +85,10 @@ pub fn image_page() -> Div {
             ),
             demo(
                 "In a document",
-                div().width(480.0).child(markdown(NOTE).base(concat!(env!("CARGO_MANIFEST_DIR"), "/assets"))),
+                div()
+                    .width(480.0)
+                    .max_width(quadra::Length::Pct(100.0))
+                    .child(markdown(NOTE).base(concat!(env!("CARGO_MANIFEST_DIR"), "/assets"))),
                 "markdown(source).base(folder)",
             ),
         ],

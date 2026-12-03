@@ -43,7 +43,10 @@ pub fn markdown_page() -> Div {
         "Release notes, READMEs and help text: headings, lists, code, quotes, tables and links.",
         [demo(
             "Release notes",
-            column().gap(token::SPACE_LG).child(div().width(560.0).child(doc)).child(said),
+            column()
+                .gap(token::SPACE_LG)
+                .child(div().width(560.0).max_width(quadra::Length::Pct(100.0)).child(doc))
+                .child(said),
             "markdown(source).on_link(|target| ..)",
         )],
     )

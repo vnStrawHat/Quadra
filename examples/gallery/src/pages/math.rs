@@ -42,14 +42,18 @@ pub fn math_page() -> Div {
         formula(r"\sum_{i=1}^{n} i = \frac{n(n+1)}{2}").span(),
         span(", whatever the line holds before and after it, and the words wrap around what is no word."),
     ]);
-    let line = div().width(420.0).child(line);
+    let line = div().width(420.0).max_width(quadra::Length::Pct(100.0)).child(line);
     page(
         "Math",
         "Formulas as notes and technical documents write them: fractions, roots, sums, matrices.",
         [
             demo("Display", display, "formula(source).display()"),
             demo("In a line", line, "rich_text([span(..), formula(source).span()])"),
-            demo("In a document", div().width(560.0).child(markdown(NOTE)), "markdown(source)"),
+            demo(
+                "In a document",
+                div().width(560.0).max_width(quadra::Length::Pct(100.0)).child(markdown(NOTE)),
+                "markdown(source)",
+            ),
         ],
     )
 }

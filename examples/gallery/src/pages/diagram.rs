@@ -69,7 +69,11 @@ pub fn diagram_page() -> Div {
             demo("Flowchart", diagram(FLOW), "diagram(source)"),
             demo("Shapes and links", diagram(SHAPES), "diagram(source)"),
             demo("Sequence", diagram(SEQUENCE), "diagram(source)"),
-            demo("In a document", div().width(560.0).child(markdown(NOTE)), "markdown(source)"),
+            demo(
+                "In a document",
+                div().width(560.0).max_width(quadra::Length::Pct(100.0)).child(markdown(NOTE)),
+                "markdown(source)",
+            ),
         ],
     )
 }

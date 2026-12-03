@@ -31,7 +31,7 @@ pub fn rich_text_page() -> Div {
         "Mixed styles and links in one wrapped paragraph: words glued across spans never break apart.",
         [demo(
             "Event detail",
-            stack().child(div().width(420.0).child(event)).child(said),
+            stack().child(div().width(420.0).max_width(quadra::Length::Pct(100.0)).child(event)).child(said),
             "rich_text([span(\"was \"), span(\"restarted\").bold(), span(\"guide\").link(url)]).on_link(f)",
         )],
     )

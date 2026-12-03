@@ -209,4 +209,35 @@ the focus, which its colour says as on a box, so nothing moves when the focus co
 the text input has the look: the fields built on it (number, colour, combobox, the
 pickers) carry buttons and swatches a box holds together, and none was asked for.
 
-Nothing is owed.
+## Contrast (2026-12-03)
+
+The themes were measured against rule 6 of [color.md](color.md), and a test holds them to it
+(`crates/quadra-design/tests/contrast.rs`).
+
+- **One Light's coloured words were pale**: `ok` and `warn` 2.3 and 2.5 to 1 on the window's
+  frame, the accent as words 2.9, the hues 3.3 to 3.9. Each is darker now, its hue and its
+  saturation kept, to 4.5 on the four planes. `accent_text` left the accent there: the accent
+  is a fill and a mark (3:1), its words need 4.5. One Dark Pro changed in one colour
+  (`unknown`, 4.4).
+- **`info` has a colour of its own** (the user's decision): the theme's cyan. It was the
+  accent, so a banner that informs was drawn as a chosen row is.
+- **A field's hairline stays** (the user's decision): its 1 px border (`line_strong`) is 1.4
+  to 1.6 to 1 against its plane, under the 3 a mark has. That is "Hairlines, not boxes": a
+  field is known by its label, its fill and its place in a form, the focus draws its border
+  at 3 and more, and who needs lines that show has the high-contrast theme, which takes the
+  system's colours. Nothing is asked of it by rule 6, and the test says so.
+
+Let off by the test, and not a decision of the user's yet: each is under the 4.5 of words and
+is held at 3, the least of a mark. To close one a theme's own colours have to move (One
+Light's accent, One Dark Pro's red and purple), which is its author's to say.
+
+| Pair | One Light | One Dark Pro |
+|---|---|---|
+| the primary button's words on the accent | 4.0 | 7.1 |
+| a coloured word on a chosen row, the least | 4.4 (`warn`) | 3.6 (`unknown`), 3.7 (`error`) |
+| a coloured word on the tint of its own colour, the least | 4.1 (`error`) | 3.8 (`unknown`), 4.0 (`error`) |
+
+The tints of `warn` and `error` in One Light follow their darker colours, so a banner of
+them is a little quieter than it was.
+
+Owed: the user's word on what the contrast test lets off (the table above).

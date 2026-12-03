@@ -22,8 +22,22 @@ Rules:
 4. **Feedback colours are for states of the world**: `ok`, `warn`, `error`, `info`. A red
    button deletes; red text is an error; nothing else is red.
 5. **Hues tell kinds apart and are never alone**: a shape, a letter or a label goes with each.
-6. **Contrast**: text on its plane is 4.5:1 or more (`text_3` 3:1, it is never the only
-   carrier of a fact); a border that carries a state (focus, error) is 3:1 against its plane.
+6. **Contrast**, by the relative luminance of WCAG, on every plane a colour stands on
+   (`canvas`, `panel`, `overlay_bg`, `chrome`):
+   - **words are 4.5:1 or more**: `text`, `text_2`, `accent_text`, and every colour that
+     colours words (feedback, a status, a hue);
+   - **`text_3` is 3:1**: it is never the only carrier of a fact;
+   - **a mark is 3:1**: a status's shape, a tick, the accent where it marks what is chosen
+     or on, and a border that carries a state (focus, error);
+   - **a coloured word on a tint is 3:1**: on a chosen row (`accent_tint`) and on the tint
+     of its own colour (a badge, a banner) it stands by a shape or is one word of a kind;
+     `text` and `text_2` keep their 4.5 there. The words of the primary button
+     (`text_on_accent`) are 3:1 too;
+   - **nothing is asked** of what is disabled, nor of a field's hairline
+     ([decisions.md](decisions.md), "Contrast").
+
+   `crates/quadra-design/tests/contrast.rs` holds the bundled themes to these numbers; a
+   colour that changes passes it or names why it is let off there.
 
 ## Planes and borders
 
@@ -40,7 +54,7 @@ The palette keeps the kit's role names; each role is one token of the One themes
 | `press` | pressed, keyboard-highlighted rows, the track of a slider and of a progress bar | `#ABB2BF29` | `#CACACA` |
 | `line` | dividers, hairlines, the grid of tables | `#31363F` | `#DFDFE0` |
 | `line_strong` | outlines of controls, overlays and cards; tab and pane seams | `#3E4452` | `#C9C9CA` |
-| `border_focused` | focus border: the accent | `#74ADE8` | `#5C78E2` |
+| `border_focused` | focus border: the accent (in light a step darker, to be 3:1 on `chrome` too) | `#74ADE8` | `#5975E1` |
 | `scrim` | behind modal dialogs: none | transparent | transparent |
 | `status_bg` | the status bar (default `chrome`) | `#1A1D22` | `chrome` |
 | `tab_bg` | tab bar and inactive tabs (default `panel`) | `#1E2227` | `panel` |
@@ -62,9 +76,9 @@ feedback fills; `text_on_accent`), `error_hover` (`error` 15 % toward `canvas`),
 |---|---|---|---|
 | `text` | primary text and icons | `#DCE0E5` | `#242529` |
 | `text_2` | muted: inactive tabs, secondary labels, shortcuts | `#A9AFBC` | `#58585A` |
-| `text_3` | placeholder, hints, breadcrumb separators | `#878A98` | `#7E8086` |
+| `text_3` | placeholder, hints, breadcrumb separators | `#878A98` | `#7B7D83` |
 | `text_disabled` | disabled labels and icons, a step past `text_3` | `#636B78` | `#A2A3A7` |
-| `accent_text` | selected or toggled labels, links, matches | `#74ADE8` | `#5C78E2` |
+| `accent_text` | selected or toggled labels, links, matches (in light darker than the accent: words, not a fill) | `#74ADE8` | `#3053DA` |
 
 Icons take a text color (`text`, `text_2` for decoration, `accent_text` when toggled).
 
@@ -77,15 +91,18 @@ Icons take a text color (`text`, `text_2` for decoration, `accent_text` when tog
   is chosen (a row of a list, of a tree, of a navigation; a segment; a day), a button that
   is on, and the primary button while it is off. A theme file that gives an accent and no
   tint gets its own accent at 16 %, not the tint of the theme it starts from.
-- Feedback colors with a tint each for banners and tinted buttons. Error text is readable
-  (4.5:1 and more) on the canvas of its theme:
+- Feedback colors with a tint each for banners and tinted buttons. Each is readable as words
+  (4.5:1 and more) on every plane of its theme. `info` has a colour of its own, the theme's
+  cyan: what informs is not drawn as what is chosen (rule 3), and a badge or a banner of it
+  is tinted with its own colour, as the others are. A theme file that gives no `info` has
+  that of the theme it starts from, as it has its `ok`, `warn` and `error`:
 
   | Field | One Dark Pro | tint | One Light | tint |
   |---|---|---|---|---|
-  | `ok` | `#A1C181` | `#A1C1811A` | `#669F59` | `#DFEADB` |
-  | `warn` | `#D19A66` | `#D19A6626` | `#A48819` | `#A4881926` |
-  | `error` | `#E06C75` | `#E06C7526` | `#CA3A2E` | `#CA3A2E26` |
-  | `info` | `#74ADE8` | `accent_tint` | `#5C78E2` | `accent_tint` |
+  | `ok` | `#A1C181` | `#A1C1811A` | `#446A3B` | `#DFEADB` |
+  | `warn` | `#D19A66` | `#D19A6626` | `#736012` | `#73601226` |
+  | `error` | `#E06C75` | `#E06C7526` | `#B23329` | `#B2332926` |
+  | `info` | `#56B6C2` | its colour at 10 % | `#0A688A` | its colour at 10 % |
 
 - **Workload status** (derived; the themes reuse the feedback and syntax hues):
 
@@ -96,23 +113,23 @@ Icons take a text color (`text`, `text_2` for decoration, `accent_text` when tog
   | `failed` | filled triangle | error |
   | `succeeded` | check | cyan (syntax type) |
   | `terminating` | dash | violet (syntax keyword) |
-  | `unknown` | filled diamond | `text_3` |
+  | `unknown` | filled diamond | grey, a step past `text_3`: its word is read |
   | `none` | nothing, its room kept | |
 
 - **Hues** (principle 9): kinds, each with a shape, letter or label beside it. The light
-  ones are darker, readable as text on `#FAFAFA` (4.3:1 and more). A badge takes one as its
+  ones are darker, readable as text on every plane of the theme (4.5:1 and more, rule 6). A badge takes one as its
   tone (`Tone::Hue(token::HUE_BLUE)`), an icon and a row of a tree as their colour
   (`icon(..).color(..)`, `TreeNode::color`, which colours the row's icon too).
 
   | Field | One Dark Pro | One Light | Used for |
   |---|---|---|---|
-  | `hue_red` | `#E06C75` | `#CA3A2E` | deleted, errors |
-  | `hue_orange` | `#D19A66` | `#A0650A` | warnings |
-  | `hue_yellow` | `#E5C07B` | `#8F6B00` | modified |
-  | `hue_green` | `#98C379` | `#3B8539` | new, added |
-  | `hue_cyan` | `#56B6C2` | `#0B7499` | types, kinds of objects |
-  | `hue_blue` | `#61AFEF` | `#3566D6` | functions, information |
-  | `hue_purple` | `#C678DD` | `#A626A4` | keywords, modules |
+  | `hue_red` | `#E06C75` | `#B23329` | deleted, errors |
+  | `hue_orange` | `#D19A66` | `#885608` | warnings |
+  | `hue_yellow` | `#E5C07B` | `#7B5C00` | modified |
+  | `hue_green` | `#98C379` | `#316E2F` | new, added |
+  | `hue_cyan` | `#56B6C2` | `#0A688A` | types, kinds of objects |
+  | `hue_blue` | `#61AFEF` | `#295ACA` | functions, information |
+  | `hue_purple` | `#C678DD` | `#A526A3` | keywords, modules |
 
 ## Code and terminal
 

@@ -21,7 +21,8 @@ below, for what the gallery shows).
 
 A number that must be off a ladder (a shape drawn to a measure, a width that is content)
 carries its reason on the same line: `// design: <why>`. The check counts them; a view that
-needs more than one or two is not following the language.
+needs more than one or two is not following the language: the check fails a file that has
+more than two.
 
 ## Before writing
 
@@ -40,9 +41,11 @@ needs more than one or two is not following the language.
 6. Every text is a row of the table in type.md: no size or colour picked alone.
 7. Every colour is a token. Every icon is 14 (16 in navigation and titles).
 8. Every control has a name a reader hears: a `field(label, ..)`, a `.label(..)`, or its own
-   words. An icon button has a tooltip.
+   words. An icon button has a tooltip. What appears without the focus (a message, an error)
+   is told to a reader (specs/12, "Accessibility").
 9. Text that can be long has `min_width(0)` and `.ellipsis()` or wraps; what stands beside
-   it has `shrink(0)`.
+   it has `shrink(0)`. A box of a line of text is `.height(by_text(px))`, so that it grows
+   with the system's text size (specs/12, "Text size").
 
 ## When it is built: look at it
 
@@ -62,8 +65,10 @@ Draw it (`tools/shots.sh`, or the app's own shots) in both themes and check:
 16. **Empty, busy, wrong**: the view with nothing in it, while it loads, and after a
     failure each say so in place.
 17. **Keys**: Tab goes through it in reading order; Enter does the main action; Escape
-    leaves.
-18. **Light theme**: the same view, with the same care.
+    leaves. Nothing is done by the pointer alone (specs/09; a component's keys are in
+    specs/13 and specs/17).
+18. **Light theme**: the same view, with the same care. A colour of words is a token whose
+    contrast the themes' test holds ([color.md](color.md), rule 6).
 
 ## Review questions
 

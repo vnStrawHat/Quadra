@@ -29,6 +29,16 @@ and points here for numbers. A number that differs between the two is a bug in s
 An agent that builds one screen reads `layout.md`, `patterns.md` and `checklist.md`; the rest
 is reference.
 
+What a view owes beyond its look is in other specs, and is not copied here:
+
+- **larger text** (the system's text size): a box of a line of text is
+  `.height(by_text(px))`, and nothing leaves its box (specs/12, "Text size" and "Other test
+  kinds");
+- **what a reader is told**: roles, names, states, and what appears without the focus
+  (specs/12, "Accessibility");
+- **the keys** a component answers to, and where Tab and Escape go (specs/09, specs/13 by
+  component, specs/17 for the parts without a look).
+
 ## The language on one page
 
 **Quadra's four** (the identity, [principles.md](principles.md)):

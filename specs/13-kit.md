@@ -891,7 +891,7 @@ of the window) and the shadow of its level.
   16 px, decoded at that size, named `Icon`; nothing shows when it is none). `.toast(tone, words)` is a line
   on the panel's plane with its icon at the bottom centre for ten seconds. The icon is 16 px
   on a card and 14 px in a toast, in the colour of the tone; a notice that only informs has
-  the accent on a card and the second text colour in a toast. The stacks are overlays that take
+  `info`'s colour on a card, as any tone has its own, and the second text colour in a toast. The stacks are overlays that take
   neither the focus nor a press outside them (`Place::BottomRight`, `Place::Bottom`).
 - **`command_palette(open, || commands)`** is a popup of 608 px with its border under the top
   of the window at the level of dialogs: a query row that is a bar (32 px) over a line, and under it the commands that

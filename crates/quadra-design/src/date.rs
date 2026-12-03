@@ -5,7 +5,7 @@
 use quadra_app::i18n::language;
 use quadra_app::time::local_now;
 use quadra_headless::{disclose, time};
-use quadra_layout::{Align, Justify};
+use quadra_layout::{Align, Justify, Length};
 use quadra_platform::{Cursor, Key};
 use quadra_reactive::{Signal, signal};
 use quadra_tree::{NodeId, State};
@@ -41,7 +41,9 @@ fn month(value: Signal<Date>, picked: impl Fn() + Clone + 'static, focused: bool
     let head = head.child(row().grow(1.0).justify(Justify::Center).child(name));
     let head = head.child(icon_button(icons::CHEVRON_RIGHT, "Next month").on_click(move || turn(1)));
 
-    let cell = || row().align_items(Align::Center).justify(Justify::Center).shrink(0.0).width(by_text(32.0));
+    // As wide as two digits ask; in a column narrower than seven of them they share it.
+    let cell =
+        || row().align_items(Align::Center).justify(Justify::Center).min_width(0.0).width(by_text(32.0));
     // The days of the week from the one the language begins it with.
     let heads = lang.clone();
     let names = dynamic(move || {
@@ -72,6 +74,10 @@ fn month(value: Signal<Date>, picked: impl Fn() + Clone + 'static, focused: bool
                 false => on,
             };
             cells.push(on.child(text(day.to_string())));
+        }
+        // Every week has seven cells, so that they give way alike.
+        while !cells.len().is_multiple_of(7) {
+            cells.push(cell().height(by_text(28.0)));
         }
         let mut weeks = column().gap(token::SPACE_XXS);
         let mut cells = cells.into_iter().peekable();
@@ -120,7 +126,7 @@ fn month(value: Signal<Date>, picked: impl Fn() + Clone + 'static, focused: bool
 /// it.
 pub fn calendar(value: Signal<Date>) -> Div {
     let page = month(value, || {}, false).bg(token::OVERLAY_BG).radius(token::RADIUS_SM);
-    page.border(1.0).border_color(token::LINE).elevation(1).shrink(0.0)
+    page.border(1.0).border_color(token::LINE).elevation(1).shrink(0.0).max_width(Length::Pct(100.0))
 }
 
 pub struct DatePicker {
@@ -174,7 +180,7 @@ impl View for DatePicker {
         // A button that opens the calendar: while it is open the focus is in it.
         let face = disclose::head(face.node_ref(&opener), open);
         let face = face.child(icon(icons::CALENDAR).size(14.0).color(token::TEXT_2));
-        let face = face.child(text(move || said.locale().date(value.get())));
+        let face = face.child(text(move || said.locale().date(value.get())).ellipsis());
         // A day chosen closes the calendar.
         let days = bare_popover(open, &opener, move || month(value, move || open.set(false), true));
         crate::layout::holder(div().shrink(0.0), None).child(face).child(days).mount(cx)

@@ -105,7 +105,8 @@ impl Choice {
     /// A cell of a segmented control: tinted, with an accent label, when chosen.
     fn cell(&self, label: String) -> Div {
         let small = matches!(self.size, Size::Xs | Size::Sm);
-        let cell = row().align_items(Align::Center).justify(Justify::Center).shrink(0.0);
+        // In a column narrower than the group the cells share it, their labels cut.
+        let cell = row().align_items(Align::Center).justify(Justify::Center).min_width(0.0);
         let cell = if crate::layout::fills() { cell.grow(1.0) } else { cell };
         // Inside the group's border: the group is the control's height.
         let cell = cell.height(by_text(self.size.height() - 2.0)).padding_x(if small {
@@ -119,7 +120,7 @@ impl Choice {
         };
         let cell = cell.hover(|s| s.bg(token::PANEL_HOVER));
         let chosen = |s: quadra_view::Refine| s.bg(token::ACCENT_TINT).text_color(token::ACCENT_TEXT);
-        cell.when(State::CHECKED, chosen).child(text(label))
+        cell.when(State::CHECKED, chosen).child(text(label).ellipsis())
     }
 
     fn build(self) -> Div {
@@ -152,7 +153,7 @@ impl Choice {
                 let outlined = match crate::layout::fills() {
                     // Its column's width; in a row, the room its neighbours leave.
                     true => outlined.width(quadra_layout::Length::Fill).shrink(1.0),
-                    false => outlined,
+                    false => outlined.max_width(quadra_layout::Length::Pct(100.0)),
                 };
                 outlined.border_color(token::LINE_STRONG).overflow_y(Overflow::Hidden)
             }

@@ -89,7 +89,7 @@ fn tool(active: Signal<&'static str>, it: Activity) -> AnyView {
             div().absolute().top(-2.0).right(-4.0).radius(token::RADIUS_MD).padding(1.0).bg(token::PANEL)
         }
     };
-    let badge = badge.display(shown).child(chip.child(text(words).weight(500)));
+    let badge = badge.display(shown).child(chip.child(text(words).weight(500).ellipsis()));
     let glyph = row().size(28.0, 28.0).align_items(Align::Center).justify(Justify::Center);
     let glyph = glyph.radius(token::RADIUS_MD).hover(|s| s.bg(token::PANEL_HOVER)).text_color(tone);
     let face = row().height(40.0).align_items(Align::Center).justify(Justify::Center);
@@ -120,5 +120,5 @@ pub fn panel_header(title: impl Into<String>) -> Div {
     let strip = row().align_items(Align::Center).gap(token::SPACE_XS).height(by_text(28.0)).shrink(0.0);
     let strip = strip.padding_left(token::SPACE_MD).padding_right(token::SPACE_XS).bg(token::PANEL);
     let strip = strip.border_bottom(1.0).border_color(token::LINE);
-    strip.child(text(title.into()).color(token::TEXT_2)).child(div().grow(1.0))
+    strip.child(text(title.into()).color(token::TEXT_2).ellipsis()).child(div().grow(1.0))
 }

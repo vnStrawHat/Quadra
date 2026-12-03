@@ -281,7 +281,8 @@ impl Button {
         };
         let face = glyph(face, self.icons[0]);
         let face = match self.label {
-            Some(label) => glyph(face.child(text(label)), self.icons[1]),
+            // One line: a button squeezed by what holds it cuts its label, and stays as high.
+            Some(label) => glyph(face.child(text(label).ellipsis()), self.icons[1]),
             None => face,
         };
         let Some(key) = self.shortcut else { return face };

@@ -51,7 +51,7 @@ fn head(title: String, open: Signal<bool>) -> Div {
         .height(by_text(size::H_MD));
     let head = head.cursor(Cursor::Pointer);
     let head = head.hover(|s| s.bg(token::PANEL_HOVER)).focus_visible(|s| s.bg(token::PANEL_HOVER));
-    accordion_head(head, open).child(dynamic(chevron)).child(text(title))
+    accordion_head(head, open).child(dynamic(chevron)).child(text(title).ellipsis())
 }
 
 impl View for Accordion {

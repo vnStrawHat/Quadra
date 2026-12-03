@@ -191,7 +191,7 @@ impl View for ColorPicker {
         let mark = div().size(14.0, 14.0).shrink(0.0).radius(token::RADIUS_SM).border(1.0);
         let mark = mark.border_color(token::LINE_STRONG).bg(shown);
         let tone = move || if empty() { token::TEXT_3 } else { token::TEXT };
-        let words = div().min_width(0.0).text_color(tone).child(text(said));
+        let words = div().min_width(0.0).text_color(tone).child(text(said).ellipsis());
         let face = face.child(mark).child(words);
         let presets = self.presets;
         let body = bare_popover(open, &opener, move || popover_body(value, open, &presets, fallback));

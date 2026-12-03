@@ -43,7 +43,7 @@ impl KeyInput {
                 (false, keys) if keys.is_empty() => text("Not bound").color(token::TEXT_3),
                 (false, keys) => text(key_label(&keys)).color(token::TEXT),
             };
-            AnyView::new(words)
+            AnyView::new(words.ellipsis())
         });
         let frame = row().align_items(Align::Center).justify(Justify::Center);
         let frame = crate::layout::field_width(frame, self.width, 160.0);

@@ -67,7 +67,8 @@ impl View for Statusbar {
 pub fn status_item<M>(body: Option<&'static str>, words: impl IntoProp<String, M>) -> Div {
     let item = row().align_items(Align::Center).gap(token::SPACE_XS).min_width(0.0);
     let item = match body {
-        Some(body) => item.child(icon(body).size(14.0).color(token::TEXT_2)),
+        // Its icon stays whole when the words are cut away.
+        Some(body) => item.min_width(14.0).child(icon(body).size(14.0).color(token::TEXT_2)),
         None => item,
     };
     // One line: in a bar too narrow for its items the words are cut, not wrapped.

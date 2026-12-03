@@ -190,9 +190,9 @@ fn line(at: &Shown<Look>, (height, indent): (f32, f32), on: impl Fn() -> bool + 
         Some(color) => label.color(color),
         None => label,
     };
-    let line = line.child(div().padding_left(token::SPACE_XS).child(label));
+    let line = line.child(div().padding_left(token::SPACE_XS).min_width(0.0).child(label));
     let after = |(words, color): &(String, Paint)| {
-        div().padding_left(token::SPACE_SM).child(text(words.clone()).color(*color))
+        div().padding_left(token::SPACE_SM).min_width(0.0).child(text(words.clone()).color(*color).ellipsis())
     };
     let line = match &at.row.detail {
         Some(detail) => line.child(after(detail)),

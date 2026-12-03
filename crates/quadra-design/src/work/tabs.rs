@@ -199,7 +199,8 @@ fn face(strip: &Strip, tab: Signal<Tab>, more: More) -> impl View + use<> {
             let cross = cross.on_pointer(PointerKind::Enter, move |_| over.set(true));
             let cross = cross.on_pointer(PointerKind::Leave, move |_| over.set(false));
             let cross = cross.role(Role::Button).label("Close").child(drawn);
-            let cross = strip.closes(cross, &id);
+            // Placed by hand around the middle of its room of 14, which it is larger than.
+            let cross = strip.closes(cross, &id).absolute().left(-5.0).top(-5.0);
             let room = row().size(14.0, 14.0).align_items(Align::Center).justify(Justify::Center);
             content.child(room.child(cross))
         }

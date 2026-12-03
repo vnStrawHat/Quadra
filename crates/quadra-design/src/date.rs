@@ -41,7 +41,7 @@ fn month(value: Signal<Date>, picked: impl Fn() + Clone + 'static, focused: bool
     let head = head.child(row().grow(1.0).justify(Justify::Center).child(name));
     let head = head.child(icon_button(icons::CHEVRON_RIGHT, "Next month").on_click(move || turn(1)));
 
-    let cell = || row().align_items(Align::Center).justify(Justify::Center).shrink(0.0).width(32.0);
+    let cell = || row().align_items(Align::Center).justify(Justify::Center).shrink(0.0).width(by_text(32.0));
     // The days of the week from the one the language begins it with.
     let heads = lang.clone();
     let names = dynamic(move || {

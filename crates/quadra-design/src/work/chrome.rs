@@ -81,7 +81,7 @@ fn tool(active: Signal<&'static str>, it: Activity) -> AnyView {
     } else {
         token::SPACE_XXS
     });
-    let chip = chip.radius(token::RADIUS_SM).bg(fill).text_size(10.0);
+    let chip = chip.radius(token::RADIUS_SM).bg(fill).text_size(10.0).line_height(1.4);
     let chip = chip.text_color(token::TEXT_ON_ACCENT).align_items(Align::Center).justify(Justify::Center);
     let badge = match problem {
         true => div().absolute().top(5.0).right(4.0),

@@ -9,11 +9,11 @@ mod rules;
 
 use quadra_headless::settings as base;
 use quadra_headless::settings::{Model, Reset, shown};
-use quadra_layout::Align;
+use quadra_layout::{Align, Length};
 use quadra_platform::Cursor;
 use quadra_reactive::{Signal, memo, signal};
 use quadra_tree::{NodeId, Role, Tree};
-use quadra_view::{AnyView, Div, MountCx, View, div, row};
+use quadra_view::{AnyView, Div, MountCx, View, by_text, div, row};
 
 use crate::button::{Size, Variant, button, icon_button};
 use crate::input::{Input, input};
@@ -182,11 +182,19 @@ fn acts(line: Div, f: impl Fn() + Clone + 'static) -> Div {
     base::acts(line, f)
 }
 
+/// The words of a row: what is left beside its control, from a width of 160 px (by the text's
+/// size) that the row breaks its line by. A row that has not that much beside its control is
+/// two lines, the control under the words, which are then as wide as the row lets them be.
+fn words(words: Div) -> Div {
+    words.width(by_text(160.0)).grow(1.0).min_width(0.0)
+}
+
 /// The control of a row at the right, after the button that resets it while it differs; the
-/// row's title names it for a reader.
+/// row's title names it for a reader. It is no wider than the row.
 fn control(title: &str, control: AnyView, reset: Option<Reset>) -> Div {
     let name = title.to_string();
-    let at = div().shrink(0.0).on_mount(move |tree, id| _ = name_control(tree, id, &name));
+    let at = div().shrink(0.0).max_width(Length::Pct(100.0));
+    let at = at.on_mount(move |tree, id| _ = name_control(tree, id, &name));
     let Some(reset) = reset else { return at.child(control) };
     let changed = reset.changed;
     let back = icon_button(icons::UNDO, "").label(format!("Reset {title}"));

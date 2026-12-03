@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use quadra_design::{dark, input, slider};
+use quadra_design::{SettingsGroup, SettingsPage, dark, input, settings, settings_group, slider};
 use quadra_reactive::signal;
 use quadra_testing::Harness;
 use quadra_tree::{PointerInput, Role};
@@ -57,4 +57,41 @@ fn a_slider_in_a_column_narrower_than_it_is_as_wide_as_the_column_and_keeps_its_
     let lane = *h.tree.children(face).last().unwrap();
     let knob = h.tree.window_rect(h.tree.children(lane)[0]);
     assert_eq!(knob.x + 6.0, at.x + 112.0);
+}
+
+#[test]
+fn a_settings_row_puts_its_control_under_its_words_where_it_cannot_hold_both() {
+    // specs/13, `settings(current)`: both layouts, the cards' rows and the rules'.
+    for cards in [true, false] {
+        // The rules' page is beside a column of 226.
+        let beside = if cards { 0.0 } else { 226.0 };
+        for (wide, wraps) in [(560.0, false), (300.0, true), (150.0, true)] {
+            let mut h = mount(move || {
+                let group = SettingsGroup::new("Sound").row(
+                    "Volume",
+                    "How loud it is.",
+                    slider(signal(0.0)).width(200.0),
+                );
+                let whole = column().width(wide + beside).height(400.0);
+                match cards {
+                    true => whole.child(settings_group(group)),
+                    false => whole.child(settings(signal(0)).page(SettingsPage::new("General").group(group))),
+                }
+            });
+            let row = h.get_by_role(Role::Group, "Volume").node();
+            let title = h.query(|n| n.semantics.role == Role::Text && n.semantics.name == "Volume")[0];
+            let control = h.get_by_role(Role::Slider, "Volume").node();
+            let (row, title, control) =
+                (h.tree.window_rect(row), h.tree.window_rect(title), h.tree.window_rect(control));
+            let said = format!("cards {cards}, {wide}: {control:?} by {title:?} in {row:?}");
+            assert_eq!(control.y >= title.bottom(), wraps, "{said}");
+            assert!(control.right() <= row.right() + 0.5 && control.x >= row.x, "{said}");
+            assert!(title.right() <= row.right() + 0.5, "{said}");
+            if wraps {
+                assert_eq!(control.x, title.x, "{said}");
+            } else {
+                assert!(control.x >= title.x + 160.0 && control.width == 200.0, "{said}");
+            }
+        }
+    }
 }

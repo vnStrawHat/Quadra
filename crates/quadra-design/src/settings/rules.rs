@@ -87,12 +87,12 @@ fn page_row(i: usize, page: &SettingsPage, model: &Model) -> Div {
 /// A setting: its title over a line about it that wraps, the control at the right, 16 px
 /// above and below, a hairline under.
 fn setting(row_: Setting, kept: Memo<bool>) -> Div {
-    let line = row().align_items(Align::Center).gap(token::SPACE_XL).padding_y(token::SPACE_XL);
+    let line = row().wrap(true).align_items(Align::Center).gap(token::SPACE_XL).padding_y(token::SPACE_XL);
     let line = line.border_bottom(1.0).border_color(token::LINE).display(move || shown(kept.get()));
     if row_.title.is_empty() && row_.about.is_empty() {
         return line.child(div().grow(1.0).min_width(0.0).child(row_.control));
     }
-    let mut words = column().gap(token::SPACE_XXS).grow(1.0).min_width(0.0).child(text(row_.title.clone()));
+    let mut words = super::words(column().gap(token::SPACE_XXS)).child(text(row_.title.clone()));
     if !row_.about.is_empty() {
         words = words.child(text(row_.about).size(size::TEXT_SM.size).color(token::TEXT_2));
     }

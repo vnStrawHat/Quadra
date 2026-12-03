@@ -91,13 +91,13 @@ pub(super) fn nav(pages: &[SettingsPage], model: &Model, query: Option<Signal<St
 /// A setting: its title over a line about it, at most 60 % of the row; the control at the
 /// right.
 fn setting(row_: Setting, kept: Memo<bool>) -> Div {
-    let line = row().align_items(Align::Center).justify(Justify::Between).gap(token::SPACE_LG);
+    let line = row().wrap(true).align_items(Align::Center).justify(Justify::Between).gap(token::SPACE_LG);
     let line = line.display(move || shown(kept.get()));
     if row_.title.is_empty() && row_.about.is_empty() {
         return line.child(div().grow(1.0).min_width(0.0).child(row_.control));
     }
     let title = text(row_.title.clone()).line_height(20.0 / 14.0);
-    let mut words = column().grow(1.0).min_width(0.0).max_width(Length::Pct(60.0)).child(title);
+    let mut words = super::words(column()).max_width(Length::Pct(60.0)).child(title);
     if !row_.about.is_empty() {
         words = words.child(text(row_.about).color(token::TEXT_2));
     }

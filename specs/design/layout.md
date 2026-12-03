@@ -122,6 +122,14 @@ fields, help lines, section labels, the first button of a row.
   Port, From and To). A field that holds a short value by nature may be told its width
   (`number_input(port).width(96.0)`); it then stands at the start of its row. A checkbox, a
   switch and a button keep their own width everywhere.
+- **A width is the most a control is**, not what it is whatever happens: a field, a select,
+  a picker, a meter or a progress bar that has a width (told, or its own outside a form) is
+  as wide as its column when the column is narrower, down to 80 px (or its own width when
+  that is less), and leaves its column only under that. A field cut at its right edge has
+  lost its end; a narrower one is still a field. What is as large as its content (a
+  picture, a diagram, a formula, a table's columns) and what is a measure (a swatch, the
+  buttons of a stepper, an icon) keep their size: they scroll, or are cut. In a box that is
+  as wide as what it holds (a popover, a row) there is no column to give way to.
 - **A section in a form** (`section(title)`) is a field's distance from its neighbours (12)
   and holds what is optional or of another kind; put it last, since nothing marks its end
   but the form's.
@@ -141,8 +149,9 @@ fields, help lines, section labels, the first button of a row.
 When there is less room than a row wants:
 
 1. The spacer goes first, then text that may wrap wraps, then names end with an ellipsis.
-2. Controls never shrink under their width and never overlap; a row that cannot hold its
-   controls wraps them under its text (settings rows do).
+2. Controls never overlap, and beside others in a row they keep their width; a row that
+   cannot hold its controls wraps them under its text (settings rows do). A control alone
+   in a column narrower than its width takes the column's (section 6).
 3. A column that is too tall scrolls its body; its head and foot stay.
 4. Nothing is cut silently: what is cut ends with `…` and says the rest in a tooltip.
 

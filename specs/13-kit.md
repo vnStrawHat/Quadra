@@ -200,7 +200,9 @@ As built so far:
   `icon_button(body, name)` is a ghost of 22 px with the icon alone, named for a reader.
 - **`input(value)`**: the field of `quadra-view` in a frame (the field's fill, a hairline
   border, 8 px either side of a line of text, 28 high (the md control height) and 240 wide
-  unless told):
+  unless told; a width, told or its own, is the most it is: in a column narrower than it
+  the field is as wide as the column, down to 80 px, and so is every control built on a
+  field, a meter, a progress bar and a skeleton; specs/design/layout.md, "Widths"):
   `.placeholder(..)`, `.password()`, `.icon(body)` before the text, `.invalid(..)`,
   `.disabled(..)`, `.width(..)`, `.on_submit(..)`, `.test_id(..)`; `.underlined()` is its
   second look (specs/design/controls.md): a line under the text in place of the box, no

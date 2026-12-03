@@ -818,10 +818,13 @@ grow with the text. Brought down to 342 the same day, none of them at the galler
 with text at 1: the gallery's rows of a line of text, the times under a line chart, a bar
 chart's rows and a calendar's cells grow with the text (`by_text`), a tab's cross is placed
 by hand in its room, a count's line is as high as its chip; the test knows a place of no size
-and a layer placed in what cuts it. Owed, by what they are: a control given a width of its
-own in a column narrower than it (the gallery's fields of 320 and more in a window of 600,
-which specs/design/layout.md does not ask to give way: a decision), a graph's nodes, which do
-not grow with the text, and rows whose words wrap with text at 2.
+and a layer placed in what cuts it. A width is the most a control is (the user's decision,
+specs/design/layout.md, "Widths"): a field, a select, a picker, a meter, a progress bar and
+a skeleton with a width are as wide as their column when it is narrower, down to 80 px
+(`layout::at_most`); 272 are left. Owed, by what they are: a slider, whose scale is its
+width; a graph's nodes, which do not grow with the text; a calendar in a column narrower
+than its seven cells; the gallery's own table of statuses; rows whose words wrap with text
+at 2.
 What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
 what floats over the window with no scope of its own after the window's stops, so a
 notification's buttons are reached (issue #51); the seam of a split and of a workbench's

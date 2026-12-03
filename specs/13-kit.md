@@ -315,7 +315,11 @@ As built so far:
 - **`split(first, second, share)`**: two panes side by side, or `.stacked()`, and a seam of
   one pixel in a grip of 6 with the cursor of a resize. `share` is the first pane's part
   of the whole, a signal: dragging the seam writes it, never leaving a pane under
-  `.least(px)` (80), and a double click makes the panes even. What does not fit in a pane
+  `.least(px)` (80), and a double click makes the panes even. By the keys and to a reader
+  the seam is a slider named "Resize" (the first pane's share, in percent): a stop of Tab,
+  with the kit's line of the focus around its grip, that an arrow moves the way it points by
+  2 % of the whole, Page Up and Page Down by 10 %, Home and End to the ends a drag has, and
+  Enter makes even; a reader steps it and sets it. The seams of `panes` are the same. What does not fit in a pane
   is cut. `.alone(|| ..)`: while it gives `Some(0)` or `Some(1)` that pane has the whole
   and the other and the seam are not displayed, kept mounted with what they hold (a layout
   of one pane, then two, costs a layout, nothing built again).
@@ -691,7 +695,7 @@ an app that is not a workbench does not name it.
   tabs are a signal of `Tab`s (`Tab::new(id, title).icon(..).dirty(..)`) and `active` holds
   the id of the one that shows. A tab has a dot while it is dirty, its icon, its title, and,
   when the strip was told how to close (`.on_close(|id| ..)`), a cross that shows under the
-  pointer; a click with the middle button closes too. The active tab stands on the canvas
+  pointer (drawn 18 px square in the room of 14 it has, and pressed in 24 around it); a click with the middle button closes too. The active tab stands on the canvas
   with no line under it, so it joins what it shows; the seams between tabs are on the side
   away from it. A press chooses a tab; dragged 4 px, it takes the place of the tab the
   pointer is over (the strip writes the new order to `tabs`). The strip scrolls sideways
@@ -816,7 +820,11 @@ of the window) and the shadow of its level.
   window's face and colour): an overlay has no parent, and is above the root.
 - `tooltip("Save the file", view).keys("Ctrl-S")`: the words show above the view (below it
   where there is no room), centred and 6 px off it, once the pointer has rested on it for
-  half a second, and go when it leaves or presses. The words may change (a closure or a
+  half a second, and go when it leaves or presses. They show the same way once the focus
+  the keys gave has rested on the view (not the focus a click gave), and go when it leaves:
+  a button that is only an icon says its name and its keys to who works by the keys. The
+  view's own node has to be the one that takes the focus. Escape sends a tooltip (and a
+  hover card) away wherever the focus is, and that press does nothing else. The words may change (a closure or a
   signal): the bubble and the description a reader is told follow. Its arrow is drawn only:
   the pointer goes through the arrow's box, which reaches over the view's edge, to the view. A tooltip never has the focus. It adds
   no node: the tooltip's node is the view's own, the handlers are put on it, and the bubble
@@ -869,7 +877,9 @@ of the window) and the shadow of its level.
   window, where it takes no room, and tells it what to show from anywhere:
   `.notify(Notice::new(title).body(..).tone(..).action(label, f).primary(label, f)
   .lasts(time))` is a card of 448 px on the panel's plane at the level of dialogs, with the
-  icon of its tone, a close button, and its buttons at the right, each of which does what it
+  icon of its tone, a close button (a reader is told of a card and of a toast when they
+  appear, specs/12: at once for one of the tone of a failure), and its buttons at the right (Tab reaches them after the
+  window's own stops, specs/09, and a card takes no focus when it appears), each of which does what it
   says and closes the card. Cards stack in the bottom right corner, 12 px from the edges
   (`.above(28.0)` lifts them over a status bar), the newest the lowest, 8 px apart, and
   stay until closed unless they say how long they last. `.on_open(f)` makes the card's words

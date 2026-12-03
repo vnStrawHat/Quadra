@@ -94,7 +94,8 @@ Notifications stack at the bottom right over the status bar, 12 from the edges, 
 newest lowest; each 448 wide: a 16 px status icon, the title over a `text_2` body and an
 optional 12 px `text_2` note of where it came from, a 22 px cross, optional sm buttons at the
 right under them. They stay until closed unless given a time. A toast is one line at the
-bottom centre, a status icon and words, gone after 10 s.
+bottom centre, a status icon and words, gone after 10 s. A notification never takes the
+focus; Tab reaches its buttons after the window's own stops.
 
 ## Card
 

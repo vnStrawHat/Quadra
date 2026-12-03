@@ -92,6 +92,14 @@ semantic children attach to the nearest semantic ancestor.
   line, with those places, so a range of the text has bounds; the caret and the selection
   point into the runs, and a place in a run that a reader asks for is a character of the
   value. An input that says no lines (or more than 2 048) is one run with no places.
+- **What appears without the focus is told** (`Semantics::live`, `Live`; `.live(..)` on a
+  box that has a role and a name, and on a text): a reader hears of the node when it appears
+  and when its name changes, when it is free to (`Polite`) or at once (`Assertive`). The
+  kit says so for a toast and a notification (polite; at once for one of the tone of a
+  failure) and for the error under a field, which was read only when the focus came to the
+  field. On Windows it is the adapter's live setting, which raises UI Automation's event
+  for a live region; the native test reads the setting of a node through UI Automation.
+  A bridge to another system maps it the same way (the macOS one is on its branch).
 - A scroll view (`scroll`) is a `ScrollView` unless the view gives it another role.
 - `Tree::meaning(id)` is what a node says of itself, its widget's part included: what a
   component reads of a view it was given (the settings rows name their controls by it).

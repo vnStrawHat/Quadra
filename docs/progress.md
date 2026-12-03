@@ -815,6 +815,16 @@ written, most of them with text at 2), and a count that changes fails. Found and
 it: a place of the sidebar, a table's title and a status bar's item wrapped where they had
 no room (one line now, cut with an ellipsis), and the gallery's own section heads did not
 grow with the text. The rest is owed.
+What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
+what floats over the window with no scope of its own after the window's stops, so a
+notification's buttons are reached (issue #51); the seam of a split and of a workbench's
+panes is a slider, moved by the arrows and told to a reader (#54); a tooltip shows on the
+focus the keys gave, and Escape sends it away wherever the focus is (`Tree::on_escape`,
+#59). The cross of a tab is pressed in a box of 24 around the 18 it is drawn in (#60).
+What appears without the focus is told to a reader (2026-12-03, issue #55): `Semantics::live`
+(`Live`, `.live(..)` on a box and on a text), which the Windows bridge gives the adapter as
+its live setting; the kit sets it on toasts, notifications and the error under a field. Read
+back through UI Automation in the native test. The macOS bridge, on its branch, is owed it.
 
 ### The move loop keeps drawing (2026-11-22)
 

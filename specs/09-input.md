@@ -74,7 +74,12 @@ Handlers are closures on nodes (05). A node with no handler for an event kind is
   Nodes with a tab index above zero come first, lowest first, then the others in tree order;
   one with an index below zero is never reached by Tab, only by a press or by the program.
   From a node that Tab does not reach, Tab goes to the first of the walk. The node Tab goes
-  to is scrolled into view (06).
+  to is scrolled into view (06). Where no scope holds the focus, what floats over the window
+  with no scope of its own (a notification) is walked after the window's own stops: nothing
+  that shows and can have the focus is out of Tab's reach.
+- Escape, before anything else hears it, sends away what only shows over the window and has
+  no focus (`Tree::on_escape` on an overlay's root: a tooltip, a hover card), the topmost
+  first; that press does nothing else.
 - `focused`, `focus_visible` (focus arrived by keyboard) and `focus_within` (on ancestors) are
   state bits.
 - Focus moves emit focus and blur events and flag accessibility.

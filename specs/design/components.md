@@ -25,7 +25,9 @@ first ones give way (they shorten with an ellipsis).
   `panel`, or `text` on `canvas` when it is the active one, 1 px `line_strong` seams on the
   side away from the active tab, no fill under the pointer; the active tab has a 2 px `accent`
   line along its top. What is unsaved shows a 6 px `accent` square, always; the close button
-  (18, a 14 px icon in `text`) shows under the pointer and on the active tab.
+  (18, a 14 px icon in `text`) shows under the pointer and on the active tab; it takes
+  presses in a box of 24 around it, so that a press just beside it closes the tab and does
+  not choose it.
 - **Panel tabs** (`tabs`): the chosen one has a 2 px `accent` line along its bottom and its
   label in `text`; the others are `text_2`, `text` under the pointer, with no fill.
 

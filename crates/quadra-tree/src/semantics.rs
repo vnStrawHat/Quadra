@@ -89,6 +89,13 @@ impl Tree {
             return held.push(semantic_id(id));
         }
         let (node, how) = (&self.nodes[id.index as usize], (walk, moved));
+        if node.semantics.is_none() && node.widget.is_none() && self.root != Some(id) {
+            // A box that says nothing, as most are: nothing is made to find that out.
+            for &child in &node.children {
+                self.describe(child, named.as_deref_mut(), held, out, how);
+            }
+            return;
+        }
         let mut says = self.meaning(id);
         if says.role == Role::Text
             && let Some(named) = named.as_deref_mut()

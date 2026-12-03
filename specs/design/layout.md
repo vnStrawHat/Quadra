@@ -149,9 +149,10 @@ fields, help lines, section labels, the first button of a row.
 When there is less room than a row wants:
 
 1. The spacer goes first, then text that may wrap wraps, then names end with an ellipsis.
-2. Controls never overlap, and beside others in a row they keep their width; a row that
-   cannot hold its controls wraps them under its text (settings rows do). A control alone
-   in a column narrower than its width takes the column's (section 6).
+2. Controls never overlap. Beside others in a row a button, a select and a switch keep their
+   width and a text field gives way to 80 px at the least; a row that cannot hold its
+   controls wraps them under its text (settings rows do). A control alone in a column
+   narrower than its width takes the column's (section 6).
 3. A column that is too tall scrolls its body; its head and foot stay.
 4. Nothing is cut silently: what is cut ends with `…` and says the rest in a tooltip.
 

@@ -236,4 +236,25 @@ The themes were measured against rule 6 of [color.md](color.md), and a test hold
 The tints of `warn` and `error` follow their colours, so a banner of them in One Light is a
 little quieter than it was.
 
+## A width gives way (2026-12-03, the user's decision)
+
+The gallery laid out in a window of 600, and with text at 1.5 and 2
+(`examples/gallery/tests/room.rs`), showed 3 570 things outside the box of what holds them.
+Most were three kinds, and each got a rule:
+
+- **A box of a line of text grows with the text**, in width where it holds a number of
+  letters known beforehand (a calendar's cell, a list's marker) as in height. A graph's
+  plane grows whole.
+- **Words in a row of one line are one line**, cut with an ellipsis: a title, a button's
+  label, a segment's. A label that wraps makes its row two lines high over what is under it.
+- **A width is the most a control is.** A field of 320 in a column of 262 was cut at its
+  right edge, and so lost its end. It is as wide as its column now, down to 80 px: the
+  least a pane of a split has, and about what a field needs to show a few letters and its
+  cross; under that the column is no place for a field, and it leaves it. What is as large
+  as its content (a picture, a diagram, a formula, a table's columns) and what is a measure
+  (a swatch, an icon) keep their size.
+
+94 are left, 8 of them with text at 1 (in a window of 600): pictures, which keep their size
+by this rule, and what docs/progress.md lists as owed.
+
 Nothing is owed.

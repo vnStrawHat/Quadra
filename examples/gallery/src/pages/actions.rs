@@ -118,8 +118,10 @@ pub fn toggle_button_page() -> Div {
     let kinds = ["All", "Languages", "Themes", "Icon Themes", "Snippets"];
     let chip =
         |(i, name): (usize, &str)| small(name).toggled(move || kind.get() == i).on_click(move || kind.set(i));
-    let chips =
-        row().gap(token::SPACE_XS).children(kinds.into_iter().enumerate().map(chip).collect::<Vec<_>>());
+    let chips = row()
+        .wrap(true)
+        .gap(token::SPACE_XS)
+        .children(kinds.into_iter().enumerate().map(chip).collect::<Vec<_>>());
     let about = "A button that stays pressed. The pressed state turns its label and icon the accent.";
     page(
         "Toggle button",

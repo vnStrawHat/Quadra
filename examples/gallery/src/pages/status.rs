@@ -50,7 +50,7 @@ pub fn status_page() -> Div {
                 line().children(STATES.map(|state| status_label(state, ""))),
                 "status_label(Status::Failed, \"CrashLoopBackOff\")",
             ),
-            demo("In a table", table, ""),
+            demo("In a table", quadra::scroll_x(quadra::signal(0.0), table), ""),
             demo("Marks only", line().children(STATES.map(status_mark)), "status_mark(Status::Running)"),
             demo(
                 "Smaller, and in a row",

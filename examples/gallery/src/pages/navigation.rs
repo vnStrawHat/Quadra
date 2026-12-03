@@ -94,6 +94,7 @@ pub fn breadcrumb_page() -> Div {
                 "In a narrow bar",
                 div()
                     .width(340.0)
+                    .max_width(quadra::Length::Pct(100.0))
                     .min_width(0.0)
                     .child(breadcrumb(["cluster-prod", "Workloads", "Deployments", "api-gateway"], |_| ())),
                 "one line: the middle parts are cut first, the first and the last kept",

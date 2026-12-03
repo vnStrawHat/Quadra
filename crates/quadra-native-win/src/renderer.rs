@@ -72,6 +72,12 @@ impl D3d11Renderer {
         self.gpu.is_software()
     }
 
+    /// Waits until the GPU has drawn what it was given: for a tool that times a frame to its
+    /// end (specs/07). An app never needs it.
+    pub fn finish(&mut self) {
+        crate::timing::finish(&self.gpu.device, &self.gpu.context);
+    }
+
     fn surface(&self, id: SurfaceId) -> Result<&Surface, RenderError> {
         self.surfaces.get(id.0 as usize).and_then(Option::as_ref).ok_or(RenderError::BadSurface)
     }

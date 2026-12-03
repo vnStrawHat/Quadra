@@ -2,12 +2,13 @@
 //! draw, read back a few frames later without waiting for the GPU.
 
 use std::ffi::c_void;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::S_OK;
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_ASYNC_GETDATA_DONOTFLUSH, D3D11_QUERY, D3D11_QUERY_DATA_TIMESTAMP_DISJOINT, D3D11_QUERY_DESC,
-    D3D11_QUERY_TIMESTAMP, D3D11_QUERY_TIMESTAMP_DISJOINT, ID3D11Device, ID3D11DeviceContext, ID3D11Query,
+    D3D11_QUERY_EVENT, D3D11_QUERY_TIMESTAMP, D3D11_QUERY_TIMESTAMP_DISJOINT, ID3D11Device,
+    ID3D11DeviceContext, ID3D11Query,
 };
 use windows::core::Interface;
 
@@ -55,6 +56,22 @@ fn answer<T: Default>(context: &ID3D11DeviceContext, query: &ID3D11Query) -> Opt
         )
     };
     (code == S_OK).then_some(data)
+}
+
+/// Waits until the GPU has done all it was given (specs/07): for a tool that times a frame
+/// to its end, never for an app.
+pub(crate) fn finish(device: &ID3D11Device, context: &ID3D11DeviceContext) {
+    let Some(done) = query(device, D3D11_QUERY_EVENT) else { return };
+    // SAFETY: plain calls on a live query and context.
+    unsafe {
+        context.End(&done);
+        context.Flush();
+    }
+    // A device that is lost never answers: the wait gives up.
+    let give_up = Instant::now() + Duration::from_secs(2);
+    while answer::<u32>(context, &done).is_none() && Instant::now() < give_up {
+        std::hint::spin_loop();
+    }
 }
 
 impl Timing {

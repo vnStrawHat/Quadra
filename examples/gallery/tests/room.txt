@@ -1,6 +1,5 @@
 # page: what is outside its box at text 1, 1.5 and 2, each in 1200 and in 600
 composition 0 0 0 0 0 1
-settings-rows 0 0 0 1 0 1
 button 0 0 1 1 1 1
 text-input 0 0 0 0 1 1
 date-picker 0 0 0 0 1 22

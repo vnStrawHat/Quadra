@@ -20,7 +20,7 @@ impl Rng {
 
 #[test]
 fn random_changes_always_match_a_paint_from_scratch() {
-    for seed in 1..=5 {
+    for seed in 1..=12 {
         let mut rng = Rng(seed);
         let mut w = Window::new();
         let mut boxes = Vec::new();
@@ -30,7 +30,10 @@ fn random_changes_always_match_a_paint_from_scratch() {
             leaves.extend(kids);
             boxes.push(w.column(&kids));
         }
-        let root = w.column(&boxes);
+        // Two boxes of boxes, so that a box that changes may lie under one that moves.
+        let halves = [w.column(&boxes[..3]), w.column(&boxes[3..])];
+        boxes.extend(halves);
+        let root = w.column(&halves);
         w.tree.set_root(root);
         w.frame();
         // A listener follows along: what it is sent must always add up to the semantic tree.
@@ -38,10 +41,10 @@ fn random_changes_always_match_a_paint_from_scratch() {
         let mut listener = Mirror::default();
         w.tree.set_active(true);
         w.tree.listen(true);
-        for step in 0..200 {
+        for step in 0..400 {
             let b = boxes[rng.below(boxes.len())];
             let leaf = leaves[rng.below(leaves.len())];
-            match rng.below(15) {
+            match rng.below(18) {
                 0 => {
                     let background = Color::rgb(rng.below(0xFFFFFF) as u32);
                     w.tree.set_paint_style(leaf, PaintStyle { background, ..PaintStyle::default() });
@@ -84,6 +87,10 @@ fn random_changes_always_match_a_paint_from_scratch() {
                     let offset = Point::new(rng.below(40) as f32 - 20.0, rng.below(40) as f32 * 0.5);
                     w.tree.set_layer_offset(b, offset); // nothing on a box that is no layer
                 }
+                10 => w.tree.set_inert(b, rng.below(2) == 0),
+                // Named, a button holds its texts as nodes; unnamed, they are its name.
+                15 => w.tree.update_semantics(b, |says| says.name = ["", "named"][rng.below(2)].into()),
+                16 => w.tree.update_semantics(leaf, |says| says.name = ["", "leaf"][rng.below(2)].into()),
                 11 => w.tree.update_semantics(b, |says| says.role = ROLES[rng.below(4)]),
                 12 => w.tree.update_semantics(leaf, |says| says.role = ROLES[rng.below(4)]),
                 13 => {
@@ -110,12 +117,19 @@ fn random_changes_always_match_a_paint_from_scratch() {
                     w.tree.set_layout_style(b, style);
                 }
             }
+            if step % 3 == 2 {
+                continue; // two changes come to a listener in one update
+            }
             if w.tree.needs_frame() {
                 let before = w.tree.len();
                 w.frame();
                 assert_eq!(w.tree.len(), before, "seed {seed} step {step}");
             }
             if let Some(update) = w.tree.take_semantic_update() {
+                // A node is sent once, however many changes it is in or under.
+                let mut ids: Vec<u64> = update.nodes.iter().map(|n| n.id).collect();
+                ids.sort_unstable();
+                assert!(ids.windows(2).all(|pair| pair[0] != pair[1]), "seed {seed} step {step}: sent twice");
                 listener.apply(update).unwrap_or_else(|e| panic!("seed {seed} step {step}: {e}"));
             }
             let mut tree = w.tree.semantic_tree().nodes;
@@ -123,4 +137,36 @@ fn random_changes_always_match_a_paint_from_scratch() {
             assert_eq!(listener.nodes(), tree, "seed {seed} step {step}");
         }
     }
+}
+
+#[test]
+fn a_node_that_moves_to_the_same_place_in_another_box_is_sent_where_it_is() {
+    // Two boxes alike: the last of one becomes the last of the other, and its place in its
+    // parent is what it was. No layout tells that it is elsewhere in the window.
+    let mut w = Window::new();
+    let (a, b) = ([w.block(40.0, 10.0, 1), w.text("moves")], [w.block(40.0, 10.0, 2)]);
+    let boxes = [w.column(&a), w.column(&b)];
+    let root = w.column(&boxes);
+    // Side by side and of a fixed size: neither box moves or grows when the node goes over.
+    let fixed = |direction| quadra_layout::Style {
+        direction,
+        width: Length::Px(80.0),
+        height: Length::Px(40.0),
+        ..Default::default()
+    };
+    w.tree.set_layout_style(root, fixed(Direction::Row));
+    boxes.iter().for_each(|&each| w.tree.set_layout_style(each, fixed(Direction::Column)));
+    w.tree.set_root(root);
+    w.tree.update_semantics(boxes[0], |says| says.role = Role::Group);
+    w.tree.update_semantics(boxes[1], |says| says.role = Role::Group);
+    w.frame();
+    let mut listener = Mirror::default();
+    w.tree.listen(true);
+    listener.apply(w.tree.take_semantic_update().unwrap()).unwrap();
+    w.tree.set_children(boxes[1], &[b[0], a[1]]);
+    w.frame();
+    listener.apply(w.tree.take_semantic_update().unwrap()).unwrap();
+    let mut tree = w.tree.semantic_tree().nodes;
+    tree.sort_by_key(|n| n.id);
+    assert_eq!(listener.nodes(), tree);
 }

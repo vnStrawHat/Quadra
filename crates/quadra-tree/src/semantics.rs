@@ -8,22 +8,9 @@ use quadra_platform::{Mods, MouseButton};
 use quadra_reactive::batch;
 
 use crate::input::{Handler, PointerEvent, PointerKind};
+use crate::listen::Walk;
 use crate::node::NodeId;
 use crate::tree::Tree;
-
-/// What the tree keeps of whoever listens to its semantics.
-#[derive(Default)]
-pub(crate) struct Listening {
-    on: bool,
-    /// Nothing was sent yet: the first update is the whole tree.
-    sent: bool,
-    /// Nodes that changed in a way a listener can tell.
-    changed: Vec<NodeId>,
-    focus: Option<u64>,
-    /// How many updates were made, and for each node the last one it was sent whole in.
-    update: u32,
-    stamps: Vec<u32>,
-}
 
 pub(crate) fn semantic_id(id: NodeId) -> u64 {
     (id.generation as u64) << 32 | id.index as u64
@@ -43,7 +30,8 @@ impl Tree {
             f(says);
             // A node that starts or stops meaning something changes what its parent holds.
             let around = node.parent.filter(|_| says.role != role);
-            self.semantics_changed(around.unwrap_or(id));
+            self.semantics_changed(id);
+            around.into_iter().for_each(|around| self.semantics_changed(around));
         }
     }
 
@@ -52,6 +40,15 @@ impl Tree {
     pub(crate) fn semantics_changed(&mut self, id: NodeId) {
         if self.listening.on && self.listening.sent {
             self.listening.changed.push(id);
+        }
+    }
+
+    /// Notes that a node is elsewhere in the window, with all it holds: a rect that a layout
+    /// changed, a layer that scrolled.
+    pub(crate) fn semantics_moved(&mut self, id: NodeId) {
+        if self.listening.on && self.listening.sent {
+            self.listening.changed.push(id);
+            self.listening.moved.push(id);
         }
     }
 
@@ -71,18 +68,27 @@ impl Tree {
 
     /// Adds the semantic nodes of a subtree to `out`, and those that belong to the node
     /// around it to `held`. A text inside a node that is named by its content adds its text
-    /// to `named` instead of a node.
-    fn describe(
+    /// to `named` instead of a node. With `walk`, for an update, a node the listener holds
+    /// as it is belongs to `held` and is not described again (specs/12); `moved` says the
+    /// walk is under something that moved, where nothing is as it was.
+    pub(crate) fn describe(
         &self,
         id: NodeId,
         mut named: Option<&mut String>,
         held: &mut Vec<u64>,
         out: &mut Vec<SemanticNode>,
+        (walk, moved): (Option<&Walk>, bool),
     ) {
         if self.hidden(id) {
             return;
         }
-        let node = &self.nodes[id.index as usize];
+        let moved = moved || walk.is_some_and(|walk| walk.moved(id));
+        if let Some(walk) = walk
+            && walk.leaves_out(id, moved, named.is_some())
+        {
+            return held.push(semantic_id(id));
+        }
+        let (node, how) = (&self.nodes[id.index as usize], (walk, moved));
         let mut says = self.meaning(id);
         if says.role == Role::Text
             && let Some(named) = named.as_deref_mut()
@@ -93,7 +99,7 @@ impl Tree {
         }
         if says.role == Role::None {
             for &child in &node.children {
-                self.describe(child, named.as_deref_mut(), held, out);
+                self.describe(child, named.as_deref_mut(), held, out, how);
             }
             return;
         }
@@ -103,7 +109,7 @@ impl Tree {
         let above = self.overlays().filter(|&over| self.root == Some(id) && !self.is_drag_preview(over));
         for child in node.children.iter().copied().chain(above) {
             let named = if named_by_content { Some(&mut content) } else { None };
-            self.describe(child, named, &mut children, out);
+            self.describe(child, named, &mut children, out, how);
         }
         if named_by_content {
             says.name = content.trim_end().to_string();
@@ -112,6 +118,7 @@ impl Tree {
         let focused = self.focus == Some(id) && self.active;
         let (bounds, focusable) = (self.window_rect(id), node.focusable);
         held.push(semantic_id(id));
+        walk.into_iter().for_each(|walk| walk.described(id));
         out.push(SemanticNode { id: semantic_id(id), semantics: says, bounds, focused, focusable, children });
     }
 
@@ -131,7 +138,7 @@ impl Tree {
     }
 
     /// What a node is under: its parent, and the window for an overlay.
-    fn above(&self, id: NodeId) -> Option<NodeId> {
+    pub(crate) fn above(&self, id: NodeId) -> Option<NodeId> {
         let parent = self.nodes[id.index as usize].parent;
         parent.or_else(|| self.root.filter(|_| self.overlays().any(|overlay| overlay == id)))
     }
@@ -157,7 +164,7 @@ impl Tree {
     }
 
     /// The node of the semantic tree that has the focus, while the window does.
-    fn semantic_focus(&self) -> Option<u64> {
+    pub(crate) fn semantic_focus(&self) -> Option<u64> {
         let focus = self.focus.filter(|&id| self.active && self.is_alive(id))?;
         self.semantic_around(focus, false).map(semantic_id)
     }
@@ -166,7 +173,7 @@ impl Tree {
     pub fn semantic_tree(&self) -> TreeUpdate {
         let mut nodes = Vec::new();
         let Some(root) = self.root else { return TreeUpdate::default() };
-        self.describe(root, None, &mut Vec::new(), &mut nodes);
+        self.describe(root, None, &mut Vec::new(), &mut nodes, (None, false));
         TreeUpdate { nodes, root: semantic_id(root), focus: self.semantic_focus(), scale: Some(self.scale) }
     }
 
@@ -174,56 +181,6 @@ impl Tree {
     pub fn node_of(&self, id: u64) -> Option<NodeId> {
         let node = NodeId { index: id as u32, generation: (id >> 32) as u32 };
         self.is_alive(node).then_some(node)
-    }
-
-    /// Assistive technology started listening, or stopped. Nothing is built for it before the
-    /// first, and nothing after the second.
-    pub fn listen(&mut self, on: bool) {
-        self.listening = Listening { on, ..Listening::default() };
-    }
-
-    /// What a listener has not heard yet: everything the first time, then the parts that
-    /// changed, or `None`. Call it after a frame.
-    pub fn take_semantic_update(&mut self) -> Option<TreeUpdate> {
-        if !self.listening.on {
-            return None;
-        }
-        let focus = self.semantic_focus();
-        if !std::mem::replace(&mut self.listening.sent, true) {
-            self.listening.focus = focus;
-            return Some(self.semantic_tree());
-        }
-        // ponytail: a change is sent as the subtree of the semantic node it is in; a diff
-        // per node if a listener with a large tree shows the cost.
-        // The nodes to send are stamped with this update's number: asking whether one is
-        // among them costs nothing, however many there are.
-        let mut stamps = std::mem::take(&mut self.listening.stamps);
-        stamps.resize(self.nodes.len(), 0);
-        self.listening.update += 1;
-        let (update, mut tops) = (self.listening.update, Vec::new());
-        for id in std::mem::take(&mut self.listening.changed) {
-            // What is not displayed, or is under something that is not, is in nobody's list
-            // of children: nothing of it is sent.
-            let top = if self.is_alive(id) { self.semantic_around(id, true) } else { None };
-            if let Some(top) = top.filter(|top| stamps[top.index as usize] != update) {
-                stamps[top.index as usize] = update;
-                tops.push(top);
-            }
-        }
-        let mut nodes: Vec<SemanticNode> = Vec::new();
-        for top in tops {
-            // What is under a node that is sent goes with it.
-            let mut around = std::iter::successors(self.above(top), |&at| self.above(at));
-            if !around.any(|at| stamps[at.index as usize] == update) {
-                self.describe(top, None, &mut Vec::new(), &mut nodes);
-            }
-        }
-        self.listening.stamps = stamps;
-        if nodes.is_empty() && focus == self.listening.focus {
-            return None;
-        }
-        self.listening.focus = focus;
-        Some(TreeUpdate { nodes, root: self.root.map_or(0, semantic_id), focus, scale: Some(self.scale) })
     }
 
     /// Whether a text is part of the name of the semantic node around it.

@@ -85,7 +85,7 @@ impl Tree {
         let Some(state) = self.get_mut(id).and_then(|n| n.layer.take()) else { return };
         self.scene.remove_layer(state.id);
         if state.offset != Point::ZERO {
-            self.semantics_changed(id); // what is under it is back where it is laid out
+            self.semantics_moved(id); // what is under it is back where it is laid out
         }
         // Nothing of it is in the parent's list but the marker.
         let node = &mut self.nodes[id.index as usize];
@@ -174,7 +174,7 @@ impl Tree {
         if state.offset != offset {
             state.offset = offset;
             self.recompose.push(id);
-            self.semantics_changed(id); // what is under it is elsewhere in the window
+            self.semantics_moved(id); // what is under it is elsewhere in the window
         }
     }
 

@@ -30,6 +30,8 @@ impl Tree {
                 self.semantics_changed(other);
                 self.text_moved(child);
             }
+            // Elsewhere in the window, though its place in its parent may be the same.
+            self.semantics_moved(child);
             // New here: what it is given of text values is what holds at this parent.
             self.text_epoch += 1;
             // In a new place: positions in a layer are absolute, so all of it is painted.

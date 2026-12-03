@@ -18,10 +18,10 @@ use std::rc::Rc;
 use quadra_design::{size, token};
 use quadra_layout::{Align, Length, Overflow};
 use quadra_platform::{Key, Mods};
-use quadra_prim::{Point, Rect};
+use quadra_prim::{Point, Rect, Size};
 use quadra_reactive::{Signal, effect, signal};
 use quadra_tree::{NodeId, PointerKind, Role, Theme};
-use quadra_view::{Div, MountCx, View, column, div, text};
+use quadra_view::{Div, MountCx, View, by_text, column, div, text};
 
 use self::links::{LinksView, route};
 
@@ -188,7 +188,18 @@ fn placed(face: Div, view: Signal<GraphView>, r: Rect) -> Div {
 }
 
 impl View for Graph {
-    fn mount(self, cx: &mut MountCx) -> NodeId {
+    fn mount(mut self, cx: &mut MountCx) -> NodeId {
+        // The plane is in pixels of text at 1: a node holds words, so with larger text the
+        // whole drawing is as many times larger (specs/12, "Text size").
+        // ponytail: read once, when it is built; bind the plane to the scale if a graph has
+        // to follow a change of the setting while it shows.
+        let by = by_text(1.0)();
+        for node in &mut self.nodes {
+            node.at = Point::new(node.at.x * by, node.at.y * by);
+            node.size = Size::new(node.size.width * by, node.size.height * by);
+        }
+        let through = self.links.iter_mut().flat_map(|link| &mut link.through);
+        through.for_each(|p| *p = Point::new(p.x * by, p.y * by));
         let (rects, routes) = self.plane();
         let (frames, bounds, routes) = (self.frames(&rects), self.bounds(), Rc::new(routes));
         // Still, its drawing at zoom 1 with 16 px around it, as tall as that.

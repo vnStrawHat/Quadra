@@ -42,6 +42,14 @@ impl Scale {
         self.snap(self.min + ((x - self.start) / self.track).clamp(0.0, 1.0) * (self.max - self.min))
     }
 
+    /// The value under a point of a face `wide` px wide: the track is as far from its end as
+    /// from its start, so a face narrower than it was told (specs/design/layout.md,
+    /// "Widths") has a shorter track and the same scale.
+    pub fn at_in(self, x: f32, wide: f32) -> f32 {
+        let track = (wide - 2.0 * self.start).max(1.0);
+        self.snap(self.min + ((x - self.start) / track).clamp(0.0, 1.0) * (self.max - self.min))
+    }
+
     /// How far along the track a value is, from 0 to 1.
     pub fn part(self, value: f32) -> f32 {
         let span = self.max - self.min;
@@ -96,18 +104,19 @@ fn keys(
     })
 }
 
-/// A press on `face` and a drag from it give `to` the point along the face.
-fn dragged(face: Div, to: impl Fn(f32) + Copy + 'static) -> Div {
+/// A press on `face` and a drag from it give `to` the point along the face and the face's
+/// width.
+fn dragged(face: Div, to: impl Fn(f32, f32) + Copy + 'static) -> Div {
     let held: Rc<Cell<bool>> = Rc::default();
     let (press, drag) = (held.clone(), held.clone());
     let face = face.on_pointer(PointerKind::Down, move |e| {
         press.set(true);
         e.capture_pointer();
-        to(e.local.x);
+        to(e.local.x, e.size.width);
     });
     let face = face.on_pointer(PointerKind::Move, move |e| {
         if drag.get() {
-            to(e.local.x);
+            to(e.local.x, e.size.width);
         }
     });
     face.on_pointer(PointerKind::Up, move |_| held.set(false))
@@ -124,15 +133,15 @@ pub fn slider(face: Div, value: Signal<f32>, scale: Scale, off: Memo<bool>) -> D
     };
     let face = face.role(Role::Slider).value(move || scale.says(value.get()));
     let face = face.range(move || scale.range(value.get())).disabled(move || off.get());
-    let face = dragged(face, move |x| set(scale.at(x)));
+    let face = dragged(face, move |x, wide| set(scale.at_in(x, wide)));
     keys(face, scale, move || value.get_untracked(), set)
 }
 
 /// The face of a range slider of `low` to `high`: a group to a reader. A press or a drag
 /// moves the knob nearer to the pointer; between two at one place, the one on its side.
 pub fn pair(face: Div, low: Signal<f32>, high: Signal<f32>, scale: Scale) -> Div {
-    let near = move |x: f32| {
-        let (to, at_low, at_high) = (scale.at(x), low.get_untracked(), high.get_untracked());
+    let near = move |x: f32, wide: f32| {
+        let (to, at_low, at_high) = (scale.at_in(x, wide), low.get_untracked(), high.get_untracked());
         let (from_low, from_high) = ((to - at_low).abs(), (to - at_high).abs());
         set_end(low, high, scale, from_low < from_high || (from_low == from_high && to < at_low), to);
     };

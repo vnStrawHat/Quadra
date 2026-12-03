@@ -4,12 +4,11 @@
 
 use quadra_headless::slider;
 use quadra_layout::Length;
-use quadra_platform::Cursor;
 use quadra_reactive::Signal;
 use quadra_tree::NodeId;
-use quadra_view::{Div, IntoProp, MountCx, Prop, View, div};
+use quadra_view::{IntoProp, MountCx, Prop, View, div};
 
-use crate::slider::{knob, rail, scale};
+use crate::slider::{face, knob, lane, rail, scale};
 use crate::token;
 
 pub struct RangeSlider {
@@ -49,19 +48,18 @@ impl RangeSlider {
 impl View for RangeSlider {
     fn mount(self, cx: &mut MountCx) -> NodeId {
         let (low, high, scale) = (self.low, self.high, scale(self.ends, self.step, self.width));
-        let track = scale.track;
         let knob = move |of_low: bool| {
             let end = if of_low { low } else { high };
-            let face = knob().left(move || Length::Px(track * scale.part(end.get()) + 2.0)).bg(token::TEXT);
+            let face = knob().left(move || Length::Pct(scale.part(end.get()) * 100.0)).bg(token::TEXT);
             let face = face.focus_visible(|s| s.outline(token::BORDER_FOCUSED));
             slider::end(face, low, high, scale, of_low)
         };
-        let from = move || track * scale.part(low.get());
+        let from = move || scale.part(low.get());
         let fill = div().absolute().top(8.0).height(4.0).radius(token::RADIUS_XS).bg(token::ACCENT);
-        let fill = fill.left(move || Length::Px(8.0 + from()));
-        let fill = fill.width(move || Length::Px(track * scale.part(high.get()) - from()));
-        let face: Div = div().size(self.width, 20.0).shrink(0.0).cursor(Cursor::Pointer).label(self.name);
-        let face = slider::pair(face, low, high, scale);
-        face.child(rail(scale)).child(fill).child(knob(true)).child(knob(false)).mount(cx)
+        let fill = fill.left(move || Length::Pct(from() * 100.0));
+        let fill = fill.width(move || Length::Pct((scale.part(high.get()) - from()) * 100.0));
+        let face = slider::pair(face(self.width).label(self.name), low, high, scale);
+        let knobs = lane(2.0).child(knob(true)).child(knob(false));
+        face.child(rail()).child(lane(8.0).child(fill)).child(knobs).mount(cx)
     }
 }

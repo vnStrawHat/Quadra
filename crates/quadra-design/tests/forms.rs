@@ -33,9 +33,12 @@ fn a_slider_is_set_by_the_pointer_the_keys_and_a_reader() {
     assert!(h.semantics().contains("Slider \"Volume\" = \"20\""), "{}", h.semantics());
     let face = h.get_by_role(Role::Slider, "Volume").node();
     assert_eq!(h.tree.rect(face).size(), Size::new(200.0, 20.0));
-    // The knob is 12 px, a fifth of the way along the track of 184.
-    let knob = *h.tree.children(face).last().unwrap();
-    assert_eq!((h.tree.rect(knob).x, h.tree.rect(knob).width), (184.0 * 0.2 + 2.0, 12.0));
+    // The knob is 12 px, a fifth of the way along the track of 184: in a lane as long as the
+    // track, 2 px in, so that the knob's middle is on the track's start at the least value.
+    let lane = *h.tree.children(face).last().unwrap();
+    let knob = h.tree.children(lane)[0];
+    assert_eq!((h.tree.rect(lane).x, h.tree.rect(lane).width), (2.0, 184.0));
+    assert_eq!((h.tree.rect(knob).x, h.tree.rect(knob).width), (184.0 * 0.2, 12.0));
 
     // A press on the track takes the value there, to the nearest step; a drag goes on from it
     // wherever the pointer is, and stops at the ends.
@@ -48,7 +51,7 @@ fn a_slider_is_set_by_the_pointer_the_keys_and_a_reader() {
     h.pointer(PointerInput::Up, 900.0, 300.0);
     h.pointer(PointerInput::Move, 20.0, 10.0);
     settle(&mut h);
-    assert_eq!((volume.get_untracked(), h.tree.rect(knob).x), (100.0, 186.0));
+    assert_eq!((volume.get_untracked(), h.tree.rect(knob).x), (100.0, 184.0));
 
     // The press gave it the focus: the arrows step, the page keys go a tenth, Home and End
     // to the ends.

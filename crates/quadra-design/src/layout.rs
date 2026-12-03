@@ -21,7 +21,8 @@ pub fn hstack() -> Div {
 
 /// A row of buttons at the right end, 8 apart: the main one is the last.
 pub fn button_row() -> Div {
-    hstack().justify(Justify::End)
+    // Where they have no room in one line they go on in a second, still from the right.
+    hstack().justify(Justify::End).wrap(true)
 }
 
 /// `n` equal columns side by side, 12 apart: fields two to a row.

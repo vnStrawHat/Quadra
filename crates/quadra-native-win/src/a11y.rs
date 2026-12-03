@@ -51,11 +51,21 @@ fn role(role: Role) -> accesskit::Role {
         Role::Tree => To::Tree,
         Role::TreeItem => To::TreeItem,
         Role::ScrollView => To::ScrollView,
+        Role::Scrolled => To::GenericContainer, // which a reader is not shown
     }
 }
 
 fn rect(b: quadra_prim::Rect) -> accesskit::Rect {
     accesskit::Rect { x0: b.x as f64, y0: b.y as f64, x1: b.right() as f64, y1: b.bottom() as f64 }
+}
+
+/// A node's own box, from its own corner.
+fn sized(b: quadra_prim::Rect) -> quadra_prim::Rect {
+    quadra_prim::Rect::new(0.0, 0.0, b.width, b.height)
+}
+
+fn placed(b: quadra_prim::Rect) -> Affine {
+    Affine::translate((b.x as f64, b.y as f64))
 }
 
 fn node(from: &SemanticNode) -> Node {
@@ -120,7 +130,10 @@ fn node(from: &SemanticNode) -> Node {
             Relation::Controls => node.push_controlled(NodeId(to)),
         }
     }
-    node.set_bounds(rect(from.bounds));
+    // Its place is from the corner of the node that holds it: a transform, which the adapter
+    // adds up, so that a node that moves is one node to tell.
+    node.set_bounds(rect(sized(from.bounds)));
+    node.set_transform(placed(from.bounds));
     let mut children: Vec<NodeId> = from.children.iter().map(|&c| NodeId(c)).collect();
     if let Some((runs, selection)) = text::children_and_selection(from) {
         // Its text is its runs'; the caret and the selection are places in them.
@@ -154,7 +167,7 @@ pub(crate) fn tree_update(update: &TreeUpdate, scale: f32, runs: &mut text::Runs
     let convert = |from: &SemanticNode| {
         let mut node = node(from);
         if from.id == update.root {
-            node.set_transform(Affine::scale(scale as f64));
+            node.set_transform(Affine::scale(scale as f64) * placed(from.bounds));
         }
         // An input is sent with the runs of its text, always: they change together.
         std::iter::once((NodeId(from.id), node)).chain(text::runs(from, runs))

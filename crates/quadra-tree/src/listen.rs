@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use quadra_a11y::{SemanticNode, TreeUpdate};
+use quadra_prim::Point;
 
 use crate::node::NodeId;
 use crate::semantics::semantic_id;
@@ -76,6 +77,11 @@ impl Walk<'_> {
         self.is(id, DONE) || (as_it_is() && self.held.contains_key(&semantic_id(id)))
     }
 
+    /// Whether the listener was sent the node before this update.
+    pub(crate) fn holds(&self, id: NodeId) -> bool {
+        self.held.contains_key(&semantic_id(id))
+    }
+
     pub(crate) fn described(&self, id: NodeId) {
         self.set(id, DONE);
     }
@@ -113,7 +119,7 @@ impl Tree {
         }
         let focus = self.semantic_focus();
         if !std::mem::replace(&mut self.listening.sent, true) {
-            let tree = self.semantic_tree();
+            let tree = self.whole(Some(Point::ZERO));
             (self.listening.focus, self.listening.held) = (focus, held(&tree.nodes).collect());
             return Some(tree);
         }
@@ -166,12 +172,15 @@ impl Tree {
         // shows.
         let mut nodes: Vec<SemanticNode> = Vec::new();
         for top in tops {
-            // The top itself is described, though the listener holds it; unless a walk from
-            // a top above did already, where it was new or had moved.
+            if walk.is(top, DONE) {
+                continue; // a walk from a top above described it: it was new, or had moved
+            }
+            // The top itself is described, though the listener holds it.
             walk.set(top, CHANGED);
-            let mut around = std::iter::successors(self.above(top), |&at| self.above(at));
-            let moved = around.any(|at| walk.moved(at));
-            self.describe(top, None, &mut Vec::new(), &mut nodes, (Some(&walk), moved));
+            // Its place is from the corner of the node that holds it.
+            let around = self.above(top).and_then(|up| self.semantic_around(up, true));
+            let from = around.map_or(Point::ZERO, |around| self.window_rect(around).origin());
+            self.describe(top, None, &mut Vec::new(), &mut nodes, (Some(&walk), false, Some(from)));
         }
         self.listening.marks = walk.marks.into_inner();
         // What a node that is sent held and holds no more, and no node that is sent took, the

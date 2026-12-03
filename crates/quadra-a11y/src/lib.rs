@@ -4,10 +4,10 @@
 //!
 //! This crate has no OS code: the bridge to an operating system is in its native crate.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use quadra_prim::Rect;
+use quadra_prim::{Point, Rect};
 
 /// What a node is to a user.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -43,6 +43,9 @@ pub enum Role {
     Tree,
     TreeItem,
     ScrollView,
+    /// What a scroll moves. It says nothing to a user: it is a node so that a scroll changes
+    /// the place of one node, and not of every node under it.
+    Scrolled,
 }
 
 impl Role {
@@ -167,7 +170,9 @@ pub enum SemanticAction {
 pub struct SemanticNode {
     pub id: u64,
     pub semantics: Semantics,
-    /// In the window, in logical pixels.
+    /// In logical pixels. In the window, in the tree a test reads; in an update to a
+    /// listener, from the corner of the node that holds it (the root: in the window), so
+    /// that a node that moves does not change the bounds of what it holds.
     pub bounds: Rect,
     pub focused: bool,
     /// What can have the focus.
@@ -216,9 +221,19 @@ impl Mirror {
         }
     }
 
-    /// The nodes it holds, in the order of their ids.
+    /// The nodes it holds, in the order of their ids, with their bounds in the window: the
+    /// places it was sent, each from the node that holds it, added up.
     pub fn nodes(&self) -> Vec<SemanticNode> {
-        let mut nodes: Vec<SemanticNode> = self.nodes.values().cloned().collect();
+        let held: HashSet<u64> = self.nodes.values().flat_map(|n| n.children.iter().copied()).collect();
+        let tops = self.nodes.keys().filter(|id| !held.contains(id));
+        let mut next: Vec<(u64, Point)> = tops.map(|&id| (id, Point::ZERO)).collect();
+        let mut nodes = Vec::with_capacity(self.nodes.len());
+        while let Some((id, from)) = next.pop() {
+            let mut node = self.nodes[&id].clone();
+            node.bounds = node.bounds.translate(from.x, from.y);
+            next.extend(node.children.iter().map(|&child| (child, node.bounds.origin())));
+            nodes.push(node);
+        }
         nodes.sort_by_key(|n| n.id);
         nodes
     }
@@ -229,6 +244,10 @@ pub fn snapshot(nodes: &[SemanticNode], root: u64) -> String {
     fn line(nodes: &[SemanticNode], id: u64, depth: usize, out: &mut String) {
         let Some(node) = nodes.iter().find(|n| n.id == id) else { return };
         let s = &node.semantics;
+        if s.role == Role::Scrolled {
+            // It says nothing: what it holds is read as held by the node around it.
+            return node.children.iter().for_each(|&child| line(nodes, child, depth, out));
+        }
         let _ = write!(out, "{:indent$}{:?}", "", s.role, indent = depth * 2);
         if !s.name.is_empty() {
             let _ = write!(out, " {:?}", s.name);

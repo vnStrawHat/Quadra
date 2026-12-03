@@ -56,9 +56,9 @@ pub(super) fn runs(from: &SemanticNode, runs: &mut Runs) -> Vec<(NodeId, Node)> 
             Some(line) => {
                 run.set_character_positions(line.positions.clone());
                 run.set_character_widths(line.widths.clone());
-                run.set_bounds(rect(line.bounds.translate(from.bounds.x, from.bounds.y)));
+                run.set_bounds(rect(line.bounds)); // from the input's corner, as it is said
             }
-            None => run.set_bounds(rect(from.bounds)),
+            None => run.set_bounds(rect(super::sized(from.bounds))),
         }
         let id = run_id(from.id, k);
         runs.insert(id.0, (from.id, start));
@@ -125,7 +125,7 @@ mod tests {
         assert_eq!((made[0].1.value(), made[1].1.value()), (Some("ab\n"), Some("cd")));
         assert_eq!(made[1].1.character_positions(), Some(&[0.0, 6.0][..]));
         let bounds = made[1].1.bounds().unwrap();
-        assert_eq!((bounds.x0, bounds.y0, bounds.x1), (10.0, 34.0, 22.0));
+        assert_eq!((bounds.x0, bounds.y0, bounds.x1), (0.0, 14.0, 12.0));
         // The selection from the second character to the fifth: in the first run, then in
         // the second; and a place in the second run is of the input, three characters on.
         let (ids, chosen) = children_and_selection(&input).unwrap();

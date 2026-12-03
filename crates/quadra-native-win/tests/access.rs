@@ -55,7 +55,8 @@ fn page(done: bool) -> TreeUpdate {
     volume.semantics.range = Some(RangeValue { value: 40.0, min: 0.0, max: 100.0, step: 5.0 });
     let mut files = node(FILES, Role::Tree, "Files", Rect::new(10.0, 100.0, 200.0, 80.0), &[ROW]);
     files.semantics.set_size = Some(7);
-    let mut row = node(ROW, Role::TreeItem, "main.rs", Rect::new(10.0, 100.0, 200.0, 20.0), &[]);
+    // A place is from the corner of the node that holds it: the row's from the tree's.
+    let mut row = node(ROW, Role::TreeItem, "main.rs", Rect::new(0.0, 4.0, 200.0, 20.0), &[]);
     row.semantics.test_id = Some("row".to_string());
     (row.semantics.level, row.semantics.position) = (Some(2), Some(4));
     // What a reader is told of when it appears: a toast.
@@ -121,6 +122,8 @@ struct Read {
     volume: (f64, f64),
     /// The row of the tree: its level, its place in the set from 1, and the set's size.
     row: (i32, i32, i32),
+    /// How far the row is below the button and right of it, in the window.
+    row_from_save: (i32, i32),
     /// How the toast is told: UI Automation's live setting (1 is polite).
     live: i32,
 }
@@ -146,6 +149,7 @@ fn read(hwnd: isize) -> Result<Read> {
             find("volume")?.GetCurrentPatternAs(UIA_RangeValuePatternId)?;
         let volume = (range.CurrentValue()?, range.CurrentMaximum()?);
         let row = find("row")?;
+        let at = row.CurrentBoundingRectangle()?;
         let number = |id| -> Result<i32> { i32::try_from(&row.GetCurrentPropertyValue(id)?) };
         let row = (
             number(UIA_LevelPropertyId)?,
@@ -173,6 +177,7 @@ fn read(hwnd: isize) -> Result<Read> {
             selected,
             volume,
             row,
+            row_from_save: (at.left - bounds.left, at.top - bounds.top),
             live,
         })
     }
@@ -201,9 +206,21 @@ fn a_screen_reader_finds_the_controls_of_a_window_and_asks_them_to_act() {
     let (selected, volume) = ("Việt".to_string(), (40.0, 100.0));
     let (name, checked_before, checked_after) = ("Save".to_string(), false, true);
     let row = (2, 5, 7);
+    // The tree is at (10, 100) and the row 4 px under its corner; the button at (10, 20).
+    let row_from_save = (0, (84.0 * scale).round() as i32);
     let live = 1;
-    let want =
-        Read { name, is_button: true, size, checked_before, checked_after, selected, volume, row, live };
+    let want = Read {
+        name,
+        is_button: true,
+        size,
+        checked_before,
+        checked_after,
+        selected,
+        volume,
+        row,
+        row_from_save,
+        live,
+    };
     assert_eq!(read, want);
     // The tree was asked for once, and each request came back as semantic actions: the
     // adapter gives what can have the focus the focus before it clicks it.

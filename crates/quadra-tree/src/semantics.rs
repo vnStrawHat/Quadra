@@ -5,6 +5,7 @@
 use quadra_a11y::{Role, SemanticAction, SemanticNode, Semantics, TreeUpdate};
 use quadra_layout::Display;
 use quadra_platform::{Mods, MouseButton};
+use quadra_prim::Point;
 use quadra_reactive::batch;
 
 use crate::input::{Handler, PointerEvent, PointerKind};
@@ -29,9 +30,15 @@ impl Tree {
             let role = says.role;
             f(says);
             // A node that starts or stops meaning something changes what its parent holds.
-            let around = node.parent.filter(|_| says.role != role);
+            // What a node held when it stops is placed from another node's corner then
+            // (under one that starts, the walk finds that out: the node is new to it).
+            let (was, is) = (role, says.role);
+            let around = node.parent.filter(|_| was != is);
+            let stops = was != Role::None && is == Role::None && self.listening.on;
+            let under = if stops { self.nodes[id.index as usize].children.clone() } else { Vec::new() };
             self.semantics_changed(id);
             around.into_iter().for_each(|around| self.semantics_changed(around));
+            under.into_iter().for_each(|child| self.semantics_moved(child));
         }
     }
 
@@ -70,14 +77,16 @@ impl Tree {
     /// around it to `held`. A text inside a node that is named by its content adds its text
     /// to `named` instead of a node. With `walk`, for an update, a node the listener holds
     /// as it is belongs to `held` and is not described again (specs/12); `moved` says the
-    /// walk is under something that moved, where nothing is as it was.
+    /// walk is under a box that moved and has not come to a node yet, whose place is not
+    /// as it was. With `from`, the corner of the node around, bounds are given from it, as a
+    /// listener is sent them; without, in the window.
     pub(crate) fn describe(
         &self,
         id: NodeId,
         mut named: Option<&mut String>,
         held: &mut Vec<u64>,
         out: &mut Vec<SemanticNode>,
-        (walk, moved): (Option<&Walk>, bool),
+        (walk, moved, from): (Option<&Walk>, bool, Option<Point>),
     ) {
         if self.hidden(id) {
             return;
@@ -88,7 +97,7 @@ impl Tree {
         {
             return held.push(semantic_id(id));
         }
-        let (node, how) = (&self.nodes[id.index as usize], (walk, moved));
+        let (node, how) = (&self.nodes[id.index as usize], (walk, moved, from));
         if node.semantics.is_none() && node.widget.is_none() && self.root != Some(id) {
             // A box that says nothing, as most are: nothing is made to find that out.
             for &child in &node.children {
@@ -104,7 +113,8 @@ impl Tree {
             named.push(' ');
             return;
         }
-        if says.role == Role::None {
+        // What a scroll moves is no node inside a node that its texts name.
+        if says.role == Role::None || (says.role == Role::Scrolled && named.is_some()) {
             for &child in &node.children {
                 self.describe(child, named.as_deref_mut(), held, out, how);
             }
@@ -112,18 +122,24 @@ impl Tree {
         }
         let named_by_content = says.name.is_empty() && says.role.named_by_content();
         let (mut content, mut children) = (String::new(), Vec::new());
+        // What it holds is placed from its corner: wherever it moved, that is as it was.
+        // Under a node that is new to the listener nothing is: it was placed from another.
+        let place = self.window_rect(id);
+        let new = !node.children.is_empty() && walk.is_some_and(|walk| !walk.holds(id));
+        let below = (walk, new, from.map(|_| place.origin()));
         // Under the window; the preview of a drag is not there for a reader.
         let above = self.overlays().filter(|&over| self.root == Some(id) && !self.is_drag_preview(over));
         for child in node.children.iter().copied().chain(above) {
             let named = if named_by_content { Some(&mut content) } else { None };
-            self.describe(child, named, &mut children, out, how);
+            self.describe(child, named, &mut children, out, below);
         }
         if named_by_content {
             says.name = content.trim_end().to_string();
         }
         self.resolve_relations(&mut says.relations);
         let focused = self.focus == Some(id) && self.active;
-        let (bounds, focusable) = (self.window_rect(id), node.focusable);
+        let bounds = from.map_or(place, |from| place.translate(-from.x, -from.y));
+        let focusable = node.focusable;
         held.push(semantic_id(id));
         walk.into_iter().for_each(|walk| walk.described(id));
         out.push(SemanticNode { id: semantic_id(id), semantics: says, bounds, focused, focusable, children });
@@ -141,7 +157,8 @@ impl Tree {
     /// Whether a node is one of the semantic tree, and not skipped or part of a name.
     pub(crate) fn means(&self, id: NodeId) -> bool {
         let says = self.meaning(id);
-        says.role != Role::None && !(says.role == Role::Text && self.names_its_parent(id))
+        let part = matches!(says.role, Role::Text | Role::Scrolled) && self.names_its_parent(id);
+        says.role != Role::None && !part
     }
 
     /// What a node is under: its parent, and the window for an overlay.
@@ -173,14 +190,27 @@ impl Tree {
     /// The node of the semantic tree that has the focus, while the window does.
     pub(crate) fn semantic_focus(&self) -> Option<u64> {
         let focus = self.focus.filter(|&id| self.active && self.is_alive(id))?;
-        self.semantic_around(focus, false).map(semantic_id)
+        let mut at = self.semantic_around(focus, false)?;
+        // What only says where things are does not have the focus: the node around it has.
+        while self.meaning(at).role == Role::Scrolled
+            && let Some(up) = self.above(at).and_then(|up| self.semantic_around(up, false))
+        {
+            at = up;
+        }
+        Some(semantic_id(at))
     }
 
-    /// The whole semantic tree, as tests and the first update of a listener get it.
+    /// The whole semantic tree as tests get it: every node's bounds in the window.
     pub fn semantic_tree(&self) -> TreeUpdate {
+        self.whole(None)
+    }
+
+    /// The whole semantic tree; with `from`, the window's corner, as the first update of a
+    /// listener: each node's bounds from the node that holds it.
+    pub(crate) fn whole(&self, from: Option<Point>) -> TreeUpdate {
         let mut nodes = Vec::new();
         let Some(root) = self.root else { return TreeUpdate::default() };
-        self.describe(root, None, &mut Vec::new(), &mut nodes, (None, false));
+        self.describe(root, None, &mut Vec::new(), &mut nodes, (None, false, from));
         TreeUpdate { nodes, root: semantic_id(root), focus: self.semantic_focus(), scale: Some(self.scale) }
     }
 
@@ -193,7 +223,8 @@ impl Tree {
     /// Whether a text is part of the name of the semantic node around it.
     fn names_its_parent(&self, text: NodeId) -> bool {
         let around = std::iter::successors(self.above(text), |&at| self.above(at));
-        let says = around.map(|at| self.meaning(at)).find(|says| says.role != Role::None);
+        let says =
+            around.map(|at| self.meaning(at)).find(|says| !matches!(says.role, Role::None | Role::Scrolled));
         says.is_some_and(|says| says.name.is_empty() && says.role.named_by_content())
     }
 

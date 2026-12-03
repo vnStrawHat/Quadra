@@ -37,7 +37,7 @@ fn random_changes_always_match_a_paint_from_scratch() {
         w.tree.set_root(root);
         w.frame();
         // A listener follows along: what it is sent must always add up to the semantic tree.
-        const ROLES: [Role; 4] = [Role::None, Role::Group, Role::Button, Role::ListItem];
+        const ROLES: [Role; 5] = [Role::None, Role::Group, Role::Button, Role::ListItem, Role::Scrolled];
         let mut listener = Mirror::default();
         w.tree.set_active(true);
         w.tree.listen(true);
@@ -91,7 +91,7 @@ fn random_changes_always_match_a_paint_from_scratch() {
                 // Named, a button holds its texts as nodes; unnamed, they are its name.
                 15 => w.tree.update_semantics(b, |says| says.name = ["", "named"][rng.below(2)].into()),
                 16 => w.tree.update_semantics(leaf, |says| says.name = ["", "leaf"][rng.below(2)].into()),
-                11 => w.tree.update_semantics(b, |says| says.role = ROLES[rng.below(4)]),
+                11 => w.tree.update_semantics(b, |says| says.role = ROLES[rng.below(5)]),
                 12 => w.tree.update_semantics(leaf, |says| says.role = ROLES[rng.below(4)]),
                 13 => {
                     w.tree.set_focusable(leaf, true);

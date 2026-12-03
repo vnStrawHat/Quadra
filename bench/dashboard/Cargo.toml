@@ -1,0 +1,25 @@
+[package]
+name = "quadra-bench-dashboard"
+description = "The dashboard of gui-bench in Quadra, and its probes (specs/14, \"A dashboard that grows\")"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "dashboard"
+path = "src/main.rs"
+
+[dependencies]
+quadra = { path = "../../crates/quadra" }
+quadra-headless = { path = "../../crates/quadra-headless" }
+quadra-tree = { path = "../../crates/quadra-tree" }
+# For `--measure`: the app on the headless platform with the hardware device.
+quadra-app = { path = "../../crates/quadra-app" }
+quadra-native-win = { path = "../../crates/quadra-native-win" }
+quadra-platform = { path = "../../crates/quadra-platform" }
+quadra-render = { path = "../../crates/quadra-render" }

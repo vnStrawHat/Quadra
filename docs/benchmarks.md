@@ -52,6 +52,198 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-03 — the dashboard of gui-bench (on 614ebef7 plus this commit)
+
+The user's request: Quadra in the comparison of
+[gui-bench](https://github.com/zortax/gui-bench) ("Benchmarking GUI Frameworks",
+blog.zortax.de, 2026-12-01). What is measured and how: specs/14, "A dashboard that grows".
+In short: the benchmark's dashboard written in Quadra from the benchmark's spec
+(`bench/dashboard`), its probes at its points with its counts of samples, a response timed
+from the input to the end of the GPU's work, capacity and slope computed as its plots do.
+`tools/dashboard.sh` takes the numbers; these are its third run of the day (the two before
+agree, but for one outlier of 566 ms in the second).
+
+**Not the benchmark's harness, nor its machine.** Its harness is a Wayland compositor on
+Linux and Quadra runs on Windows, so Quadra was measured here, in its own process, on the
+headless platform with the hardware device: no OS input queue and no present are in a
+response, and the refreshes missed are worked out from frame times, not observed. The
+published numbers are of an i9-13900K with an RTX 3080 Ti; these are of this machine, an
+i7-12700 with its integrated UHD Graphics 770, on Windows 11. Milliseconds do not compare
+across the two; whether a response stays flat as the app grows, and its slope, do.
+
+**The wait for the GPU is most of a small response here.** The machine's one adapter today
+is the integrated one (the RTX 3050 of the entries of November is not in it). The smallest
+response is 2.4 to 2.5 ms at every size with a CPU's part under 0.05 ms: the rest is the
+wait for the GPU (2.3 to 2.5 ms a frame by the timestamps of `measure_gpu` too). Two things
+are seen only in that wait and are not explained here. About one frame in a hundred takes
+some 10 ms, at every size, the list of 287 nodes included. And some frames wait longer at
+the larger sizes with the same small CPU part and the same counts of instances drawn and
+uploaded: the menu at 3,000 rows 4.3 ms, a key on the messages page 3.1 to 4.8 ms from 300
+messages on, a refresh of the live updates 2.6 to 5.2 ms by round at 3,000 rows. So every
+number is given twice: to the end of the GPU's work, the benchmark's definition, and for
+the CPU alone, which is no number of the benchmark's and is here to tell the framework from
+the adapter.
+
+**How the app is written** (the benchmark's rules: the framework's parts, its guide's
+state, its defaults, no optimization of the app's own): signals for the state; the orders
+a keyed `each` over the rows that pass the filters; a page mounted by `dynamic` when its
+nav item is chosen; hover colours by `.hover`; the search a `text_input`; the content a
+`scroll`; the list scenario a `uniform_list`; the spinner a `timeline` that turns forever
+and the live values an `interval`. The switch, the checkbox, the buttons and the menu are
+the headless crate's with the spec's look written by hand (as `examples/plain` does), since
+the spec fixes the look and the kit's is another; the spec's two shadows are the theme's
+two levels. A row is 15 nodes where the spec counts 11 elements.
+
+### Quadra by size
+
+Elements as the spec counts them (Quadra's nodes): 558 (743), 3.5k (4,793), 11k (15,293),
+33k (45,293). Median (95th percentile) in ms; capacity is where the 95th percentile crosses
+6.94 ms.
+
+To the end of the GPU's work:
+
+| Probe | 558 | 3.5k | 11k | 33k | Slope ms/1k | Capacity at 144 Hz |
+|---|---|---|---|---|---|---|
+| Hover row | 2.5 (2.6) | 2.7 (2.9) | 3.1 (3.7) | 6.6 (8.3) | 0.13 | 26k |
+| Hover nav | 2.5 (4.4) | 2.6 (3.5) | 2.6 (3.1) | 2.5 (3.8) | < 0.01 | ≥ 33k |
+| Type | 2.5 (2.5) | 3.1 (3.7) | 4.8 (8.8) | 4.8 (4.9) | 0.06 | 8.2k |
+| Toggle | 2.9 (3.0) | 3.4 (3.7) | 4.2 (4.7) | 11.8 (13.5) | 0.28 | 17k |
+| Menu | 2.6 (2.9) | 2.8 (3.5) | 2.8 (3.2) | 4.3 (4.4) | 0.05 | ≥ 33k |
+| Sort | 2.8 (3.0) | 4.0 (4.6) | 5.8 (7.1) | 21.5 (26.2) | 0.58 | 11k |
+| Filter | 3.0 (3.2) | 4.5 (5.4) | 7.5 (9.2) | 23.9 (29.5) | 0.65 | 6.1k |
+| Search | 2.3 (3.4) | 4.0 (7.9) | 8.6 (21.7) | 45.0 (64.4) | 1.35 | 2.7k |
+| Messages | 3.8 (4.3) | 9.1 (10.0) | 26.5 (28.8) | 67.9 (81.2) | 1.97 | 1.6k |
+| Overview | 4.1 (4.3) | 9.5 (10.3) | 24.2 (27.8) | 64.3 (70.8) | 1.84 | 1.5k |
+
+The CPU alone:
+
+| Probe | 558 | 3.5k | 11k | 33k | Slope ms/1k | Capacity at 144 Hz |
+|---|---|---|---|---|---|---|
+| Hover row | 0.0 (0.0) | 0.2 (0.3) | 0.6 (0.9) | 3.9 (5.9) | 0.12 | ≥ 33k |
+| Hover nav | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
+| Type | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
+| Toggle | 0.1 (0.2) | 0.4 (0.4) | 1.2 (1.7) | 8.2 (9.2) | 0.26 | 28k |
+| Menu | 0.0 (0.1) | 0.0 (0.1) | 0.0 (0.1) | 0.0 (0.1) | < 0.01 | ≥ 33k |
+| Sort | 0.1 (0.2) | 0.5 (0.7) | 2.1 (2.7) | 15.4 (17.3) | 0.49 | 19k |
+| Filter | 0.2 (0.2) | 1.1 (1.6) | 3.6 (6.2) | 18.4 (25.7) | 0.57 | 12k |
+| Search | 0.2 (0.5) | 1.2 (4.1) | 4.3 (15.7) | 19.4 (62.1) | 0.60 | 5.6k |
+| Messages | 0.7 (0.9) | 5.3 (6.1) | 18.1 (22.9) | 61.2 (63.9) | 1.87 | 3.9k |
+| Overview | 0.8 (1.0) | 4.7 (5.0) | 16.9 (18.6) | 58.9 (64.0) | 1.80 | 4.7k |
+
+A search has two ways of unlike cost, so its pooled median falls on either (45.0 here, 24.8
+in the run before): at 33k the letter that hides every order takes 22.2 ms (17.6 the CPU
+alone) and the backspace that brings them back 61.6 ms (55.9). A filter at 33k: 20.3 ms to
+hide a status, 28.8 ms to show it. A sort: 20.8 ms and 22.1 ms.
+
+Refreshes without a new frame at 144 Hz, worked out from the frames' times (the median of
+three rounds):
+
+| | 558 | 3.5k | 11k | 33k | Holds 144 Hz up to |
+|---|---|---|---|---|---|
+| Glide, with the GPU | – | 1.4 % | 6.5 % | 75.5 % | < 3.5k |
+| Fling, with the GPU | – | 1.4 % | 51.5 % | 75.5 % | < 3.5k |
+| Live, with the GPU | 1.0 % | 1.0 % | 1.0 % | 1.0 % | < 558 |
+| Glide, the CPU alone | – | 0.0 % | 0.0 % | 66.7 % | 11k |
+| Fling, the CPU alone | – | 0.0 % | 0.0 % | 67.1 % | 11k |
+| Live, the CPU alone | 0.0 % | 0.0 % | 0.0 % | 0.0 % | ≥ 33k |
+
+The 1 % with the GPU is the frame in a hundred named above, the same at every size: it is
+over the benchmark's limit of 1 % by a frame or two, which is why "holds up to" reads so low
+there (and in the capacity table below, marked \*): it says nothing of how Quadra scales. A
+refresh of the live updates in which a timer fires is two frames here (the headless clock
+steps after a timer and at the end), some 20 of 288.
+
+The virtual list (287 nodes at either count): a hover 1.9 ms with the GPU and under 0.05 ms
+the CPU alone at 10,000 and at 1,000,000 rows; a glide and a fling miss 0.7 % with the GPU
+(the frame in a hundred) and nothing for the CPU alone; a sort of 1,000,000 rows takes 25.6 ms, of which
+23 are the spec's own sort of the data, and 3.3 ms back.
+
+### Beside the published numbers
+
+The other rows are the article's, of its machine; Quadra's are of this one. Read the
+caveats above before reading across.
+
+Hover of an order row, and the glide:
+
+| Framework | Hover at 3.5k ms | at 33k ms | Slope ms/1k | Glide missed at 300 / 1,000 / 3,000 rows |
+|---|---|---|---|---|
+| **Quadra, with the integrated GPU** | 2.7 | 6.6 | 0.13 | 1 / 7 / 76 % |
+| *Quadra, the CPU alone (beside the benchmark)* | 0.2 | 3.9 | 0.12 | 0 / 0 / 67 % |
+| zgui | 0.8 | 1.7 | 0.03 | 0 / 0 / 0 % |
+| Iced | 1.4 | 3.2 | 0.06 | 0 / 0 / 0 % |
+| Freya | 1.9 | 5.1 | 0.11 | 0 / 0 / – |
+| Tauri + Solid | 3.1 | 4.3 | 0.03 | 25 / 28 / 26 % |
+| Floem | 2.7 | 7.6 | 0.16 | 0 / 44 / 80 % |
+| Dioxus Native | 3.6 | 10.8 | 0.24 | 0 / 0 / 31 % |
+| egui | 4.0 | 25.4 | 0.72 | 0 / 50 / 75 % |
+| GPUI (gpui-fast) | 6.4 | 55.5 | 1.64 | 15 / 67 / 89 % |
+| GPUI | 11.7 | 118.9 | 3.57 | 50 / 83 / 94 % |
+| Vizia | 17.4 | 182.0 | 5.50 | 93 / – / – |
+
+Capacity at 144 Hz, in elements:
+
+| Framework | Hover row | Hover nav | Type | Toggle | Menu | Sort | Filter | Search | Messages | Overview | Glide | Fling | Live |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Quadra, with the integrated GPU** | 26k | ≥ 33k | 8.2k | 17k | ≥ 33k | 11k | 6.1k | 2.7k | 1.6k | 1.5k | < 3.5k\* | < 3.5k\* | < 558\* |
+| *Quadra, the CPU alone (beside the benchmark)* | ≥ 33k | ≥ 33k | ≥ 33k | 28k | ≥ 33k | 19k | 12k | 5.6k | 3.9k | 4.7k | 11k | 11k | ≥ 33k |
+| zgui | ≥ 33k | ≥ 33k | ≥ 33k | 8.5k | < 558 | 13k | 2.1k | 828 | < 558 | < 558 | ≥ 33k | ≥ 33k | ≥ 33k |
+| Iced | ≥ 33k | ≥ 33k | 16k | 13k | 4.1k | < 558 | 5.3k | 6.3k | < 558 | < 558 | ≥ 33k | ≥ 33k | 11k |
+| Iced (lazy) | ≥ 33k | ≥ 33k | 27k | 20k | 1.3k | < 558 | 4.6k | 6.5k | 2k | < 558 | ≥ 33k | ≥ 33k | ≥ 33k |
+| Freya | ≥ 33k | ≥ 33k | 9.3k | 17k | < 558 | 6.3k | 2k | 910 | < 558 | < 558 | ≥ 11k | ≥ 11k | ≥ 11k |
+| Tauri + Solid | ≥ 33k | ≥ 33k | < 558 | 9.2k | ≥ 33k | < 558 | < 558 | < 558 | < 558 | < 558 | < 3.5k | < 3.5k | < 558 |
+| Floem | 15k | 20k | < 558 | < 558 | < 558 | < 558 | < 558 | < 558 | < 558 | < 558 | 3.5k | 3.5k | 3.5k |
+| Dioxus | 16k | 16k | 13k | < 558 | < 558 | < 558 | < 558 | 862 | < 558 | < 558 | 11k | 11k | 11k |
+| egui | 6.3k | 5.6k | < 558 | 1.9k | < 558 | 1.8k | < 558 | 3.2k | < 558 | < 558 | 3.5k | 3.5k | 3.5k |
+| GPUI (fast) | 3.6k | ≥ 33k | ≥ 33k | 1.9k | 2.8k | 3.1k | 1.8k | 1.5k | 1.1k | 1.1k | < 3.5k | < 3.5k | 558 |
+| GPUI | 1.5k | 1.2k | 1.2k | 1.3k | 1.2k | 1.1k | 1k | 1k | < 558 | < 558 | < 3.5k | < 3.5k | < 558 |
+| Vizia | 1.1k | 13k | 569 | < 558 | < 558 | < 558 | < 558 | < 558 | < 558 | < 558 | < 3.5k | < 3.5k | < 558 |
+
+What is kept and what is made again:
+
+| Framework | Page switch at 3.5k, there / back ms | Search at 33k, hide all / restore all ms | Sort at 33k ms |
+|---|---|---|---|
+| **Quadra, with the integrated GPU** | 9.1 / 9.5 | 22 / 62 | 22 |
+| *Quadra, the CPU alone (beside the benchmark)* | 5.3 / 4.7 | 18 / 56 | 15 |
+| egui | 7 / 8 | 2 / 45 | 26 |
+| Iced | 9 / 10 | 12 / 30 | 43 |
+| GPUI | 11 / 12 | 8 / 143 | 122 |
+| Freya | 18 / 18 | 59 / 2,732 | 32 |
+| zgui | 24 / 26 | 36 / 239 | 16 |
+| Tauri + Solid | 25 / 25 | 28 / 184 | 186 |
+| Dioxus | 26 / 27 | 33 / 195 | 40 |
+| Floem | 136 / 127 | 200 / 1,352 | – |
+
+The 1,000,000-row list there: a hover from 0.7 ms (zgui) to 2.8 ms (Tauri), no refresh
+missed in a glide. Here: 1.9 ms with the GPU, under 0.05 ms the CPU alone, nothing missed
+but the frame in a hundred. Not measured here: startup, idle, memory a row, the resize storm.
+
+### Where Quadra's time goes as the app grows
+
+`DASHBOARD_FRAMES=1` at 3,000 rows (45,293 nodes) splits a response into its frame's passes
+and what is outside them:
+
+- **Finding the node under the pointer walks every node.** `Tree::hit` turns back only at
+  a node that cuts what it holds; any other is walked whole, since what it holds may reach
+  outside it. With every row in one scroll that is the 45,000 nodes for each pointer and
+  wheel event, some 4 ms: a hover of a row is 3.9 ms of CPU of which its frame is 1.1 ms; a
+  click (a move, a press, a release) on a switch beside the table is 8.2 ms of which its
+  frame is 1.1 ms; a refresh of a glide, with its four wheel events, is 28 ms of which its
+  frame is 2 ms. This is the whole of the 67 % of refreshes a glide misses at 33k, and of
+  the slope of the hover. The hover of a nav item, which is found before the scroll is
+  entered, costs the same at every size.
+- **The update pass costs 1 to 2 ms at this size when the hover or the scroll moves**, with
+  two nodes styled and nothing laid out: something in it goes over the tree.
+- **A page switch builds and lays out every node of the page**: at 3,000 rows the update
+  takes 21 to 34 ms and the layout 26 to 37 ms (60,000 to 100,000 requests), the paint 2 to
+  4 ms. Nothing is kept of a page that is left, which is what `dynamic` says.
+- **A filter, a sort and a search** move or make rows in a keyed list: the update 4 to 9
+  ms, the layout 1 to 7 ms at 3,000 rows, and the hit test again for the click.
+- A hover and a key repaint one or two nodes and write one or two instances at every size:
+  the paint and the CPU's part of the draw do not grow.
+
+The first of these is the one to fix first: a bound of what a node and all it holds cover,
+kept with the layout, would let the hit test turn back at a node the point is outside.
+
 ## 2026-11-16 — document and list slower, found; what a change costs (on 8e8f2a2 and after)
 
 **Where document's and list's time went.** The 2026-11-11 build (4244cf9) and today's, in

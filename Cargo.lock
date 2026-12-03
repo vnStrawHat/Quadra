@@ -314,6 +314,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "quadra-bench-dashboard"
+version = "0.1.0"
+dependencies = [
+ "quadra",
+ "quadra-app",
+ "quadra-headless",
+ "quadra-native-win",
+ "quadra-platform",
+ "quadra-render",
+ "quadra-tree",
+]
+
+[[package]]
 name = "quadra-bench-doomfire"
 version = "0.1.0"
 dependencies = [

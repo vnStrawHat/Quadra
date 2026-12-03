@@ -10,5 +10,8 @@ This product includes software developed by third parties:
   * The kit's icons are Lucide's (https://lucide.dev), licensed under the ISC
     License, with portions under the MIT License; see
     crates/quadra-design/LICENSE-lucide.txt.
+  * The spec of the dashboard bench (bench/dashboard/src/spec) is from gui-bench
+    (https://github.com/zortax/gui-bench, apps/shared/dashboard.rs at commit
+    09e4a1f), licensed under the Apache License 2.0; the files say what was changed.
   * The kit's faces, IBM Plex Sans and Lilex, are licensed under the SIL Open Font
     License 1.1; see crates/quadra-design/fonts.

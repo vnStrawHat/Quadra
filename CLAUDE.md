@@ -84,6 +84,7 @@ starts Git Bash; `GIT_BASH` names another `bash.exe`).
 | Release gate | `tools/check.sh prod`; run both before saying done |
 | One crate's tests | `tools/cargo.sh test -p quadra-prim` |
 | The bench app | `tools/bench.sh` builds `target/dist/compare.exe` (the dist profile: release with fat LTO, what ships and is measured); with scene names it runs them headless with pass timings; `tools/bench.sh compare [runs]` measures the four scenes' real windows from outside (`target/dist/run.exe`) into `.tmp/bench/compare.json`; `tools/bench.sh incremental` prints what a change costs against the size of the UI; `BENCH_GPU=1` adds the GPU's time to a windowed scene's passes |
+| The dashboard of gui-bench | `tools/dashboard.sh` builds `target/dist/dashboard.exe` (`bench/dashboard`: the benchmark's app in Quadra, `--scenario app\|list --rows N`) and runs its probes without a window at the benchmark's sizes, to the end of the GPU's work and for the CPU alone, into `.tmp/bench/dashboard.jsonl`, then prints the tables (specs/14, "A dashboard that grows"); `DASHBOARD_FRAMES=1` prints each frame's passes |
 | A window's pixels | `python tools/shot.py "Window title" .tmp/shots/name.png` while the app runs |
 | Terminal throughput | `tools/doomfire.sh`: the fire demo (`bench/doomfire`) fed to the engine, and through the console host alone (specs/14); a real OneTerm window is measured in the app's repository |
 | OneTerm against this Quadra | `tools/oneterm.sh [cargo command and arguments]`: fetches the head of github.com/vnStrawHat/OneTerm into `.tmp/oneterm-check` and builds it there against this checkout's crates, to see what a change here does to the app. Without arguments its tests; `check --workspace --all-targets` only compiles; `run -p oneterm-shots -- <folder>` draws its screens. Not in the gate; it needs the network |
@@ -139,5 +140,6 @@ Target: `x86_64-pc-windows-msvc`. Toolchain pinned in `rust-toolchain.toml`.
 | `examples/plain` | A second kit over the headless components |
 | `bench/compare` | The comparison bench's four scenes |
 | `bench/runner` | The comparison bench's runner: measures an app from outside |
+| `bench/dashboard` | The dashboard of gui-bench, and its probes |
 | `bench/doomfire` | Terminal throughput by the fire demo |
 | `bench/shots`, `bench/markdown-shots` | The gallery's and Markdown's screens drawn to pictures |

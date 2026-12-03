@@ -200,6 +200,21 @@ whose every cell changes every frame, costs what the V build's costs.
 | Tables and large documents (2026-11-19) | A table is as wide as the page and prose in a cell wraps (before, a long cell made the table wider than the page); a column is at least its longest word up to 160 px, code measured in the code face, a longer word broken in its cell; fr tracks share as CSS does, one held at its least leaving the rest to the others (`quadra-layout/src/grid_tracks.rs`). `quadra-md/tests/tables.rs` (3), a grid case; shots `tables`, `tables-side`. The `large` scene of `bench/markdown-shots` (dist), each step to its last frame presented: 920 lines open in 24 ms, side by side 40 ms, the editor moved with the preview following 8 ms, a letter to the preview 16 ms; 9 200 lines 135 ms, 386 ms, 10 ms, 129 ms |
 | M6 the outline | Done (2026-11-19): a sidebar of 240 px at the left in every layout (`outline.rs`), the kit's tree of the headings nested by level, a long one cut with an ellipsis; the row of the section at the top selected as the panes move, a row chosen taking each pane there; the bar's Outline button and Ctrl+Shift+O. The headings are read once a text and shared with the following (`sync::headings`, `sync::mapping`). Found on the way: a position asked of an editor waits for its layout without the caret's own scroll undoing it (`quadra-code/src/editor/time.rs`). `tests/outline.rs` (2) |
 
+### The dashboard of gui-bench (2026-12-03)
+
+The user's request: Quadra in the comparison of gui-bench (specs/14, "A dashboard that
+grows"). `bench/dashboard` is the benchmark's dashboard in Quadra, from its spec
+(`src/spec`, Apache-2.0, named in NOTICE), with its command line; `dashboard --measure` runs
+its probes without a window, on the headless platform with the hardware device, each
+response to the end of the GPU's work (`D3d11Renderer::finish`, new: an event query that is
+waited for; specs/07) or for the CPU alone; `tools/dashboard.sh` runs every size and
+`tools/dashboard.py` computes capacity and slope as the benchmark's plots do. Done: the
+app, the probes, the numbers beside the published ones (docs/benchmarks.md, 2026-12-03).
+Not done, said there: startup, idle, memory and the resize storm; and Quadra is not
+measured by the benchmark's own harness, which is of Linux. What the numbers found, not
+fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
+what a glide and the hover of a row cost as the app grows.
+
 ### OneTerm left this repository (2026-12-03)
 
 The user's decision (specs/00, "Where OneTerm lives"): the app's files are gone from here,

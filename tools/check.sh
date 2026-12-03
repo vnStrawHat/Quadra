@@ -8,7 +8,8 @@ cd "$(dirname "$0")/.."
 export LC_ALL=C.UTF-8
 fail=0
 say() { echo "$*"; fail=1; }
-files() { find . \( -name target -o -name .git -o -name .tmp -o -name .cache -o -name .private \) -prune -o -type f "$@" -print; }
+# apps/oneterm is another repository's (specs/00, "Where OneTerm lives"): its gate reads its files.
+files() { find . \( -name target -o -name .git -o -name .tmp -o -name .cache -o -name .private -o -path ./apps/oneterm \) -prune -o -type f "$@" -print; }
 
 # 1. No PowerShell (CLAUDE.md, hard rule 2).
 ps1=$(files -name '*.ps1')
@@ -24,21 +25,10 @@ long=$(files \( -name '*.rs' -o -name '*.sh' -o -name '*.py' \) | xargs -r wc -l
 
 # 4. unsafe only at the OS boundary (specs/01, R16): every other crate inherits the
 #    workspace lints, which forbid it.
-for toml in crates/*/Cargo.toml bench/*/Cargo.toml apps/oneterm/crates/*/Cargo.toml; do
+for toml in crates/*/Cargo.toml bench/*/Cargo.toml; do
 	case "$toml" in crates/quadra-native-win/* | crates/quadra-shell/*) continue ;; esac
 	grep -A1 '^\[lints\]' "$toml" | grep -q '^workspace = true' ||
 		say "check: $toml must have [lints] workspace = true (specs/01, R16)"
-done
-
-# 4b. OneTerm in a repository of its own (apps/oneterm/specs/oneterm.md, "The repository"): its root manifest
-#     there names all that its crates take of the workspace here; one toolchain, one format.
-for name in $(grep -ohE '^[a-z-]+(\.workspace = true| = \{ workspace = true)' apps/oneterm/crates/*/Cargo.toml |
-	grep -oE '^[a-z-]+' | sort -u); do
-	grep -q "^$name = " apps/oneterm/Cargo.root.toml ||
-		say "check: apps/oneterm/Cargo.root.toml does not name $name, which a crate of OneTerm takes of the workspace"
-done
-for copy in rust-toolchain.toml rustfmt.toml; do
-	cmp -s "$copy" "apps/oneterm/$copy" || say "check: apps/oneterm/$copy is not the copy of $copy"
 done
 
 # 5. No look in the headless crate components (specs/17, "The crate"): no colour, role, paint, radius,

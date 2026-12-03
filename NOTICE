@@ -7,11 +7,6 @@ License at http://www.apache.org/licenses/LICENSE-2.0 (also in the LICENSE file)
 
 This product includes software developed by third parties:
 
-  * A package of OneTerm redistributes unmodified `conpty.dll` and `OpenConsole.exe`
-    from the NuGet package Microsoft.Windows.Console.ConPTY
-    (https://github.com/microsoft/terminal), Copyright (c) Microsoft Corporation,
-    licensed under the MIT License; the notice goes with the package
-    (apps/oneterm/scripts/notices/conpty.txt).
   * The kit's icons are Lucide's (https://lucide.dev), licensed under the ISC
     License, with portions under the MIT License; see
     crates/quadra-design/LICENSE-lucide.txt.

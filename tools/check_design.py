@@ -11,7 +11,8 @@ import os
 import re
 import sys
 
-ROOTS = ["crates/quadra-design/src", "examples/gallery/src", "apps"]
+# apps/oneterm is the app's own repository (specs/00): its gate reads it.
+ROOTS = ["crates/quadra-design/src", "examples/gallery/src", "apps/markdown"]
 DISTANCES = {0.0, 1.0, 2.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0}
 RADII = {0.0, 1.0, 2.0, 4.0, 6.0, 10.0}
 TEXT = {10.0, 12.0, 14.0, 16.0, 18.0, 23.0, 28.0}

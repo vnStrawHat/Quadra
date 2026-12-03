@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
-# tools/doomfire.sh [seconds]: OneTerm's terminal throughput (specs/14, "Terminal throughput").
-# Builds the fire demo and OneTerm's bench example in the dist profile, prints the engine's ceiling
-# (doomfire-feed, no console, no window), then runs the demo in a space of a real OneTerm
-# window through the pseudo console and prints what the demo measured.
+# tools/doomfire.sh: the terminal's throughput (specs/14, "Terminal throughput"). Builds the
+# fire demo in the dist profile and prints the engine's ceiling (doomfire-feed, no console, no
+# window) and the console host's (doomfire-conpty). The number of a real OneTerm window is
+# taken in the app's repository (specs/00, "Where OneTerm lives").
 set -euo pipefail
 cd "$(dirname "$0")/.."
-seconds="${1:-15}"
 tools/cargo.sh build --profile dist -p quadra-bench-doomfire 2>&1 | grep -E "^(error|warning)" -A12 || true
-tools/cargo.sh build --profile dist -p oneterm-app --example doomfire 2>&1 | grep -E "^(error|warning)" -A12 || true
-mkdir -p .tmp/oneterm-bench
-rm -rf .tmp/oneterm-bench/defaults # a window of the default settings, whatever a run before changed
-CARGO="$PWD/tools/cargo.sh" apps/oneterm/scripts/conpty.sh > /dev/null
+# Microsoft's newer console host beside the binaries, by OneTerm's script through the link.
+if [ -f apps/oneterm/scripts/conpty.sh ]; then
+	CARGO="$PWD/tools/cargo.sh" bash apps/oneterm/scripts/conpty.sh > /dev/null
+else
+	echo "doomfire: apps/oneterm is not checked out (git submodule update --init): the system's console host is measured"
+fi
 target/dist/doomfire-feed.exe --seconds 5 --size 200x50
 target/dist/doomfire-conpty.exe --seconds 8 --size 147x40
-out="$(pwd)/.tmp/oneterm-bench/doomfire.txt"
-DOOMFIRE="$(pwd)/target/dist/doomfire.exe" DOOMFIRE_OUT="$out" DOOMFIRE_SECONDS="$seconds" \
-	target/dist/examples/doomfire.exe
-echo "oneterm: $(cat "$out")"

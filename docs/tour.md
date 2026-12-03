@@ -148,6 +148,10 @@ Room left that the numbers show (docs/benchmarks.md, 2026-11-15): the grid's upd
 reactive runtime (some 70) and applying 1,200 writes (56), each tried and found lean; a new band of a long page still looks at
 each row of a column once (25 ns a row).
 
+**Since 2026-12-03 the app is in its own repository** (github.com/vnStrawHat/OneTerm):
+`apps/oneterm` is a link to it (a git submodule) and no part of this workspace (specs/00,
+"Where OneTerm lives"). What follows is how it was built here; its commands run there.
+
 **OneTerm has started (2026-11-15, the user's decision)**: `quadra-term` (specs/18) is resumed over the user's own engine
 `oneterm-vt` (git tag v0.2.0, a clone to read in `.cache/vendor/oneterm-vt`; never edit that repository), and the app is
 `apps/oneterm` (apps/oneterm/specs/oneterm.md), drawn after the user's design canvas "1Term" (the app's name until 2026-11-24). P1 is local shells (milestones M1-M6); P2 is SSH and

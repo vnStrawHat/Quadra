@@ -200,6 +200,20 @@ whose every cell changes every frame, costs what the V build's costs.
 | Tables and large documents (2026-11-19) | A table is as wide as the page and prose in a cell wraps (before, a long cell made the table wider than the page); a column is at least its longest word up to 160 px, code measured in the code face, a longer word broken in its cell; fr tracks share as CSS does, one held at its least leaving the rest to the others (`quadra-layout/src/grid_tracks.rs`). `quadra-md/tests/tables.rs` (3), a grid case; shots `tables`, `tables-side`. The `large` scene of `bench/markdown-shots` (dist), each step to its last frame presented: 920 lines open in 24 ms, side by side 40 ms, the editor moved with the preview following 8 ms, a letter to the preview 16 ms; 9 200 lines 135 ms, 386 ms, 10 ms, 129 ms |
 | M6 the outline | Done (2026-11-19): a sidebar of 240 px at the left in every layout (`outline.rs`), the kit's tree of the headings nested by level, a long one cut with an ellipsis; the row of the section at the top selected as the panes move, a row chosen taking each pane there; the bar's Outline button and Ctrl+Shift+O. The headings are read once a text and shared with the following (`sync::headings`, `sync::mapping`). Found on the way: a position asked of an editor waits for its layout without the caret's own scroll undoing it (`quadra-code/src/editor/time.rs`). `tests/outline.rs` (2) |
 
+### OneTerm left this repository (2026-12-03)
+
+The user's decision (specs/00, "Where OneTerm lives"): the app's files are gone from here and
+`apps/oneterm` is a link to its repository, github.com/vnStrawHat/OneTerm, at its head (a git
+submodule following `main`; v0.7.2 that day). Nothing was only here: every source file was
+in that repository's history, which had gone on since the export of 2026-11-25. The app is
+no member of the workspace, so the gate does not build or test it, and its dependencies
+(`russh`, `tokio`, `argon2`) are out of the tree; `tools/release.sh` and the export script
+are gone, `tools/package.sh` packages no OneTerm, `tools/doomfire.sh` measures the engine and
+the console host alone. What is under this heading and "OneTerm's remaining parts" is the
+app's history here; its progress is `docs/progress.md` of its repository. **Not guarded any
+more**: that a change to the kit keeps the app building. The app meets it when its
+repository moves to a newer commit of Quadra.
+
 ### OneTerm's remaining parts (2026-11-18)
 
 - The working state turns: its icon is the kit's `spinner()` (named by `.label(..)`, new), in

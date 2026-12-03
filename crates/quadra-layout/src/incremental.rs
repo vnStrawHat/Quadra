@@ -140,7 +140,8 @@ impl LayoutTree {
                 let w = style.width.resolve(finite(avail.width));
                 let h = style.height.resolve(finite(avail.height));
                 let fit = self.layout_node(m, root, Request::new(w, h, avail.width, avail.height), false);
-                self.exact(root, fit, m)
+                // Limited by the room even where a size in pixels asks for more.
+                self.exact(root, Size::new(fit.width.min(avail.width), fit.height.min(avail.height)), m)
             }
             RootSize::Width(w) => {
                 let fit = self.layout_node(m, root, Request::new(Some(w), None, w, f32::INFINITY), false);

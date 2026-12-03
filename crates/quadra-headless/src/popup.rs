@@ -84,7 +84,24 @@ impl<V: View + 'static> View for Open<V> {
             None => panel,
         };
         let panel = panel.on_action::<Cancel>(move |_| close()).child(self.content);
-        let shown = overlay(place, panel).on_outside_press(move || outside());
+        let (later, kept) = (cx.handle.clone(), panel_ref.clone());
+        let shown = overlay(place, panel).on_outside_press(move || {
+            outside();
+            // Where it stays open (a dialog that says no), the keys stay in it: the press took
+            // the focus to what is behind. ponytail: back to its first stop, not to the one
+            // that had the focus; a scope that remembers its last focus would give that.
+            let kept = kept.clone();
+            later.with(move |tree| {
+                let Some(panel) = kept.get().filter(|&panel| tree.is_alive(panel)) else { return };
+                let mut at = tree.focused();
+                while at.is_some_and(|id| id != panel) {
+                    at = at.and_then(|id| tree.parent(id));
+                }
+                if at.is_none() {
+                    tree.focus_first(panel);
+                }
+            });
+        });
         let shown = match &self.opener {
             Some(opener) => shown.opener(opener),
             None => shown,

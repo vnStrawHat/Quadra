@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use quadra_headless::dialog as base;
-use quadra_layout::{Align, Justify};
+use quadra_layout::{Align, Justify, Length};
 use quadra_platform::Cursor;
 use quadra_reactive::Signal;
 use quadra_tree::NodeId;
@@ -14,7 +14,7 @@ use quadra_view::{AnyView, Div, IntoProp, MountCx, Place, Prop, View, column, di
 
 use crate::button::{Variant, button};
 use crate::icon::icon;
-use crate::popup::{EDGE, popup};
+use crate::popup::{EDGE, Shown, popup};
 use crate::{icons, size, token};
 
 mod drawer;
@@ -49,6 +49,8 @@ pub struct Dialog<F> {
     actions: Vec<Action>,
     own: Option<Head>,
     width: f32,
+    /// Whether it may be given up, asked each time.
+    may: Option<When>,
 }
 
 /// A dialog shown while `open` is true: a title over what `body` builds, each time it opens.
@@ -57,7 +59,7 @@ where
     V: View + 'static,
     F: Fn() -> V + 'static,
 {
-    Dialog { open, title: title.into(), body, actions: Vec::new(), own: None, width: 440.0 }
+    Dialog { open, title: title.into(), body, actions: Vec::new(), own: None, width: 440.0, may: None }
 }
 
 impl<F> Dialog<F> {
@@ -145,6 +147,13 @@ impl<F> Dialog<F> {
         self
     }
 
+    /// Asked before the cross, Escape or a press outside gives the dialog up: false keeps it
+    /// open (a form that holds what was typed). A button's answer closes it either way.
+    pub fn on_close(mut self, may: impl Fn() -> bool + 'static) -> Self {
+        self.may = Some(Rc::new(may));
+        self
+    }
+
     /// The last action destroys something: in the colour of errors.
     pub fn danger(mut self) -> Self {
         if let Some(last) = self.actions.last_mut() {
@@ -156,7 +165,7 @@ impl<F> Dialog<F> {
 
 /// The title of a dialog, or the app's row in its place, and the quiet cross at its end that
 /// gives the dialog up.
-fn head(title: &str, own: Option<AnyView>, open: Signal<bool>) -> Div {
+fn head(title: &str, own: Option<AnyView>, open: impl Into<Shown>) -> Div {
     let cross = row().size(22.0, 22.0).shrink(0.0).align_items(Align::Center).justify(Justify::Center);
     let cross = cross.radius(token::RADIUS_MD).hover(|s| s.bg(token::PANEL_HOVER));
     let cross = base::close(cross.cursor(Cursor::Pointer), open);
@@ -195,22 +204,33 @@ where
 {
     fn mount(self, cx: &mut MountCx) -> NodeId {
         let (open, title, body, actions) = (self.open, self.title, self.body, Rc::new(self.actions));
-        let (own, width) = (self.own, self.width);
+        let (own, width, may) = (self.own, self.width, self.may);
+        // Given up unless it says no, or an action works.
+        let (asked, works) = (actions.clone(), |at: &Action| at.busy.as_ref().is_some_and(|it| (it.1)()));
+        let close = move || {
+            if may.as_ref().is_none_or(|may| may()) && !asked.iter().any(works) {
+                open.set(false);
+            }
+        };
+        let shown = Shown { is: Rc::new(move || open.get()), close: Rc::new(close) };
+        let gives_up = shown.clone();
         let content = move || {
-            let head = head(&title, own.as_ref().map(|own| own()), open);
+            let head = head(&title, own.as_ref().map(|own| own()), gives_up.clone());
             // The body: a column 12 in from the sides and the foot, its things 12 apart, the
             // fields in it as wide as it is.
             let middle = column().gap(token::SPACE_LG).padding_x(token::SPACE_LG);
             let middle = middle.padding_bottom(token::SPACE_LG);
             let middle = middle.child(Filled(body()));
-            let page = base::page(column().width(width - EDGE), title.clone());
+            // As wide as it was told, and never wider than the window.
+            let page = column().width(width - EDGE).max_width(Length::Pct(100.0));
+            let page = base::page(page, title.clone());
             let page = page.child(head).child(middle);
             if actions.is_empty() {
                 return page;
             }
             page.child(foot(open, &actions))
         };
-        popup(open, (Place::Top(80.0), 2), None, content).mount(cx)
+        popup(shown, (Place::Top(80.0), 2), None, content).mount(cx)
     }
 }
 

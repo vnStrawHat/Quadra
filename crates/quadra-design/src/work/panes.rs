@@ -26,6 +26,8 @@ fn seam(strip: Div, axis: Axis, fixed: bool) -> Div {
         return strip.child(line.bg(token::LINE));
     }
     let strip = strip.child(line.bg(token::LINE_STRONG));
+    // The keys' focus on it is the kit's line of one pixel around its grip.
+    let strip = strip.focus_visible(|s| s.outline(token::BORDER_FOCUSED));
     strip.cursor(if stacked { Cursor::ResizeVertical } else { Cursor::ResizeHorizontal })
 }
 

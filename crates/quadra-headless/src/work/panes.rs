@@ -110,7 +110,8 @@ fn placed(part: Signal<Part>) -> Div {
 }
 
 /// The seam of a split. A press on it holds it, and the share of the first side follows the
-/// pointer; a double click makes the sides even.
+/// pointer; a double click makes the sides even. By the keys it is the slider every seam is
+/// (`split::keyed`).
 fn seam(root: Signal<Pane>, part: Signal<Part>, parts: &Parts) -> Div {
     let Part::Seam { path, axis, fixed, .. } = part.get_untracked() else { return div() };
     let strip = (parts.seam)(placed(part), axis, fixed);
@@ -121,6 +122,16 @@ fn seam(root: Signal<Pane>, part: Signal<Part>, parts: &Parts) -> Div {
     let at = move |e: &PointerEvent| if stacked { e.at.y } else { e.at.x };
     let held: Rc<Cell<Option<(f32, f32)>>> = Rc::default();
     let (press, drag, of, even) = (held.clone(), held.clone(), path.clone(), path.clone());
+    let (read, write) = (path.clone(), path.clone());
+    let share = move || root.with(|tree| tree.ratio(&read)).unwrap_or(0.5);
+    let set: Rc<dyn Fn(f32)> = Rc::new(move |to: f32| {
+        let Part::Seam { whole, .. } = part.get_untracked() else { return };
+        let length = if stacked { whole.height } else { whole.width };
+        if length > 2.0 * LEAST {
+            root.update(|tree| tree.set_ratio(&write, to.clamp(LEAST / length, 1.0 - LEAST / length)));
+        }
+    });
+    let strip = crate::split::keyed(strip, stacked, share, set);
     let strip = strip.on_pointer(PointerKind::Down, move |e| {
         let share = root.with_untracked(|tree| tree.ratio(&of));
         press.set(share.map(|share| (at(e), share)));

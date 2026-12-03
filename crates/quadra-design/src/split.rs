@@ -54,6 +54,8 @@ impl View for Split {
     fn mount(self, cx: &mut MountCx) -> NodeId {
         let line = if self.stacked { div().height(1.0) } else { div().width(1.0) };
         let seam = div().shrink(0.0).justify(Justify::Center).child(line.bg(token::LINE_STRONG));
+        // The keys' focus on it is the kit's line of one pixel around its grip.
+        let seam = seam.focus_visible(|s| s.outline(token::BORDER_FOCUSED));
         let seam = match self.stacked {
             true => seam.height(GRIP).direction(Direction::Column).cursor(Cursor::ResizeVertical),
             false => seam.width(GRIP).cursor(Cursor::ResizeHorizontal),

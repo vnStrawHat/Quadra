@@ -82,10 +82,21 @@ semantic children attach to the nearest semantic ancestor.
   such a machine, and what it costs is measured with the others (14, "A dashboard that
   grows": the rig with a listener).
 - **Incremental**: after that, each frame sends only what changed, plus focus.
-- **Moves wait until they rest.** What only moved (a layer scrolled, a layout moved rects:
-  bounds and nothing else) is every node under it for a listener, and a scroll moves it
-  every frame: 15,000 nodes cost the tree 10 ms and the adapter more than twice that, a
-  frame. So a window holds moves back while they keep coming and tells them once none has
+- **A place is given from the node around.** In an update a node's bounds are from the
+  corner of the node that holds it in the semantic tree, the root's in the window; the
+  adapter is given them as a transform, and adds them up when it is asked where a node is.
+  So a node that moves is one node to tell: what it holds is where it was, from its corner.
+  What a scroll moves is a node for that (`Role::Scrolled`: it says nothing to a reader
+  and is no line of a test's snapshot; inside a node that its texts name it is no node,
+  as a text there is none): a scroll of content of any length tells one node. A box that says nothing is no node, so when it
+  moves, the nodes it holds are told, each without what it holds. `Tree::semantic_tree`,
+  which tests read, gives every node's bounds in the window, and a `Mirror` adds the
+  places it was sent up to the same.
+- **Moves wait until they rest.** What only moved (a layout moved rects, a layer its
+  offset: places and nothing else) can still be many nodes where boxes that say nothing
+  hold them (the rows of a table written as plain boxes: 15,000 nodes cost the tree 10 ms
+  and the adapter more than twice that), and a layout that animates, or a window that is
+  resized, moves them every frame. So a window holds moves back while they keep coming and tells them once none has
   come for 100 ms, or a second after the first of them where they never rest (a layout
   that animates without end); a turn of the loop is asked for then. Anything else that changes (a
   text, a state, what a node holds, the focus) is told with its frame, and takes the moves

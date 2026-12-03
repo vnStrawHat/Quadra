@@ -51,7 +51,7 @@ bare `row()` only inside a component.
 | `form()` | a column of fields; its fields and their controls fill its width | 12 between |
 | `columns(n)` | `n` equal columns side by side (fields two to a row) | 12 between |
 | `hstack()` | a row of controls or of a control and words, centred on the cross axis | 8 between |
-| `button_row()` | a row of buttons at the right end | 8 between |
+| `button_row()` | a row of buttons at the right end, on a second line where one has no room | 8 between |
 | `section(title)` | a 12 px section label over a column of what it heads | 8 under the label, 8 between |
 | `sections()` | a column of sections | 24 between |
 | `spacer()` | takes the room left in a row or a column | |
@@ -123,7 +123,7 @@ fields, help lines, section labels, the first button of a row.
   (`number_input(port).width(96.0)`); it then stands at the start of its row. A checkbox, a
   switch and a button keep their own width everywhere.
 - **A width is the most a control is**, not what it is whatever happens: a field, a select,
-  a picker, a meter or a progress bar that has a width (told, or its own outside a form) is
+  a picker, a slider, a meter or a progress bar that has a width (told, or its own outside a form) is
   as wide as its column when the column is narrower, down to 80 px (or its own width when
   that is less), and leaves its column only under that. A field cut at its right edge has
   lost its end; a narrower one is still a field. What is as large as its content (a

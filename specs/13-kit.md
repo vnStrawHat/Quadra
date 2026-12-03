@@ -391,7 +391,9 @@ As built so far:
   shows, in reach while the places or the content scroll; not there while folded.
 - **`slider(value)`** holds a number between two ends (`.range(min, max, step)`; 0 to 100
   by 1 unless told): a track of 4 px, filled with the accent up to a knob of 12 px, in a
-  box of 20 px, 200 wide unless told. A press on the track takes the value there, a drag
+  box of 20 px, 200 wide unless told (the most it is: in a column narrower than it the
+  slider is as wide as the column, its track 8 px in from each end as before, and the
+  scale is read from the face as it is). A press on the track takes the value there, a drag
   goes on from it wherever the pointer is; with the focus the arrows step it, Page Up and
   Page Down go a tenth of the way, Home and End to the ends (key context `action::SLIDER`).
   To a reader it is a slider with its value, which it can step or set.
@@ -764,7 +766,7 @@ of the window) and the shadow of its level.
   12 px in from its edges, its things 8 apart (specs/design/surfaces.md).
 - **Arrangements** (`layout.rs`; specs/design/layout.md): `vstack()` (a column, 8 apart),
   `hstack()` (a row centred across, 8 apart), `button_row()` (a row of buttons at the right
-  end), `columns(n)` (equal columns, 12 apart), `section(title)` and `section_label(title)` (a
+  end, which goes on in a second line where one has no room), `columns(n)` (equal columns, 12 apart), `section(title)` and `section_label(title)` (a
   12 px semibold muted heading over a column), `sections()` (24 apart), `spacer()`, and
   `form()`: a column of fields 12 apart in which a field that was told no width is as wide as
   its column (`input`, `textarea`, `select`, `number_input`, `key_input`, `color_input`,

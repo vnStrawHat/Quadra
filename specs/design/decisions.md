@@ -254,7 +254,12 @@ Most were three kinds, and each got a rule:
   as its content (a picture, a diagram, a formula, a table's columns) and what is a measure
   (a swatch, an icon) keep their size.
 
-94 are left, 8 of them with text at 1 (in a window of 600): pictures, which keep their size
-by this rule, and what docs/progress.md lists as owed.
+76 are left, 4 of them with text at 1 (in a window of 600): three pictures, which keep their
+size by this rule, and a log's bar in 260 px, less than its buttons. The rest is with larger
+text, most of it words that wrap in the test's face, wider than the real ones; none is owed
+(docs/progress.md says what each is).
+
+A settings page (`settings()`) is made for a window, and is not asked to fit a column: who
+shows it in less than a window lets it scroll (the gallery does).
 
 Nothing is owed.

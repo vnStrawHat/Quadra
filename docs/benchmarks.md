@@ -52,7 +52,7 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
-## 2026-12-04 — gui-bench on Windows: six apps on this machine (on 166c0d44 plus the day's commits)
+## 2026-12-04 — gui-bench on Windows: six apps on this machine (on 5db02675)
 
 The user's request (2026-12-03, for the night): the whole of gui-bench on Windows, measured
 as the original measures where that can be kept; egui, Freya, GPUI, gpui-fast, zgui and
@@ -109,9 +109,14 @@ and paced numbers of a display that refreshes.
 
 `tools/guibench.sh`, 2026-12-04 from 01:21 to 03:03, one app after another, nothing else
 running: 36 cells (an app at a size), all of them with the compositor at one refresh a
-second, no response that never came to rest. Quadra's binary is `bench/dashboard` of the
-tree of this entry's commit, without fix 3 below. Elements as the benchmark's spec counts them: 558, 3.5k, 11k and 33k are
-30, 300, 1,000 and 3,000 rows. The hover probes are not here: they need the real pointer.
+second, no response that never came to rest. Quadra's rows are of its last binary
+(`bench/dashboard` at 5db02675, fix 5 below), measured alone the same night under the same
+conditions, from 05:14 to 05:31; in the run of the six its binary was the one of fix 4,
+and what differs between the two, a second of scrolling, is in fix 5's numbers. Its cell
+of 30 rows is of 05:48, measured again: in the run of 05:14 the first two starts of the
+window took 441 and 94 ms, where the 23 other starts of the night took 27 to 51. Elements
+as the benchmark's spec counts them: 558, 3.5k, 11k and 33k are 30, 300, 1,000 and 3,000
+rows. The hover probes are not here: they need the real pointer.
 
 **Who listens.** A window on this machine is asked for its accessibility tree within half a
 second of showing (`WM_GETOBJECT` for the client object; the sender was not found, and the
@@ -129,7 +134,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 10.8 | 8.9 | 10.6 | 9.9 | < 0.01 | 9.9 / 10.0 | 0/4 |
+| quadra | 9.1 | 10.0 | 9.4 | 8.2 | < 0.01 | 8.2 / 9.6 | 1/4 |
 | egui | 20.7 | 33.0 | 77.3 | 187.0 | 5.12 | 187.0 / 184.6 | 0/4 |
 | freya | 3.6 | 7.2 | 11.0 | 23.6 | 0.59 | 23.6 / 23.6 | – |
 | gpui-kit | 33.0 | 54.8 | 184.8 | 476.9 | 14 | 476.9 / 479.7 | 2/4 |
@@ -140,7 +145,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 5.3 | 11.3 | 15.1 | 17.4 | 0.30 | 15.6 / 17.5 | 4/4 |
+| quadra | 10.9 | 10.1 | 12.2 | 15.3 | 0.15 | 18.7 / 15.3 | 4/4 |
 | egui | 5.9 | 25.5 | 75.9 | 221.4 | 6.59 | 228.1 / 221.4 | 0/4 |
 | freya | 33.6 | 27.4 | 62.9 | 84.9 | 1.70 | 90.6 / 84.9 | – |
 | gpui-kit | 20.1 | 62.5 | 157.4 | 289.0 | 7.92 | 316.0 / 285.6 | 4/4 |
@@ -151,7 +156,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 3.0 | 2.3 | 1.8 | 3.4 | 0.02 | 3.5 / 3.4 | 4/4 |
+| quadra | 1.7 | 1.9 | 2.7 | 3.1 | 0.04 | 3.3 / 3.1 | 4/4 |
 | egui | 11.7 | 24.4 | 79.1 | 233.1 | 6.88 | 234.3 / 233.1 | 0/4 |
 | freya | 4.7 | 5.7 | 17.4 | 40.5 | 1.12 | 39.4 / 43.1 | – |
 | gpui-kit | 10.5 | 25.0 | 59.5 | 147.4 | 4.16 | 167.9 / 141.2 | 4/4 |
@@ -162,7 +167,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 10.2 | 18.0 | 25.1 | 54.8 | 1.31 | 54.8 / 55.7 | 4/4 |
+| quadra | 10.8 | 15.7 | 27.0 | 56.0 | 1.37 | 56.0 / 56.6 | 4/4 |
 | egui | 11.5 | 30.7 | 101.8 | 323.6 | 9.69 | 323.8 / 323.6 | 0/4 |
 | freya | 7.0 | 15.1 | 27.2 | 69.9 | 1.89 | 73.2 / 69.9 | – |
 | gpui-kit | 10.2 | 24.8 | 55.3 | 149.3 | 4.23 | 149.3 / 149.9 | 4/4 |
@@ -173,7 +178,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 6.9 | 17.6 | 26.2 | 51.1 | 1.26 | 49.2 / 66.0 | 4/4 |
+| quadra | 11.1 | 16.5 | 26.0 | 59.1 | 1.46 | 47.0 / 65.7 | 4/4 |
 | egui | 8.1 | 28.3 | 80.5 | 310.8 | 9.40 | 253.6 / 357.6 | 0/4 |
 | freya | 37.4 | 58.4 | 108.3 | 334.1 | 9.20 | 647.9 / 322.6 | – |
 | gpui-kit | 21.9 | 49.1 | 119.8 | 292.3 | 8.23 | 222.0 / 435.9 | 4/4 |
@@ -184,7 +189,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 10.8 | 13.7 | 20.7 | 41.4 | 0.94 | 41.4 / 101.3 | 4/4 |
+| quadra | 10.5 | 12.4 | 20.9 | 40.3 | 0.92 | 40.3 / 98.2 | 4/4 |
 | egui | 18.3 | 17.0 | 30.3 | 66.2 | 1.55 | 66.2 / 376.9 | 0/4 |
 | freya | 9.7 | 29.2 | 193.4 | 1475.4 | 47 | 1475.4 / 2201.6 | – |
 | gpui-kit | 35.4 | 40.1 | 42.9 | 39.9 | 0.07 | 39.9 / 762.9 | 4/4 |
@@ -195,7 +200,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 3.5 | 14.5 | 35.4 | 92.1 | 2.67 | 92.1 / 104.4 | 0/4 |
+| quadra | 3.4 | 13.1 | 31.8 | 95.3 | 2.80 | 95.3 / 105.5 | 0/4 |
 | egui | 10.4 | 25.3 | 67.7 | 216.8 | 6.38 | 216.8 / 331.7 | 0/4 |
 | freya | 11.7 | 43.8 | 243.4 | 1728.9 | 55 | 1728.9 / 753.9 | – |
 | gpui-kit | 10.5 | 20.8 | 51.5 | 109.7 | 3.01 | 109.7 / 201.9 | 4/4 |
@@ -206,7 +211,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
 |---|---|---|---|---|---|---|---|
-| quadra | 7.4 | 13.4 | 36.0 | 101.6 | 2.92 | 101.6 / 91.3 | 4/4 |
+| quadra | 3.6 | 11.2 | 34.2 | 103.8 | 3.09 | 103.8 / 96.0 | 4/4 |
 | egui | 11.9 | 33.2 | 106.7 | 329.0 | 9.82 | 329.0 / 214.9 | 0/4 |
 | freya | 11.0 | 45.3 | 156.1 | 747.9 | 23 | 747.9 / 1750.1 | – |
 | gpui-kit | 12.2 | 28.4 | 87.4 | 199.8 | 5.73 | 199.8 / 112.0 | 4/4 |
@@ -217,8 +222,8 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 558 | 3.5k | 11k | 33k |
 |---|---|---|---|---|
-| quadra, scroll | – | 49 | 96 | 234 |
-| quadra, live | 3 | 3 | 4 | 3 |
+| quadra, scroll | – | 30 | 42 | 89 |
+| quadra, live | 3 | 3 | 3 | 4 |
 | egui, scroll | – | 1098 | 1222 | 1930 |
 | egui, live | 40 | 171 | 994 | 995 |
 | freya, scroll | – | 97 | 225 | 518 |
@@ -234,7 +239,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | Window ms (30 rows) | At rest after ms | Processor ms | At rest after ms (3000 rows) | Private MB (30) | Private MB (3000) | KB a row | Idle processor ms/s |
 |---|---|---|---|---|---|---|---|---|
-| quadra | 30 | 116 | 207 | 174 | 67.4 | 156.0 | 30.5 | 0.02 |
+| quadra | 27 | 133 | 211 | 158 | 68.1 | 158.9 | 31.3 | 0.01 |
 | egui | 391 | 524 | 287 | 967 | 270.5 | 365.6 | 32.8 | 1.16 |
 | freya | 258 | 299 | 160 | 1141 | 59.2 | 381.4 | 111.1 | 2.52 |
 | gpui-kit | 247 | 288 | 189 | 590 | 77.9 | 307.8 | 79.2 | 0.83 |
@@ -245,7 +250,7 @@ Seen: at how many of the sizes the window's picture showed the response and its 
 
 | App | 10,000 rows: private MB | 10,000 rows: at rest after ms | 10,000 rows: sort ms (there / back) | 10,000 rows: scroll ms/s | 1,000,000 rows: private MB | 1,000,000 rows: at rest after ms | 1,000,000 rows: sort ms (there / back) | 1,000,000 rows: scroll ms/s |
 |---|---|---|---|---|---|---|---|---|
-| quadra | 65.9 | 107 | 5.4 / 4.2 | 22 | 63.1 | 115 | 26.7 / 7.5 | 23 |
+| quadra | 60.3 | 139 | 2.3 / 4.0 | 19 | 69.8 | 138 | 25.7 / 7.9 | 20 |
 | egui | 268.3 | 368 | 9.5 / 8.2 | 77 | 272.2 | 354 | 30.6 / 9.5 | 75 |
 | freya | 51.7 | 370 | 3.8 / 9.4 | 64 | 55.3 | 347 | 29.0 / 5.6 | 62 |
 | gpui-kit | 71.5 | 287 | 10.9 / 8.9 | 27 | 75.4 | 350 | 37.9 / 11.7 | 28 |
@@ -259,45 +264,48 @@ the live updates in ms a second:
 
 | What | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Type | zgui 8.6 | quadra 9.9 | freya 23.6 | gpui-kit-fast 39.2 | egui 187.0 | gpui-kit 476.9 |
-| Toggle | quadra 17.4 | zgui 20.3 | freya 84.9 | gpui-kit-fast 103.7 | egui 221.4 | gpui-kit 289.0 |
-| Menu | quadra 3.4 | zgui 14.7 | freya 40.5 | gpui-kit-fast 89.0 | gpui-kit 147.4 | egui 233.1 |
-| Sort | zgui 39.1 | quadra 54.8 | freya 69.9 | gpui-kit-fast 91.5 | gpui-kit 149.3 | egui 323.6 |
-| Filter | quadra 51.1 | zgui 63.0 | gpui-kit-fast 98.9 | gpui-kit 292.3 | egui 310.8 | freya 334.1 |
-| Search | gpui-kit 39.9 | quadra 41.4 | egui 66.2 | gpui-kit-fast 75.2 | zgui 107.4 | freya 1475.4 |
-| Search, back | quadra 101.3 | gpui-kit-fast 245.6 | egui 376.9 | zgui 537.0 | gpui-kit 762.9 | freya 2201.6 |
-| Messages | quadra 92.1 | gpui-kit 109.7 | gpui-kit-fast 161.5 | egui 216.8 | zgui 372.5 | freya 1728.9 |
-| Overview | quadra 101.6 | gpui-kit 199.8 | gpui-kit-fast 220.5 | egui 329.0 | zgui 535.4 | freya 747.9 |
-| A second of scrolling | zgui 57 | quadra 234 | freya 518 | gpui-kit-fast 545 | gpui-kit 1250 | egui 1930 |
-| A second of live updates | quadra 3 | zgui 12 | gpui-kit-fast 35 | freya 106 | gpui-kit 529 | egui 995 |
-| Until the window, 30 rows (ms) | quadra 30 | gpui-kit-fast 227 | gpui-kit 247 | freya 258 | egui 391 | zgui 2548 |
-| Memory, 30 rows (private MB) | freya 59.2 | quadra 67.4 | gpui-kit 77.9 | gpui-kit-fast 78.6 | zgui 146.2 | egui 270.5 |
-| Memory, 3,000 rows (private MB) | quadra 156.0 | gpui-kit-fast 287.0 | gpui-kit 307.8 | egui 365.6 | freya 381.4 | zgui 425.4 |
-| Idle (ms a second), 30 rows | quadra 0.02 | gpui-kit-fast 0.03 | zgui 0.59 | gpui-kit 0.83 | egui 1.16 | freya 2.52 |
+| Type | quadra 8.2 | zgui 8.6 | freya 23.6 | gpui-kit-fast 39.2 | egui 187.0 | gpui-kit 476.9 |
+| Toggle | quadra 15.3 | zgui 20.3 | freya 84.9 | gpui-kit-fast 103.7 | egui 221.4 | gpui-kit 289.0 |
+| Menu | quadra 3.1 | zgui 14.7 | freya 40.5 | gpui-kit-fast 89.0 | gpui-kit 147.4 | egui 233.1 |
+| Sort | zgui 39.1 | quadra 56.0 | freya 69.9 | gpui-kit-fast 91.5 | gpui-kit 149.3 | egui 323.6 |
+| Filter | quadra 59.1 | zgui 63.0 | gpui-kit-fast 98.9 | gpui-kit 292.3 | egui 310.8 | freya 334.1 |
+| Search | gpui-kit 39.9 | quadra 40.3 | egui 66.2 | gpui-kit-fast 75.2 | zgui 107.4 | freya 1475.4 |
+| Search, back | quadra 98.2 | gpui-kit-fast 245.6 | egui 376.9 | zgui 537.0 | gpui-kit 762.9 | freya 2201.6 |
+| Messages | quadra 95.3 | gpui-kit 109.7 | gpui-kit-fast 161.5 | egui 216.8 | zgui 372.5 | freya 1728.9 |
+| Overview | quadra 103.8 | gpui-kit 199.8 | gpui-kit-fast 220.5 | egui 329.0 | zgui 535.4 | freya 747.9 |
+| A second of scrolling | zgui 57 | quadra 89 | freya 518 | gpui-kit-fast 545 | gpui-kit 1250 | egui 1930 |
+| A second of live updates | quadra 4 | zgui 12 | gpui-kit-fast 35 | freya 106 | gpui-kit 529 | egui 995 |
+| Until the window, 30 rows (ms) | quadra 27 | gpui-kit-fast 227 | gpui-kit 247 | freya 258 | egui 391 | zgui 2548 |
+| Memory, 30 rows (private MB) | freya 59.2 | quadra 68.1 | gpui-kit 77.9 | gpui-kit-fast 78.6 | zgui 146.2 | egui 270.5 |
+| Memory, 3,000 rows (private MB) | quadra 158.9 | gpui-kit-fast 287.0 | gpui-kit 307.8 | egui 365.6 | freya 381.4 | zgui 425.4 |
+| Idle (ms a second), 30 rows | quadra 0.01 | gpui-kit-fast 0.03 | zgui 0.59 | gpui-kit 0.83 | egui 1.16 | freya 2.52 |
 
 **What the numbers are not.** They are costs to the process, every thread of it, in two
 seconds: not what a user waits. A sample two seconds long has a floor of a few ms of
 whatever the app does in two seconds with the pointer in it and a field focused (Type is
-some 10 ms at every size for Quadra and for zgui; in Quadra the key itself is under 0.1 ms
+some 9 ms at every size for Quadra and for zgui; in Quadra the key itself is under 0.1 ms
 of the CPU, below). The apps are the benchmark's, written by its rules, so a number is of
 the app as much as of the toolkit; zgui's 2.5 s to its window is 2.4 s of processor at
 every size and was not looked into.
 
 **Quadra from outside against Quadra from inside** (the CPU alone with a listener, below;
-3,000 rows): the menu 3.4 ms outside and 0.1 inside, the toggle 17.4 and 2.9, a sort 54.8
-and 15.2, a status hidden 49.2 and 14.0, the search 41.4 and 21.9 (back 101.3 and 79.1),
-the messages page 92.1 and 74.1, the overview 101.6 and 80.9. The two agree in order and in
-what grows; outside is more by 3 ms where nothing is told to the listener and by 15 to 40
-ms where the orders move or are made, which is the system's adapter taking the nodes it is
-sent (the inside's listener is a table of nodes) and the frames' part on the driver's
-threads.
+3,000 rows): the menu 3.1 ms outside and 0.1 inside, the toggle 15.3
+and 2.9, a sort 56.0 and 16.4, a status hidden 47.0 and
+13.9 (shown 65.7 and 29.6), the search 40.3 and 19.4
+(back 98.2 and 78.7), the messages page 95.3 and 74.6, the
+overview 103.8 and 78.5; a second of scrolling 89 ms outside,
+where 144 refreshes of a glide are 56 ms inside. The two agree in order and in
+what grows. Outside is more by a few ms where nothing is told to the listener and by 15 to
+40 ms where the orders move or are made: the system's adapter taking the nodes it is sent
+(the inside's listener is a table of nodes) and the frames' part on the driver's threads.
 
 ### Quadra from inside: with the GPU, and the CPU alone
 
-`tools/dashboard.sh` on the tree of this entry's commit, as on 2026-12-03 (the entry below
+`tools/dashboard.sh` at 5db02675, as on 2026-12-03 (the entry below
 says how): the rows "Quadra GPU" (a response to the end of the GPU's work, the benchmark's
 definition) and "Quadra CPU" of the comparison, which no other app has on this machine, and
-the CPU alone again with a listener that takes every update.
+the CPU alone again with a listener that takes every update. A page that is made varies
+by some 10 % between runs of one binary this night (the messages 61 to 69 ms of the CPU).
 
 #### A response, to the end of the GPU's work
 
@@ -305,28 +313,28 @@ Elements as the spec counts them (Quadra's nodes): 558 (743), 3.5k (4,793), 11k 
 
 | Probe | 558: median (p95) ms | 3.5k: median (p95) ms | 11k: median (p95) ms | 33k: median (p95) ms | Slope ms/1k | Capacity at 144 Hz |
 |---|---|---|---|---|---|---|
-| Hover row | 2.5 (2.6) | 2.5 (2.5) | 2.6 (2.8) | 2.6 (3.0) | < 0.01 | ≥ 33k |
-| Hover nav | 2.4 (4.4) | 2.5 (2.7) | 2.6 (3.5) | 2.5 (2.7) | < 0.01 | ≥ 33k |
-| Type | 2.4 (2.4) | 3.0 (3.1) | 4.9 (5.3) | 3.1 (4.1) | 0.01 | ≥ 33k |
-| Toggle | 2.8 (2.9) | 2.8 (2.9) | 3.0 (3.1) | 3.1 (3.2) | < 0.01 | ≥ 33k |
-| Menu | 2.5 (2.6) | 2.6 (2.7) | 2.8 (3.0) | 2.9 (3.1) | < 0.01 | ≥ 33k |
-| Sort | 2.8 (2.9) | 3.0 (3.2) | 4.9 (5.8) | 7.7 (8.5) | 0.15 | 19k |
-| Filter | 2.9 (3.3) | 3.7 (4.4) | 6.3 (9.8) | 11.1 (28.5) | 0.25 | 6.8k |
-| Search | 2.2 (3.5) | 6.4 (7.3) | 11.4 (23.4) | 23.4 (59.7) | 0.61 | 3.1k |
-| Messages | 3.8 (4.4) | 9.2 (10.1) | 29.0 (39.9) | 68.2 (75.8) | 1.97 | 1.6k |
-| Overview | 3.9 (4.4) | 10.0 (10.7) | 26.8 (35.8) | 66.3 (69.0) | 1.90 | 1.4k |
+| Hover row | 2.5 (2.7) | 2.5 (2.6) | 2.5 (2.8) | 2.6 (2.8) | < 0.01 | ≥ 33k |
+| Hover nav | 2.5 (4.5) | 2.5 (4.4) | 2.5 (3.4) | 2.5 (3.7) | < 0.01 | ≥ 33k |
+| Type | 2.3 (2.4) | 3.3 (3.4) | 4.8 (5.0) | 4.8 (5.0) | 0.06 | ≥ 33k |
+| Toggle | 2.9 (3.0) | 2.8 (3.1) | 2.9 (3.0) | 3.1 (3.3) | < 0.01 | ≥ 33k |
+| Menu | 2.6 (2.7) | 2.6 (2.8) | 2.7 (2.8) | 2.9 (3.6) | 0.01 | ≥ 33k |
+| Sort | 2.8 (3.0) | 2.9 (3.6) | 3.7 (4.2) | 7.7 (8.2) | 0.16 | 25k |
+| Filter | 2.9 (3.1) | 3.3 (4.0) | 4.5 (7.5) | 10.3 (23.5) | 0.23 | 9.7k |
+| Search | 2.4 (3.4) | 3.1 (6.7) | 7.2 (19.0) | 21.9 (63.4) | 0.61 | 3.6k |
+| Messages | 3.8 (4.1) | 9.3 (13.6) | 23.8 (24.9) | 76.5 (109.1) | 2.24 | 1.3k |
+| Overview | 3.8 (4.2) | 9.1 (10.2) | 23.4 (24.8) | 66.5 (79.5) | 1.93 | 1.6k |
 
-key-search: 558: hides every order 2.1 ms, brings them back 3.1 ms; 3.5k: hides every order 3.1 ms, brings them back 7.1 ms; 11k: hides every order 8.8 ms, brings them back 22.4 ms; 33k: hides every order 22.6 ms, brings them back 59.1 ms
+key-search: 558: hides every order 2.2 ms, brings them back 3.3 ms; 3.5k: hides every order 3.0 ms, brings them back 6.6 ms; 11k: hides every order 6.6 ms, brings them back 18.5 ms; 33k: hides every order 20.9 ms, brings them back 61.0 ms
 
-click-filter: 558: hides a status 2.8 ms, shows it 2.9 ms; 3.5k: hides a status 3.2 ms, shows it 3.9 ms; 11k: hides a status 5.1 ms, shows it 9.0 ms; 33k: hides a status 10.3 ms, shows it 21.3 ms
+click-filter: 558: hides a status 2.9 ms, shows it 3.0 ms; 3.5k: hides a status 3.1 ms, shows it 3.9 ms; 11k: hides a status 4.2 ms, shows it 7.3 ms; 33k: hides a status 9.6 ms, shows it 21.2 ms
 
-click-sort: 558: sorts 2.8 ms, unsorts 2.8 ms; 3.5k: sorts 3.1 ms, unsorts 3.0 ms; 11k: sorts 4.9 ms, unsorts 5.2 ms; 33k: sorts 8.0 ms, unsorts 7.5 ms
+click-sort: 558: sorts 2.8 ms, unsorts 2.9 ms; 3.5k: sorts 3.0 ms, unsorts 2.9 ms; 11k: sorts 3.7 ms, unsorts 3.7 ms; 33k: sorts 8.0 ms, unsorts 7.6 ms
 
 #### Refreshes missed at 144 Hz (modelled), to the end of the GPU's work
 
 | Measurement | 558 | 3.5k | 11k | 33k | Holds 144 Hz up to |
 |---|---|---|---|---|---|
-| Glide | – | 1.4 % | 1.4 % | 1.4 % | < 3.5k |
+| Glide | – | 0.7 % | 1.4 % | 1.4 % | 3.5k |
 | Fling | – | 1.4 % | 1.4 % | 1.4 % | < 3.5k |
 | Live | 1.0 % | 1.0 % | 1.0 % | 1.0 % | < 558 |
 
@@ -334,8 +342,8 @@ click-sort: 558: sorts 2.8 ms, unsorts 2.8 ms; 3.5k: sorts 3.1 ms, unsorts 3.0 m
 
 | Rows | Nodes | Hover row: median (p95) ms | Sort: median ms, there / back | Glide missed | Fling missed |
 |---|---|---|---|---|---|
-| 10,000 | 287 | 1.9 (2.3) | 2.4 / 2.2 | 0.7 % | 0.7 % |
-| 1,000,000 | 287 | 2.0 (2.1) | 25.7 / 3.3 | 0.7 % | 0.7 % |
+| 10,000 | 287 | 2.0 (3.9) | 2.5 / 2.2 | 0.7 % | 0.7 % |
+| 1,000,000 | 287 | 2.0 (2.2) | 27.8 / 3.8 | 0.7 % | 0.7 % |
 
 #### A response, the CPU alone
 
@@ -343,22 +351,22 @@ Elements as the spec counts them (Quadra's nodes): 558 (743), 3.5k (4,793), 11k 
 
 | Probe | 558: median (p95) ms | 3.5k: median (p95) ms | 11k: median (p95) ms | 33k: median (p95) ms | Slope ms/1k | Capacity at 144 Hz |
 |---|---|---|---|---|---|---|
-| Hover row | 0.0 (0.0) | 0.0 (0.0) | 0.1 (0.1) | 0.2 (0.3) | < 0.01 | ≥ 33k |
+| Hover row | 0.0 (0.0) | 0.0 (0.0) | 0.1 (0.1) | 0.2 (0.2) | < 0.01 | ≥ 33k |
 | Hover nav | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
-| Type | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
-| Toggle | 0.1 (0.1) | 0.1 (0.2) | 0.2 (0.2) | 0.4 (0.6) | < 0.01 | ≥ 33k |
-| Menu | 0.0 (0.1) | 0.0 (0.1) | 0.0 (0.1) | 0.0 (0.1) | < 0.01 | ≥ 33k |
-| Sort | 0.1 (0.2) | 0.2 (0.4) | 0.8 (1.1) | 4.2 (5.2) | 0.13 | ≥ 33k |
-| Filter | 0.2 (0.3) | 0.9 (1.1) | 2.1 (4.8) | 8.2 (18.7) | 0.25 | 15k |
-| Search | 0.2 (0.4) | 1.2 (4.0) | 5.2 (15.0) | 20.8 (57.3) | 0.64 | 5.7k |
-| Messages | 0.8 (1.1) | 5.2 (5.8) | 19.3 (21.5) | 66.7 (75.5) | 2.04 | 4.1k |
-| Overview | 1.0 (1.3) | 5.0 (5.8) | 17.2 (18.9) | 67.1 (92.0) | 2.06 | 4.2k |
+| Type | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.1) | 0.0 (0.0) | < 0.01 | ≥ 33k |
+| Toggle | 0.1 (0.1) | 0.1 (0.2) | 0.2 (0.3) | 0.4 (0.5) | < 0.01 | ≥ 33k |
+| Menu | 0.0 (0.1) | 0.0 (0.0) | 0.0 (0.1) | 0.0 (0.1) | < 0.01 | ≥ 33k |
+| Sort | 0.1 (0.2) | 0.2 (0.3) | 0.8 (1.0) | 5.3 (6.8) | 0.17 | ≥ 33k |
+| Filter | 0.2 (0.2) | 0.5 (1.1) | 2.1 (4.5) | 9.3 (19.9) | 0.29 | 15k |
+| Search | 0.1 (0.4) | 1.0 (4.0) | 3.9 (15.3) | 18.9 (56.1) | 0.59 | 5.7k |
+| Messages | 0.8 (1.0) | 5.3 (6.0) | 19.4 (22.2) | 72.1 (95.9) | 2.22 | 4k |
+| Overview | 0.9 (1.1) | 4.8 (6.3) | 18.0 (20.4) | 57.1 (65.8) | 1.74 | 3.9k |
 
-key-search: 558: hides every order 0.1 ms, brings them back 0.4 ms; 3.5k: hides every order 0.8 ms, brings them back 3.9 ms; 11k: hides every order 4.3 ms, brings them back 14.8 ms; 33k: hides every order 20.0 ms, brings them back 55.7 ms
+key-search: 558: hides every order 0.1 ms, brings them back 0.4 ms; 3.5k: hides every order 0.8 ms, brings them back 3.7 ms; 11k: hides every order 3.4 ms, brings them back 14.8 ms; 33k: hides every order 17.4 ms, brings them back 54.7 ms
 
-click-filter: 558: hides a status 0.1 ms, shows it 0.2 ms; 3.5k: hides a status 0.3 ms, shows it 1.1 ms; 11k: hides a status 1.4 ms, shows it 4.0 ms; 33k: hides a status 6.6 ms, shows it 17.4 ms
+click-filter: 558: hides a status 0.1 ms, shows it 0.2 ms; 3.5k: hides a status 0.3 ms, shows it 1.1 ms; 11k: hides a status 1.1 ms, shows it 4.2 ms; 33k: hides a status 6.8 ms, shows it 18.8 ms
 
-click-sort: 558: sorts 0.1 ms, unsorts 0.1 ms; 3.5k: sorts 0.2 ms, unsorts 0.2 ms; 11k: sorts 0.8 ms, unsorts 0.8 ms; 33k: sorts 4.2 ms, unsorts 4.1 ms
+click-sort: 558: sorts 0.1 ms, unsorts 0.1 ms; 3.5k: sorts 0.2 ms, unsorts 0.2 ms; 11k: sorts 0.9 ms, unsorts 0.8 ms; 33k: sorts 5.6 ms, unsorts 5.1 ms
 
 #### Refreshes missed at 144 Hz (modelled), the CPU alone
 
@@ -372,8 +380,8 @@ click-sort: 558: sorts 0.1 ms, unsorts 0.1 ms; 3.5k: sorts 0.2 ms, unsorts 0.2 m
 
 | Rows | Nodes | Hover row: median (p95) ms | Sort: median ms, there / back | Glide missed | Fling missed |
 |---|---|---|---|---|---|
-| 10,000 | 287 | 0.0 (0.0) | 0.3 / 0.1 | 0.0 % | 0.0 % |
-| 1,000,000 | 287 | 0.0 (0.0) | 22.9 / 1.0 | 0.0 % | 0.0 % |
+| 10,000 | 287 | 0.0 (0.0) | 0.3 / 0.2 | 0.0 % | 0.0 % |
+| 1,000,000 | 287 | 0.0 (0.1) | 24.7 / 1.0 | 0.0 % | 0.0 % |
 
 #### With a listener to the window's semantics, the CPU alone
 
@@ -384,21 +392,21 @@ Elements as the spec counts them (Quadra's nodes): 558 (743), 3.5k (4,793), 11k 
 | Probe | 558: median (p95) ms | 3.5k: median (p95) ms | 11k: median (p95) ms | 33k: median (p95) ms | Slope ms/1k | Capacity at 144 Hz |
 |---|---|---|---|---|---|---|
 | Hover row | 0.0 (0.1) | 0.0 (0.0) | 0.1 (0.1) | 0.2 (0.2) | < 0.01 | ≥ 33k |
-| Hover nav | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.1) | 0.0 (0.0) | < 0.01 | ≥ 33k |
-| Type | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.1 (0.1) | < 0.01 | ≥ 33k |
-| Toggle | 0.1 (0.2) | 0.3 (0.6) | 0.7 (0.9) | 2.9 (3.7) | 0.09 | ≥ 33k |
-| Menu | 0.0 (0.1) | 0.0 (0.1) | 0.0 (0.1) | 0.1 (0.1) | < 0.01 | ≥ 33k |
-| Sort | 0.1 (0.3) | 0.7 (1.0) | 3.4 (4.4) | 13.9 (16.0) | 0.43 | 16k |
-| Filter | 0.3 (0.3) | 1.5 (2.2) | 4.0 (8.4) | 15.5 (29.7) | 0.47 | 9.6k |
-| Search | 0.2 (0.7) | 1.3 (6.1) | 5.8 (21.1) | 24.5 (81.9) | 0.76 | 4k |
-| Messages | 0.9 (1.2) | 5.9 (6.6) | 22.1 (24.2) | 74.1 (80.6) | 2.26 | 3.7k |
-| Overview | 1.2 (1.4) | 6.4 (7.4) | 22.8 (23.7) | 80.9 (85.1) | 2.47 | 3.3k |
+| Hover nav | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
+| Type | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | 0.0 (0.0) | < 0.01 | ≥ 33k |
+| Toggle | 0.1 (0.3) | 0.3 (0.7) | 0.7 (1.3) | 2.9 (3.7) | 0.08 | ≥ 33k |
+| Menu | 0.1 (0.1) | 0.0 (0.1) | 0.0 (0.1) | 0.1 (0.3) | < 0.01 | ≥ 33k |
+| Sort | 0.1 (0.3) | 0.9 (1.2) | 3.4 (4.3) | 16.4 (18.4) | 0.51 | 16k |
+| Filter | 0.3 (0.4) | 1.5 (2.3) | 4.0 (7.9) | 14.5 (32.9) | 0.44 | 9.9k |
+| Search | 0.1 (0.6) | 1.4 (6.8) | 5.7 (22.4) | 21.7 (80.1) | 0.67 | 3.6k |
+| Messages | 1.0 (1.3) | 5.9 (6.5) | 22.2 (24.9) | 74.6 (81.1) | 2.28 | 3.7k |
+| Overview | 1.2 (1.8) | 6.2 (7.7) | 23.0 (25.1) | 78.5 (85.3) | 2.40 | 3.1k |
 
-key-search: 558: hides every order 0.2 ms, brings them back 0.7 ms; 3.5k: hides every order 1.2 ms, brings them back 5.9 ms; 11k: hides every order 5.2 ms, brings them back 21.1 ms; 33k: hides every order 21.9 ms, brings them back 79.1 ms
+key-search: 558: hides every order 0.1 ms, brings them back 0.5 ms; 3.5k: hides every order 1.2 ms, brings them back 6.5 ms; 11k: hides every order 4.7 ms, brings them back 19.9 ms; 33k: hides every order 19.4 ms, brings them back 78.7 ms
 
-click-filter: 558: hides a status 0.2 ms, shows it 0.3 ms; 3.5k: hides a status 0.9 ms, shows it 2.1 ms; 11k: hides a status 3.1 ms, shows it 7.5 ms; 33k: hides a status 14.0 ms, shows it 29.2 ms
+click-filter: 558: hides a status 0.2 ms, shows it 0.3 ms; 3.5k: hides a status 0.9 ms, shows it 2.1 ms; 11k: hides a status 3.3 ms, shows it 7.7 ms; 33k: hides a status 13.9 ms, shows it 29.6 ms
 
-click-sort: 558: sorts 0.2 ms, unsorts 0.1 ms; 3.5k: sorts 0.7 ms, unsorts 0.7 ms; 11k: sorts 3.8 ms, unsorts 3.3 ms; 33k: sorts 15.2 ms, unsorts 13.8 ms
+click-sort: 558: sorts 0.1 ms, unsorts 0.1 ms; 3.5k: sorts 0.9 ms, unsorts 0.9 ms; 11k: sorts 3.4 ms, unsorts 3.3 ms; 33k: sorts 16.9 ms, unsorts 15.0 ms
 
 ### What the figures found in Quadra, and what was done
 
@@ -412,23 +420,53 @@ Each with its own commit; the dashboard at 3,000 rows (33,228 elements, 45,293 n
    (`DASHBOARD_LISTEN=1`), the menu 9.04 ms to 0.08, the toggle 12.18 to 3.26, a status
    29.20 from 34.45, a sort 15.40 from 16.95, the search 77.46 from 94.18. Without a
    listener nothing changed (the toggle 0.39, a sort 4.29).
-3. **A box that says nothing was asked what it means** on every walk of an update: with a
-   listener the toggle 3.26 ms to 3.06, a sort 15.40 to 14.56, a status 29.20 to 27.56.
-4. **A listener was told of every move at once**: a scroll moves every node under it, and
-   each frame of it sent them all. Moves alone now wait until they rest for 100 ms, or a
-   second after the first; a change is still told at once. In the real window with the
-   display off, a second of scrolling (144 wheel messages) cost 218, 270 and 331 ms of
-   processor told at once (`DASHBOARD_REST=0`) and 218, 222 and 225 ms resting: little,
-   because that compositor lets four frames a second through, so there was little to hold
-   back. What it is for is a display that refreshes, where each frame was an update, and
-   that was not measured this night.
+3. **A box that says nothing was asked what it means** on every walk of an update
+   (656bb468): with a listener the toggle 3.26 ms to 3.06, a sort 15.40 to 14.56, a status
+   29.20 to 27.56.
+4. **A listener was told of every move at once** (54edddd1): a scroll moves every node
+   under it, and each frame of it sent them all. Moves alone now wait until they rest for
+   100 ms, or a second after the first; a change is still told at once. In the real window
+   with the display off, a second of scrolling (144 wheel messages) cost 218, 270 and 331
+   ms of processor told at once (`DASHBOARD_REST=0`) and 218, 222 and 225 ms resting:
+   little, because that compositor lets four frames a second through, so there was little
+   to hold back. What it is for is a display that refreshes, where each frame was an
+   update, and that was not measured this night. **What it costs, not explained:** from
+   inside with a listener a page made reads some 7 ms more since this commit (the messages
+   67 ms before it and 74 with it, the overview 75 and 81, three builds of each in turns;
+   73 and 79 on the last commit). The updates' lists, the nodes sent and the time of the
+   walk are the same in both, measured in place; the turn of the loop it asks for was
+   taken out and the cost stayed; with the wait compiled out it is gone (66 and 75).
+   Without a listener nothing differs (61 and 59 in both).
+   In the real window, from outside, two runs with the wait and two without
+   (`DASHBOARD_REST=0`) in turns: the messages page 99 and 99 ms with it, 93 and 94
+   without (its way back 108 and 108, 104 and 102); the overview 103 and 100, 103 and 101;
+   a status 56 and 54, 53 and 52; the toggle 16 and 18, 18 and 20; a second of scrolling
+   95 and 97, 103 and 94. So some 5 of the rig's 7 ms show on one of the two pages and
+   nothing on the other, inside what two samples of one run differ by: not settled.
+5. **A scroll told a listener every node under it** (5db02675), each with its new place in
+   the window. Taken apart in the real window first (the binary of fix 4): a second of 144
+   wheel messages 135 to 140 ms of processor and 80 to 90 after it; a second of 16
+   messages the same; one notch alone 34 to 42 ms and 4 to 7 after. So the cost was not of
+   the wheel messages nor of the frames (some four a second, their passes in
+   microseconds) but of each update told. A listener is now given a node's place from the
+   corner of the node that holds it, which the system's adapter takes as a transform and
+   adds up, and what a scroll moves is a node of its own that a reader is not shown
+   (specs/12, "A place is given from the node around"): a scroll tells one node. The
+   same second of 144 messages: 50 to 54 ms and 27 to 32 after; one notch 5 to 10 ms and
+   4 to 5 after. From outside, a second of scrolling 49, 96 and 234 ms at 300, 1,000 and
+   3,000 rows became 30, 42 and 89 (the virtual list's 22 and 23 read 19 and 20,
+   and 12 and 14 in a run between: its spread). From inside with a listener told of moves at once, a refresh of a glide
+   10.2 ms to 4.1: one node is sent where 33,000 were, and what is left is the walk under
+   what scrolls (below); with the wait of fix 4 no update is told while the glide lasts
+   (0.39 ms, as without a listener). A node that moves with nodes under it (a card, a row
+   of a table that has the role) is one node to tell as well; in this app the orders are
+   boxes that say nothing, so a sort still tells their texts (14.6 ms then, 14.5 now).
 
-**What a scroll costs with a listener, taken apart** (the real window, the binary of fix
-4): a second of 144 wheel messages 135 to 140 ms and 80 to 90 ms after it; a second of 16
-messages the same; one notch alone 34 to 42 ms and 4 to 7 after. So the cost is not of the
-wheel messages nor of the frames (some four a second, their passes in microseconds): it is
-of each update told, in which every node under the scroll goes to the listener again
-because its place in the window changed.
+That change is a breaking one for who reads the updates (`Role::Scrolled` is new; the
+bounds of an update are from the node that holds each). It was verified through UI
+Automation for one node inside another (`tests/access.rs`); no screen reader was run, and
+the runs of an input's text were not read in a window that is scrolled. OneTerm's head
+builds against it and its 266 tests pass (`tools/oneterm.sh`).
 
 ### What is left
 
@@ -437,15 +475,27 @@ because its place in the window changed.
   live updates on a display that refreshes; with elevation, the system's event tracing
   would time a response as the benchmark does (not set up). The resize storm is not
   measured.
+- **The wait of moves** (fix 4): what it saves on a display that refreshes is unmeasured,
+  and its 7 ms on a page made in the rig is unexplained. `DASHBOARD_REST=0` is there to
+  measure both with the display on.
+- **The walk under what scrolls**: an update that tells a scroll's one node still enters
+  every box under it to leave their nodes out, 3.7 ms at 45,000 nodes for each update told
+  (once a rest with the wait). A node that only moved can be told with the children the
+  listener holds, without a walk: designed, not built.
 - **The wait for the GPU** is still most of a small response from inside: 2.4 ms a frame
   on this adapter, with one frame in a hundred near 10 ms. With the display off a present
   of the real window blocked for 200 to 650 ms; whether the 10 ms frames are the
   compositor's as well is to be looked at with the display on.
-- **A page that is made** (the messages, the overview: 66 ms of the CPU at 3,000 rows,
-  2 ms per 1,000 elements) is what grows fastest in Quadra now, and the search that brings
-  every order back (56 ms) is the same work.
-- **A sort, a filter and the toggle with a listener** tell every order's nodes again,
-  because the orders are boxes that say nothing and their texts are told from the window.
+- **A page that is made** (the messages, the overview: some 60 ms of the CPU at 3,000
+  rows, 2 ms per 1,000 elements) is what grows fastest in Quadra now, and the search that
+  brings every order back (56 ms) is the same work.
+- **A sort, a filter and the toggle with a listener** tell every order's texts again:
+  the orders are boxes that say nothing, as the benchmark's rules have the app written,
+  so each text is placed from the scroll's content and moves when its row does. A table
+  whose rows have the role tells the rows.
+- **The hit test tries every sibling** of a long container: 0.15 ms an event at 3,000
+  rows, twice a wheel message (the wheel and the hover after the frame), which is what a
+  scroll and the hover of a row still grow with.
 
 ## 2026-12-03 — the dashboard of gui-bench (on 614ebef7 plus this commit)
 

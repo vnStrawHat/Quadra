@@ -228,7 +228,12 @@ apps on Windows", which lists what of the original is kept and what is not);
 Fixed on the way, each with its numbers there: the hit test walks the band of a scrolled
 layer; a listener is sent the nodes that changed and not the subtree around them
 (`quadra-tree/src/listen.rs`); a box that says nothing is not asked what it means; moves
-alone are told when they rest (`Tree::set_semantic_rest`, `AppWindow::tell`). Not done,
+alone are told when they rest (`Tree::set_semantic_rest`, `AppWindow::tell`); a listener is
+given a node's place from the corner of the node that holds it, which the Windows adapter
+takes as a transform, and what a scroll or a list moves is a node (`Role::Scrolled`, which
+a reader is not shown), so a scroll tells one node (specs/12, "A place is given from the
+node around"; `quadra-tree/tests/places.rs`, and the UI Automation test reads a row's
+place through the adapter). Not done,
 said there: the hover probes and pictures that verify (an attended run with the display
 on), a response timed as the benchmark times it (the system's event tracing, which needs
 elevation), the resize storm.

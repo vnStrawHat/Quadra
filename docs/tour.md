@@ -47,7 +47,10 @@ to assistive technology is in (`PlatformEvent::SemanticsWanted` and `Semantic`,
 `accesskit`; `tests/access.rs` reads a hidden window through UI Automation). The adapter
 panics on an update that is not well formed (specs/12 lists the rules): a change to what the
 tree tells a listener goes through `semantics_changed`, and `quadra_a11y::Mirror` in the
-random test is what catches a missed case. Lists with rows of different heights are in
+random test is what catches a missed case. A listener is given a node's place from the
+corner of the node that holds it, so a node that moves is one node to tell
+(`semantics_moved`; what a scroll moves is a node for that, `Role::Scrolled`;
+`quadra-tree/tests/places.rs`). Lists with rows of different heights are in
 (`virtual_list` beside `uniform_list` in `quadra-view/src/list.rs`, heights in
 `list/heights.rs`, `Tree::after_layout`), and so are the tab index, cursors and scrolling
 into view (`Tree::scroll_into_view`, `on_reveal`; `.reveal(..)` on lists). **Phase R2 is done**

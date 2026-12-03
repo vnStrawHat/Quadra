@@ -1548,10 +1548,17 @@ name = "quadra-gallery"
 version = "0.1.0"
 dependencies = [
  "quadra",
+ "quadra-app",
+ "quadra-async",
  "quadra-code",
  "quadra-data",
  "quadra-design",
  "quadra-md",
+ "quadra-platform",
+ "quadra-prim",
+ "quadra-render",
+ "quadra-text",
+ "quadra-tree",
  "quadra-viz",
 ]
 

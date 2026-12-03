@@ -37,7 +37,11 @@ pub fn page(title: &str, about: &str, demos: impl IntoIterator<Item = Div>) -> D
 pub fn demo(title: &str, content: impl View + 'static, code: &str) -> Div {
     note(title, code);
     let strip = || row().align_items(Align::Center).padding_x(token::SPACE_LG).bg(token::PANEL);
-    let head = strip().height(28.0).border_bottom(1.0).border_color(token::LINE).child(label(title));
+    let head = strip()
+        .height(quadra::by_text(28.0))
+        .border_bottom(1.0)
+        .border_color(token::LINE)
+        .child(label(title));
     let body = column().padding(token::SPACE_XL).bg(token::CANVAS).child(content);
     let framed = column().border(1.0).border_color(token::LINE).child(head).child(body);
     if code.is_empty() {

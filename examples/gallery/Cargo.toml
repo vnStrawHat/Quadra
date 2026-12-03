@@ -21,3 +21,12 @@ quadra-data = { path = "../../crates/quadra-data" }
 quadra-md = { path = "../../crates/quadra-md" }
 quadra-design = { path = "../../crates/quadra-design" }
 quadra-viz = { path = "../../crates/quadra-viz" }
+
+[dev-dependencies]
+quadra-app = { path = "../../crates/quadra-app" }
+quadra-async = { path = "../../crates/quadra-async" }
+quadra-platform = { path = "../../crates/quadra-platform" }
+quadra-prim = { path = "../../crates/quadra-prim" }
+quadra-render = { path = "../../crates/quadra-render" }
+quadra-text = { path = "../../crates/quadra-text" }
+quadra-tree = { path = "../../crates/quadra-tree" }

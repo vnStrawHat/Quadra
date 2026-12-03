@@ -101,7 +101,9 @@ for a quarter of a second. So a sample here is the processor the process used in
 seconds after the input and until it rested, less what it uses idle in that time, and the
 cost of a second of scrolling or of the spinner is of that state and compares the apps
 only in it. The harness does not turn the display on or post input as the user: the
-machine locks itself by policy, and a run must not work around that. An attended run in the
+machine locks itself by policy, and a run must not work around that. (The session's count
+of seconds without input was set back by each run of the gate, some five times in the
+night; which of its tests does that was not found. Nothing of the benchmark's did.) An attended run in the
 morning (`tools/guibench.sh --pointer`, display on) gives the hovers, pictures that verify,
 and paced numbers of a display that refreshes.
 
@@ -111,8 +113,9 @@ and paced numbers of a display that refreshes.
 running: 36 cells (an app at a size), all of them with the compositor at one refresh a
 second, no response that never came to rest. Quadra's rows are of its last binary
 (`bench/dashboard` at 5db02675, fix 5 below), measured alone the same night under the same
-conditions, from 05:14 to 05:31; in the run of the six its binary was the one of fix 4,
-and what differs between the two, a second of scrolling, is in fix 5's numbers. Its cell
+conditions, from 05:14 to 05:31; in the run of the six its binary had fix 4 and not
+fixes 3 and 5, and what differs between the two, a second of scrolling, is in fix 5's
+numbers. Its cell
 of 30 rows is of 05:48, measured again: in the run of 05:14 the first two starts of the
 window took 441 and 94 ms, where the 23 other starts of the night took 27 to 51. Elements
 as the benchmark's spec counts them: 558, 3.5k, 11k and 33k are 30, 300, 1,000 and 3,000
@@ -460,7 +463,7 @@ Each with its own commit; the dashboard at 3,000 rows (33,228 elements, 45,293 n
    what scrolls (below); with the wait of fix 4 no update is told while the glide lasts
    (0.39 ms, as without a listener). A node that moves with nodes under it (a card, a row
    of a table that has the role) is one node to tell as well; in this app the orders are
-   boxes that say nothing, so a sort still tells their texts (14.6 ms then, 14.5 now).
+   boxes that say nothing, so a sort still tells their texts (14 to 16 ms before and after).
 
 That change is a breaking one for who reads the updates (`Role::Scrolled` is new; the
 bounds of an update are from the node that holds each). It was verified through UI
@@ -474,7 +477,9 @@ builds against it and its 266 tests pass (`tools/oneterm.sh`).
   hover probes, pictures that verify each response, and a second of scrolling and of the
   live updates on a display that refreshes; with elevation, the system's event tracing
   would time a response as the benchmark does (not set up). The resize storm is not
-  measured.
+  measured. That path (the benchmark's counts of samples, a rest of 150 ms) has not run
+  since the input was corrected: every run of this night was of the slow compositor.
+  `tools/guibench.sh` itself ran end to end once, in its quick form for two apps.
 - **The wait of moves** (fix 4): what it saves on a display that refreshes is unmeasured,
   and its 7 ms on a page made in the rig is unexplained. `DASHBOARD_REST=0` is there to
   measure both with the display on.

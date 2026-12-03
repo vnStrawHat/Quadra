@@ -61,15 +61,13 @@ implementation is its reference. Its specs, its tests and its own measurements
   the like); a box of a line of text in the kit is `.height(by_text(px))`; a change to what the
   tree tells a reader goes through `semantics_changed`; a chart line never shows steps; the
   Win32 clipboard is never run by a test.
-- OneTerm (`apps/oneterm`): a link to the app's repository, github.com/vnStrawHat/OneTerm, at its
-  head (a git submodule following `main`; specs/00, "Where OneTerm lives"). It is no part of
-  this workspace or of this gate: the app is changed, built, tested and released in its
-  repository, against the commit of Quadra its root manifest names, and its `CLAUDE.md` is
-  for that repository. Here it is to read: never edit under `apps/oneterm`.
-  `git submodule update --init` fills the folder (the gate passes with it empty);
-  `git submodule update --remote apps/oneterm` moves the link to the repository's head, which
-  is a commit here. OneTerm 0.6, the app's versions before 0.7 on another toolkit, is in
-  that repository's `.archived/`. The user's engine `oneterm-vt` (`.cache/vendor/oneterm-vt`)
+- OneTerm, the terminal app built on Quadra, is in its own repository, github.com/vnStrawHat/OneTerm
+  (specs/00, "Where OneTerm lives"): nothing of it is here, and this gate does not build it.
+  It is changed, built, tested and released there, against the commit of Quadra its root
+  manifest names. What a change to Quadra does to the app is seen with `tools/oneterm.sh`,
+  which fetches the app into `.tmp/oneterm-check`: a scratch copy, never a place to work on
+  the app. OneTerm 0.6, the app's versions before 0.7 on another toolkit, is in that
+  repository's `.archived/`. The user's engine `oneterm-vt` (`.cache/vendor/oneterm-vt`)
   is a clone to read: never edit it; its CLAUDE.md and AGENTS.md are for that repository.
 
 ## Commands (Git Bash, from the project root)
@@ -88,7 +86,8 @@ starts Git Bash; `GIT_BASH` names another `bash.exe`).
 | The bench app | `tools/bench.sh` builds `target/dist/compare.exe` (the dist profile: release with fat LTO, what ships and is measured); with scene names it runs them headless with pass timings; `tools/bench.sh compare [runs]` measures the four scenes' real windows from outside (`target/dist/run.exe`) into `.tmp/bench/compare.json`; `tools/bench.sh incremental` prints what a change costs against the size of the UI; `BENCH_GPU=1` adds the GPU's time to a windowed scene's passes |
 | A window's pixels | `python tools/shot.py "Window title" .tmp/shots/name.png` while the app runs |
 | Terminal throughput | `tools/doomfire.sh`: the fire demo (`bench/doomfire`) fed to the engine, and through the console host alone (specs/14); a real OneTerm window is measured in the app's repository |
-| Microsoft's newer console host | `CARGO=$PWD/tools/cargo.sh apps/oneterm/scripts/conpty.sh` (OneTerm's script, through the link: `git submodule update --init` first) puts `conpty.dll` and `OpenConsole.exe` beside the binaries; `tools/doomfire.sh` runs it |
+| OneTerm against this Quadra | `tools/oneterm.sh [cargo command and arguments]`: fetches the head of github.com/vnStrawHat/OneTerm into `.tmp/oneterm-check` and builds it there against this checkout's crates, to see what a change here does to the app. Without arguments its tests; `check --workspace --all-targets` only compiles; `run -p oneterm-shots -- <folder>` draws its screens. Not in the gate; it needs the network |
+| Microsoft's newer console host | `tools/doomfire.sh` puts `conpty.dll` and `OpenConsole.exe` beside the binaries by OneTerm's `scripts/conpty.sh`, once `tools/oneterm.sh` has fetched the app |
 | A release package | `tools/package.sh gallery` puts `gallery.exe` with `tools/app.manifest` embedded in `target/package/gallery/` |
 | The gallery | `tools/cargo.sh run -p quadra-gallery` (`examples/gallery`: a page a component) |
 | Numbers off the design's ladders | `python tools/check_design.py --list` |
@@ -135,7 +134,6 @@ Target: `x86_64-pc-windows-msvc`. Toolchain pinned in `rust-toolchain.toml`.
 | `quadra-md` | Markdown: parser, outline, view, formulas, diagrams |
 | `quadra-code` | The code editor: buffer, tokenizers, highlighter, find |
 | `quadra-term` | The terminal view over `oneterm-vt`: grid, input, find, links |
-| `apps/oneterm` | A link (git submodule) to OneTerm, the terminal app, in its repository at its head: no part of this workspace |
 | `apps/markdown` | Markdown, the app that reads and edits `.md` files (specs/21) |
 | `examples/gallery` | Every kit component on a page: the kit's acceptance test |
 | `examples/plain` | A second kit over the headless components |

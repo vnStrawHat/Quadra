@@ -1,4 +1,0 @@
-[submodule "apps/oneterm"]
-	path = apps/oneterm
-	url = https://github.com/vnStrawHat/OneTerm
-	branch = main

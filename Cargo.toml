@@ -1,9 +1,6 @@
 [workspace]
 resolver = "3"
-# apps/oneterm is a link to OneTerm's repository (specs/00, "Where OneTerm lives"), a
-# workspace of its own: no member here.
 members = ["crates/*", "bench/*", "examples/*", "apps/markdown"]
-exclude = ["apps/oneterm"]
 
 [workspace.package]
 version = "0.1.0"

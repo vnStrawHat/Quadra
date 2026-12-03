@@ -8,8 +8,7 @@ cd "$(dirname "$0")/.."
 export LC_ALL=C.UTF-8
 fail=0
 say() { echo "$*"; fail=1; }
-# apps/oneterm is another repository's (specs/00, "Where OneTerm lives"): its gate reads its files.
-files() { find . \( -name target -o -name .git -o -name .tmp -o -name .cache -o -name .private -o -path ./apps/oneterm \) -prune -o -type f "$@" -print; }
+files() { find . \( -name target -o -name .git -o -name .tmp -o -name .cache -o -name .private \) -prune -o -type f "$@" -print; }
 
 # 1. No PowerShell (CLAUDE.md, hard rule 2).
 ps1=$(files -name '*.ps1')

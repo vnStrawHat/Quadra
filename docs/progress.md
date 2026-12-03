@@ -202,17 +202,18 @@ whose every cell changes every frame, costs what the V build's costs.
 
 ### OneTerm left this repository (2026-12-03)
 
-The user's decision (specs/00, "Where OneTerm lives"): the app's files are gone from here and
-`apps/oneterm` is a link to its repository, github.com/vnStrawHat/OneTerm, at its head (a git
-submodule following `main`; v0.7.2 that day). Nothing was only here: every source file was
-in that repository's history, which had gone on since the export of 2026-11-25. The app is
-no member of the workspace, so the gate does not build or test it, and its dependencies
-(`russh`, `tokio`, `argon2`) are out of the tree; `tools/release.sh` and the export script
-are gone, `tools/package.sh` packages no OneTerm, `tools/doomfire.sh` measures the engine and
-the console host alone. What is under this heading and "OneTerm's remaining parts" is the
-app's history here; its progress is `docs/progress.md` of its repository. **Not guarded any
-more**: that a change to the kit keeps the app building. The app meets it when its
-repository moves to a newer commit of Quadra.
+The user's decision (specs/00, "Where OneTerm lives"): the app's files are gone from here,
+and nothing of the app stays (a git submodule at `apps/oneterm` was made that day and
+dropped: cargo fetches the submodules of a crate taken by git, so the app would have fetched
+itself). Nothing was only here: every source file was in the history of
+github.com/vnStrawHat/OneTerm, which had gone on since the export of 2026-11-25. The gate
+does not build or test the app, and its dependencies (`russh`, `tokio`, `argon2`) are out of
+the tree; `tools/release.sh` and the export script are gone, `tools/package.sh` packages no
+OneTerm, `tools/doomfire.sh` measures the engine and the console host alone. What is under
+"OneTerm's remaining parts" is the app's history here; its progress is `docs/progress.md` of
+its repository. That a change to the kit keeps the app building is seen on demand:
+`tools/oneterm.sh` fetches the app's head into `.tmp/oneterm-check` and builds it there
+against this checkout's crates.
 
 ### OneTerm's remaining parts (2026-11-18)
 

@@ -191,6 +191,66 @@ out, one painted, a handful of instances, microseconds. Changing all of them gro
 it must; rebuilding grows with N and costs two to three times what changing all of them
 does.
 
+## A dashboard that grows
+
+The user's request (2026-12-03): Quadra in the comparison of
+[gui-bench](https://github.com/zortax/gui-bench) ("Benchmarking GUI Frameworks",
+blog.zortax.de, 2026-12-01), which asks what an interaction costs as an app grows. Its app
+is one analytics dashboard from one spec (a sidebar, a top bar with a search, a live switch
+and a menu, four metric cards, a bar chart, filters, a table of orders, a page of messages
+with wrapping text), with 30, 300, 1,000 and 3,000 orders and messages as real elements
+(558 to 33,228 as the spec counts them), and the orders again in a virtual list of 10,000
+and 1,000,000 rows.
+
+`bench/dashboard` is that app in Quadra, after the same spec (`src/spec`, the benchmark's
+`apps/shared/dashboard.rs` at its commit `09e4a1f`, Apache-2.0, split to this repository's
+file size), by the benchmark's rules (its IDIOMS.md): the framework's own parts, the state
+its guide teaches, its defaults, no optimization of the app's own. It takes the benchmark's
+command line (`dashboard --scenario app|list --rows N`) and opens a window.
+
+**What cannot be the same.** The benchmark measures through a Wayland compositor of its own
+on Linux; Quadra runs on Windows. So Quadra is not measured by that harness, on that
+machine, nor beside the other frameworks: `dashboard --measure` measures it here, by the
+benchmark's definitions, and docs/benchmarks.md sets the numbers beside the published ones
+with the machine, the system and these differences named.
+
+- **Response time** is from the input to the finished frame, the wait for the display's
+  next refresh left out, as there. Here: the event is given to the app on the headless
+  platform (no window, no OS queue), the app draws with the hardware device into a target
+  of 1280 by 800, and the clock stops when the GPU has finished that frame
+  (`D3d11Renderer::finish`, specs/07). It leaves out what the OS takes to deliver an input
+  and to present.
+- **The probes** are the benchmark's (`runner/src/dashboard.rs`): the same points, the same
+  keys, a second input that brings the state back, both directions of a toggle in one
+  sample. A hover takes 3 times 10 samples, the others 3 times 6. Before a probe is timed
+  its response is seen once in the pixels of the benchmark's region.
+- **Capacity** is the count of elements up to which the 95th percentile stays within a
+  frame of 144 Hz (6.94 ms), found between two sizes on log axes; **slope** is the
+  milliseconds a thousand elements add to the median, by least squares over the sizes:
+  both as the benchmark's plots compute them.
+- **Scrolling and the live updates** are not paced by a display here: frames are drawn one
+  after another with the benchmark's input (a glide of 800 px/s and a fling from 8,000 px/s
+  for a second, four inputs a refresh; four values at 10 Hz and the spinner for two
+  seconds), three times each as there, and the share of refreshes without a new frame is
+  worked out from what the frames took: a frame that takes k refreshes of 6.94 ms misses
+  k - 1. This is a model, not an observation, and it is kind to a slow frame: with a
+  display the inputs keep coming while a frame is late.
+- **Twice**: to the end of the GPU's work, which is the benchmark's definition, and for the
+  CPU alone (`DASHBOARD_GPU=0`), which says what the framework costs apart from the
+  machine's GPU.
+- Before anything is timed the window passes the benchmark's layout check: its points show
+  the spec's colours, within its tolerance.
+- Not measured: startup, idle and memory, which need the benchmark's process sampling, the
+  wheel in notches, and the resize storm.
+
+`tools/dashboard.sh` builds the app in the dist profile, runs every size both ways into
+`.tmp/bench/dashboard.jsonl` and prints the tables (`tools/dashboard.py`);
+`DASHBOARD_FRAMES=1` prints what each frame visited and what its passes took, and
+`DASHBOARD_SHOTS=<folder>` saves the app's states as pictures.
+
+Absolute milliseconds do not compare across the two machines; what does is whether a
+response stays flat as the app grows, and the slope.
+
 ## Tooling
 
 - `FrameStats` and pass timings in every build; the frame HUD in debug builds (12).
@@ -198,5 +258,7 @@ does.
 - The comparison bench (`bench/compare`) with its outside-the-process runner (`bench/runner`),
   unchanged in method so numbers stay comparable over time and across the frameworks it
   measures (docs/benchmarks.md, "Method").
+- The dashboard of gui-bench (`bench/dashboard`, `tools/dashboard.sh`): what an interaction
+  costs as an app grows ("A dashboard that grows").
 - A memory probe that reports arena sizes, atlas use and layer buffers.
 - Bench results are recorded in `docs/benchmarks.md` with the date and the commit.

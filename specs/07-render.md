@@ -227,6 +227,11 @@ bench turns it on with `BENCH_GPU=1` and prints it with the passes (`gpu` in
 `tools/bench.sh`'s line, the mean of the frames that had one); the runner's numbers are taken
 without it.
 
+**A tool that times a frame to its end** asks the D3D11 renderer to wait for the GPU
+(`D3d11Renderer::finish`): an event query after what was submitted, flushed, and read until
+it answers. An app never calls it: a frame does not wait for the GPU (specs/14, "A
+dashboard that grows").
+
 ## Atlases
 
 - Two atlases: coverage (8-bit, glyphs and monochrome icons) and colour (RGBA, colour glyphs,

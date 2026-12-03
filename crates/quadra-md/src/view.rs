@@ -161,7 +161,7 @@ fn item(
     source: &str,
     on_link: &Option<OnLink>,
 ) -> Div {
-    let mark = row().width(22.0).shrink(0.0).height(by_text(BODY * 1.5)).align_items(Across::Center);
+    let mark = row().width(by_text(22.0)).shrink(0.0).height(by_text(BODY * 1.5)).align_items(Across::Center);
     let mark = match (task, number) {
         (Some(done), _) => {
             // A box that is read, not clicked: outlined, with a check in the accent.

@@ -827,9 +827,10 @@ its live setting; the kit sets it on toasts, notifications and the error under a
 back through UI Automation in the native test. The macOS bridge, on its branch, is owed it.
 The themes' contrast is measured (2026-12-03, issues #56, #57, #58;
 `crates/quadra-design/tests/contrast.rs`, specs/design/color.md rule 6): words 4.5 to 1 on
-every plane, a mark and `text_3` 3. One Light's feedback colours, statuses, hues and
-`accent_text` are darker for it, One Dark Pro's `unknown` a step lighter; `info` is the
-theme's cyan, not the accent. A field's hairline stays as it is (decisions.md, "Contrast").
+every plane, on a chosen row and on the tint of its own colour, the primary button's words
+on the accent too; a mark and `text_3` 3. Nothing is let off. One Light's accent, feedback
+colours, statuses, hues and `accent_text` are darker for it, One Dark Pro's red, purple and
+`unknown` lighter; `info` is the theme's cyan, not the accent. A field's hairline stays as it is (decisions.md, "Contrast").
 The design check fails a file with more than two numbers off the ladders that carry a reason,
 and specs/design names the specs that hold what a view owes beyond its look (issue #61).
 

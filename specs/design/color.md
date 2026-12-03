@@ -25,19 +25,18 @@ Rules:
 6. **Contrast**, by the relative luminance of WCAG, on every plane a colour stands on
    (`canvas`, `panel`, `overlay_bg`, `chrome`):
    - **words are 4.5:1 or more**: `text`, `text_2`, `accent_text`, and every colour that
-     colours words (feedback, a status, a hue);
+     colours words (feedback, a status, a hue). So they are on what is chosen (`accent_tint`
+     over `canvas`, `panel` and `overlay_bg`), and a coloured word on the tint of its own
+     colour (a badge, a banner; taken at 16 %). The words of the primary button
+     (`text_on_accent`) are 4.5 on the accent, under the pointer and pressed;
    - **`text_3` is 3:1**: it is never the only carrier of a fact;
    - **a mark is 3:1**: a status's shape, a tick, the accent where it marks what is chosen
      or on, and a border that carries a state (focus, error);
-   - **a coloured word on a tint is 3:1**: on a chosen row (`accent_tint`) and on the tint
-     of its own colour (a badge, a banner) it stands by a shape or is one word of a kind;
-     `text` and `text_2` keep their 4.5 there. The words of the primary button
-     (`text_on_accent`) are 3:1 too;
    - **nothing is asked** of what is disabled, nor of a field's hairline
      ([decisions.md](decisions.md), "Contrast").
 
-   `crates/quadra-design/tests/contrast.rs` holds the bundled themes to these numbers; a
-   colour that changes passes it or names why it is let off there.
+   `crates/quadra-design/tests/contrast.rs` holds the bundled themes to these numbers, and
+   lets nothing off.
 
 ## Planes and borders
 
@@ -54,7 +53,7 @@ The palette keeps the kit's role names; each role is one token of the One themes
 | `press` | pressed, keyboard-highlighted rows, the track of a slider and of a progress bar | `#ABB2BF29` | `#CACACA` |
 | `line` | dividers, hairlines, the grid of tables | `#31363F` | `#DFDFE0` |
 | `line_strong` | outlines of controls, overlays and cards; tab and pane seams | `#3E4452` | `#C9C9CA` |
-| `border_focused` | focus border: the accent (in light a step darker, to be 3:1 on `chrome` too) | `#74ADE8` | `#5975E1` |
+| `border_focused` | focus border: the accent | `#74ADE8` | `#506EE0` |
 | `scrim` | behind modal dialogs: none | transparent | transparent |
 | `status_bg` | the status bar (default `chrome`) | `#1A1D22` | `chrome` |
 | `tab_bg` | tab bar and inactive tabs (default `panel`) | `#1E2227` | `panel` |
@@ -78,16 +77,18 @@ feedback fills; `text_on_accent`), `error_hover` (`error` 15 % toward `canvas`),
 | `text_2` | muted: inactive tabs, secondary labels, shortcuts | `#A9AFBC` | `#58585A` |
 | `text_3` | placeholder, hints, breadcrumb separators | `#878A98` | `#7B7D83` |
 | `text_disabled` | disabled labels and icons, a step past `text_3` | `#636B78` | `#A2A3A7` |
-| `accent_text` | selected or toggled labels, links, matches (in light darker than the accent: words, not a fill) | `#74ADE8` | `#3053DA` |
+| `accent_text` | selected or toggled labels, links, matches (in light darker than the accent: words, not a fill) | `#74ADE8` | `#274BD8` |
 
 Icons take a text color (`text`, `text_2` for decoration, `accent_text` when toggled).
 
 ## Accent and feedback
 
-- `accent` (`#74ADE8` / `#5C78E2`) is the editor cursor, a switch that is on, a checked
+- `accent` (`#74ADE8` / `#506EE0`) is the editor cursor, a switch that is on, a checked
   box, the marks of what is chosen, the progress fill, the dirty dot and the fill of the
-  primary button (under the pointer `accent_hover`, pressed `accent_press`, its words
-  `text_on_accent`, which a theme keeps at 3 to 1 or more against the accent). `accent_tint` (`#74ADE829` / `#5C78E229`, the accent at 16 %) fills what
+  primary button (under the pointer `accent_hover`, pressed `accent_press`: lighter and
+  darker in the dark theme, darker and darker still in the light one, where the words are
+  white; its words `text_on_accent`, 4.5 to 1 and more on all three). `accent_tint`
+  (`#74ADE829` / `#506EE029`, the accent at 16 %) fills what
   is chosen (a row of a list, of a tree, of a navigation; a segment; a day), a button that
   is on, and the primary button while it is off. A theme file that gives an accent and no
   tint gets its own accent at 16 %, not the tint of the theme it starts from.
@@ -99,12 +100,12 @@ Icons take a text color (`text`, `text_2` for decoration, `accent_text` when tog
 
   | Field | One Dark Pro | tint | One Light | tint |
   |---|---|---|---|---|
-  | `ok` | `#A1C181` | `#A1C1811A` | `#446A3B` | `#DFEADB` |
-  | `warn` | `#D19A66` | `#D19A6626` | `#736012` | `#73601226` |
-  | `error` | `#E06C75` | `#E06C7526` | `#B23329` | `#B2332926` |
-  | `info` | `#56B6C2` | its colour at 10 % | `#0A688A` | its colour at 10 % |
+  | `ok` | `#A1C181` | `#A1C1811A` | `#416538` | `#DFEADB` |
+  | `warn` | `#D19A66` | `#D19A6626` | `#6C5A11` | `#6C5A1126` |
+  | `error` | `#E78C93` | `#E78C9326` | `#A62F26` | `#A62F2626` |
+  | `info` | `#56B6C2` | its colour at 10 % | `#096282` | its colour at 10 % |
 
-- **Workload status** (derived; the themes reuse the feedback and syntax hues):
+- **Workload status** (the feedback and syntax hues, moved in lightness where rule 6 asks):
 
   | Status | Shape | Color |
   |---|---|---|
@@ -116,20 +117,21 @@ Icons take a text color (`text`, `text_2` for decoration, `accent_text` when tog
   | `unknown` | filled diamond | grey, a step past `text_3`: its word is read |
   | `none` | nothing, its room kept | |
 
-- **Hues** (principle 9): kinds, each with a shape, letter or label beside it. The light
-  ones are darker, readable as text on every plane of the theme (4.5:1 and more, rule 6). A badge takes one as its
+- **Hues** (principle 9): kinds, each with a shape, letter or label beside it. They are the
+  hues of code moved in lightness until they are read as words wherever rule 6 asks: the
+  light ones darker, the dark theme's red and purple a step lighter. A badge takes one as its
   tone (`Tone::Hue(token::HUE_BLUE)`), an icon and a row of a tree as their colour
   (`icon(..).color(..)`, `TreeNode::color`, which colours the row's icon too).
 
   | Field | One Dark Pro | One Light | Used for |
   |---|---|---|---|
-  | `hue_red` | `#E06C75` | `#B23329` | deleted, errors |
-  | `hue_orange` | `#D19A66` | `#885608` | warnings |
-  | `hue_yellow` | `#E5C07B` | `#7B5C00` | modified |
-  | `hue_green` | `#98C379` | `#316E2F` | new, added |
-  | `hue_cyan` | `#56B6C2` | `#0A688A` | types, kinds of objects |
-  | `hue_blue` | `#61AFEF` | `#295ACA` | functions, information |
-  | `hue_purple` | `#C678DD` | `#A526A3` | keywords, modules |
+  | `hue_red` | `#E78C93` | `#A62F26` | deleted, errors |
+  | `hue_orange` | `#D19A66` | `#815108` | warnings |
+  | `hue_yellow` | `#E5C07B` | `#755700` | modified |
+  | `hue_green` | `#98C379` | `#2E672C` | new, added |
+  | `hue_cyan` | `#56B6C2` | `#096282` | types, kinds of objects |
+  | `hue_blue` | `#61AFEF` | `#2654BD` | functions, information |
+  | `hue_purple` | `#CF8CE2` | `#992397` | keywords, modules |
 
 ## Code and terminal
 

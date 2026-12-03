@@ -204,7 +204,7 @@ Mermaid source in ```` ```mermaid ```` fences, drawn natively (no browser, no sc
 - **Theme**: two presets in the kit, `dark` (One Dark Pro) and `light` (One Light), following the system
   setting until one is chosen in the palette (the choice is saved). Canvas `#23272E` /
   `#FAFAFA`, panels a step off it, lines `#3E4452` / `#DFDFE0`, text `#DCE0E5` / `#242529`,
-  accent `#74ADE8` / `#5C78E2`; syntax colors from the same family (keywords purple, strings green, numbers
+  accent `#74ADE8` / `#506EE0`; syntax colors from the same family (keywords purple, strings green, numbers
   orange, headings red in the editor).
 - **Fonts**: the kit's bundled faces (specs/15): IBM Plex Sans for the interface and the
   preview, Lilex for the editor and code.

@@ -85,5 +85,5 @@ Solid, it fills one thing a view: the primary button, so that the eye has a plac
     every control has a name a reader hears (`.label(..)`). Contrast is measured, on every
     plane a colour stands on: 4.5:1 for words, 3:1 for a mark (a status's shape, a tick, the
     border of the focus) and for `text_3`, nothing asked of what is disabled
-    ([color.md](color.md), rule 6, where what is let off is named; a test holds the themes
+    ([color.md](color.md), rule 6; a test holds the themes
     to it).

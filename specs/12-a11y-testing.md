@@ -29,8 +29,16 @@ semantic children attach to the nearest semantic ancestor.
   for them (an input sets its value). Expand, collapse and toggle that nothing is registered
   for are a click, when the node says it is in the other state: a view that says
   `.expanded(open)` and flips `open` on a click needs nothing more to be opened by a reader.
-- A change is sent as the subtree of the semantic node it happened in: a text, a state, a
-  list of children, a rect, a scroll offset. Focus goes with every update.
+- A change is looked for in the subtree of the semantic node it happened in: a text, a
+  state, a list of children, a rect, a scroll offset. Of that subtree the nodes the listener
+  has not heard as they are now are sent, and no others: a change inside a box that means
+  nothing (a bar of a chart shown, a row of a table gone) is the change of a list of
+  children and of what is new, not the page again. Nor is the subtree described again
+  where nothing changed: under the node a change is in, a node the listener holds is walked
+  into only when it changed itself or lies under something that moved (a rect a layout
+  changed, a layer that scrolled: the bounds of all under it are others). So a menu that
+  opens over a page of 15,000 semantic nodes costs the walk of the boxes that mean nothing
+  between the window and those nodes, not their description. Focus goes with every update.
 - **An update is well formed**, because the adapter of an OS refuses one that is not, and
   refusing there is a panic in the app. A node that is sent is the window or in the children
   of exactly one node the listener holds; a child was sent, now or before; the node said to
@@ -65,10 +73,14 @@ semantic children attach to the nearest semantic ancestor.
 - A test in the native run reads a window that is never shown through UI Automation itself,
   from a second thread, as a screen reader does: it finds controls by automation id, reads
   name, control type, bounds and toggle state, invokes and toggles, and sees the new state.
-- **Lazy**: until assistive technology asks for the tree, the accessibility pass does not run
-  and no semantic node is built. On the first request the whole tree is built once. On a
-  machine with no assistive technology a window is not asked (checked on the bench's
-  windows), so the pass costs nothing there.
+- **Lazy**: until something asks for the tree, the accessibility pass does not run and no
+  semantic node is built. On the first request the whole tree is built once, and from then
+  on it is kept up to date: the adapter has no way back. What asks need not be a screen
+  reader. On the bench machine in November 2026 a window was not asked; on 2026-12-04
+  every window was, for its client object (`WM_GETOBJECT`, `OBJID_CLIENT`) within half a
+  second of showing, by a program that was not found. So the pass is one of a frame's on
+  such a machine, and what it costs is measured with the others (14, "A dashboard that
+  grows": the rig with a listener).
 - **Incremental**: after that, each frame sends only what changed, plus focus.
 - **Actions** arrive as semantic actions and are dispatched to the node's widget (09): click,
   focus, set value, toggle, expand and collapse, scroll into view, increment and decrement.

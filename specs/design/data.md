@@ -32,7 +32,7 @@ is what the eye lands on.
 
 - A header of 28 on `table_head_bg`: 12 px `table_head_fg` labels, a `line` under it; a
   sorted column has a 12 px arrow after its label; columns resize on a 6 px grab at their
-  right edge.
+  right edge. A label wider than its column is one line, cut with an ellipsis.
 - Rows of 24 (`row_height(..)`: 28 for rows with controls), a 1 px `line` under each, cells
   8 inside left and right; text left, numbers mono and right, a status as its mark and word.
 - The selected row is `accent` at 10 % with the 2 px bar. A row under the pointer is

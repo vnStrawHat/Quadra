@@ -127,7 +127,8 @@ fields, help lines, section labels, the first button of a row.
   but the form's.
 - **A button is as wide as its label** with its padding, at least as wide as it is tall;
   never stretched to its container but in a narrow column where it is the only action.
-- **A dialog is 440 wide**: room for a column of fields, and for two short ones to a row.
+- **A dialog is 440 wide**, and never wider than the window: room for a column of fields,
+  and for two short ones to a row.
   360 for a question (`confirm` is); 560 (`.width(560.0)`) when a row holds two fields whose
   values are long (two paths, a path and a name). A card in a page is 360 unless it is in a
   grid;

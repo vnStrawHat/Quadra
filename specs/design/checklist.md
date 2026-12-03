@@ -15,6 +15,10 @@ fails on:
 - a literal in `.text_size(..)` or `text(..).size(..)` that is not a step of the type scale
   (10, 12, 14, 16, 18, 23, 28).
 
+The gallery's room test (specs/12, "Other test kinds") is in the gate too: at half the width
+and with larger text nothing new leaves its box on a page of the gallery (items 9 and 15
+below, for what the gallery shows).
+
 A number that must be off a ladder (a shape drawn to a measure, a width that is content)
 carries its reason on the same line: `// design: <why>`. The check counts them; a view that
 needs more than one or two is not following the language.

@@ -227,6 +227,14 @@ makes a hover lay out a node fails a test, whatever its timing.
 - **Leaks**: after a window closes, the arenas of the reactive runtime and the tree, the layer
   set and the atlas handle counts are back to their values before it opened. The harness
   asserts this at the end of every test.
+- **Room** (`examples/gallery/tests/room.rs`): every page of the gallery is laid out with no
+  OS and the fixed face, in a window of 1200 and of 600, with text at 1, 1.5 and 2, and each
+  thing is held against the box of what holds it (unless that clips or scrolls that way, or
+  the thing is placed out of the flow). What is outside its box today is counted a page in
+  `room.txt`; a count that changes fails the test and says what is outside, so that a row
+  whose words wrap over the next, or a field wider than its column, is seen when it is
+  written. `QUADRA_ROOM=write` records the counts again, after a look at what changed. The
+  counts are owed: a page with none left loses its line.
 - **The comparison bench** and micro-benches (14) run outside the gate.
 
 ## Devtools

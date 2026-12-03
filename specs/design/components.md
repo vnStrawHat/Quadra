@@ -35,6 +35,8 @@ first ones give way (they shorten with an ellipsis).
 buttons with 14 px icons in `text_2`; one that is on has its icon in the accent and no fill.
 Groups are split by a 1 × 14 `line_strong` divider. Counts of diagnostics are in their hues
 beside their icons. A status item with more to say says it in a tooltip, not in the bar.
+An item is one line: in a window too narrow for them all, the items' words are cut with an
+ellipsis, never wrapped.
 
 ## Settings, rules (`settings(..)`)
 

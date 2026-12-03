@@ -803,6 +803,18 @@ a menu of a width of its own (the searched menu) a long label wrapped over the r
 and its keys wrapped too. The label and the detail are cut with an ellipsis, the keys never
 shrink. `text(..).ellipsis_start()` and `MenuItem::ellipsis_start()` cut the start and show
 the end, for `user@host:port` or a path.
+A dialog is never wider than the window (2026-12-03, issue #52;
+`crates/quadra-design/tests/dialog_room.rs`): its width was its own, so in a window of 400 (one
+of 800 at a zoom of 2) the main button was cut, and at 320 it was outside. And it asks before
+it is given up (`.on_close(|| bool)`, issue #53): Escape, the cross and a press outside leave
+it open when it says no or while an action is busy, so a form keeps what was typed.
+The gallery's room test (2026-12-03, issue #50; `examples/gallery/tests/room.rs`): each page
+laid out in 1200 and in 600, with text at 1, 1.5 and 2, and everything held against the box
+of what holds it; what is outside is counted a page in `room.txt` (3 570 in all when it was
+written, most of them with text at 2), and a count that changes fails. Found and mended with
+it: a place of the sidebar, a table's title and a status bar's item wrapped where they had
+no room (one line now, cut with an ellipsis), and the gallery's own section heads did not
+grow with the text. The rest is owed.
 
 ### The move loop keeps drawing (2026-11-22)
 

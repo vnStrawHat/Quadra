@@ -364,7 +364,8 @@ As built so far:
   groups under muted titles, on the panel's plane with a strong line at its right, 240 px
   wide unless told. `chosen` holds the id of the chosen place: a click writes it, and with
   the focus in the sidebar the arrows, Home and End move it. A place is an item row (28 px),
-  12 px in from each side, its icon of 14 px, 6 px between its parts, filled when chosen;
+  12 px in from each side, its icon of 14 px, 6 px between its parts, filled when chosen,
+  its label one line, cut with an ellipsis where the sidebar is too narrow for it;
   the groups' titles start 12 px in. While `.folded(|| ..)` says so it is 40 px wide and shows the icons
   alone; the places keep their names for a reader. `.head(view)` is a strip above the
   places that does not scroll (the area's name, a small button at its end): 28 px, 12 px
@@ -842,13 +843,17 @@ of the window) and the shadow of its level.
   (tall at the bottom). `.head(|| view)` takes the place of the title, before the cross:
   a row of the app's (a kind, a name, a state, actions).
 - `dialog(open, "Delete the file?", || body).action("Cancel", Variant::Ghost, f)..`: a popup
-  440 px wide with its border (`.width(px)`; a `confirm` is 360), centred, 80 px under the top
-  of the window (`Place::Top`), with no backdrop; its body is a column 12 px in, its things
+  440 px wide with its border (`.width(px)`; a `confirm` is 360) and never wider than the
+  window, centred, 80 px under the top of the window (`Place::Top`), with no backdrop; its body is a column 12 px in, its things
   12 apart, the fields in it as wide as it is (specs/design/surfaces.md, "Dialog"):
   a title of 16 px with a quiet cross of 22 px at its end, the body in the second text
   colour, and, when it has actions, a seam and the buttons at the right of its foot. A
   button runs what it was given and closes the dialog; the cross, Escape and a press outside
-  give it up. `.disabled(|| ..)` and `.danger()` apply to the last action given, as
+  give it up, unless it says no: `.on_close(|| bool)` is asked each time, as a window's is
+  (specs/15), and a dialog that holds what was typed answers false while there is something
+  to lose (and may ask in a `confirm`); while an action is busy the dialog is not given up
+  either. A press outside that it refused took the focus to the window behind: it comes
+  back to the dialog's first stop. An answer by a button closes it whatever these say. `.disabled(|| ..)` and `.danger()` apply to the last action given, as
   `.shortcut(..)` does: a disabled one can be neither pressed nor reached with the keys
   while what it reads says so (Add while there is nothing to add). `.stays_open()` leaves
   the dialog open when the last action is pressed (what it starts closes it when done), and

@@ -33,7 +33,11 @@ not restyle it.
 ```
 
 - 440 wide (`.width(..)`: 360 for a question, 560 for two columns of fields), 80 from the
-  window's top, centred, no backdrop; a click outside and Escape dismiss it.
+  window's top, centred, no backdrop; a click outside and Escape dismiss it. In a window
+  narrower than that it is as wide as the window, and what it holds as wide as it.
+- A dialog that holds what the user typed is not lost to a stray click: it says whether it
+  may be given up (`.on_close(|| bool)`), and stays, its words kept, when it may not. While
+  its action works ("Connecting…") it is not given up. Its buttons always answer.
 - The head is the title, or a row of the app's (`.head(..)`: a mark and the title, a tag); the
   cross is `text_2` in a 22 px ghost box.
 - The body is a column 12 between its things, its fields as wide as it is. Its text is

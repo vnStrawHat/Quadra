@@ -30,7 +30,8 @@ pub fn progress<M>(part: impl IntoProp<f32, M>) -> Div {
 
 fn track() -> Div {
     let track = div().size(200.0, 6.0).shrink(0.0).radius(token::RADIUS_XS).bg(token::CHROME);
-    track.overflow_x(Overflow::Hidden)
+    // Never wider than its column (specs/design/layout.md, "Widths").
+    track.max_width(Length::Pct(100.0)).overflow_x(Overflow::Hidden)
 }
 
 /// How long a turn of each takes, in seconds.
@@ -70,6 +71,8 @@ impl Busy {
 
 impl View for Busy {
     fn mount(self, cx: &mut MountCx) -> NodeId {
+        // ponytail: the piece crosses the width told; in a narrower column it is out of sight
+        // for the rest of its way. Read the bar's box each frame if that shows.
         let (whole, part, high) = (self.width, self.width * 0.35, self.height);
         let round = if high > 2.0 { high / 2.0 } else { 0.0 };
         let piece = div().size(part, high).radius(round).bg(token::ACCENT).mount(cx);
@@ -151,7 +154,8 @@ impl View for Skeleton {
             .radius(token::RADIUS_MD)
             .bg(token::PRESS);
         let over = over.mount(cx);
-        let block = div().width(self.width).height(self.height).shrink(0.0).radius(token::RADIUS_MD);
+        let block = div().width(self.width).max_width(Length::Pct(100.0)).height(self.height).shrink(0.0);
+        let block = block.radius(token::RADIUS_MD);
         let block = block.bg(token::RAISED_HOVER).mount(cx);
         cx.tree.set_children(block, &[over]);
         cx.tree.make_layer(over, false);

@@ -69,12 +69,21 @@ pub(crate) fn filled(cx: &mut MountCx, view: impl View) -> NodeId {
     })
 }
 
+/// The least a control with a width gives way to (specs/design/layout.md, "Widths").
+const LEAST: f32 = 80.0;
+
+/// `px` wide, and as wide as its column when that is narrower, down to [`LEAST`]: a width is
+/// the most a control is. In a box as wide as what it holds the percentage means nothing,
+/// and the width stands.
+pub(crate) fn at_most(frame: Div, px: f32) -> Div {
+    frame.width(px).max_width(Length::Pct(100.0)).min_width(Length::Px(px.min(LEAST)))
+}
+
 /// The width of a field: the one it was told, its column's in a form, or its own.
 pub(crate) fn field_width(frame: Div, told: Option<f32>, own: f32) -> Div {
     match told {
-        Some(px) => frame.width(px),
         None if fills() => frame.width(Length::Fill).min_width(Length::Px(0.0)).shrink(1.0),
-        None => frame.width(own),
+        _ => at_most(frame, told.unwrap_or(own)),
     }
 }
 

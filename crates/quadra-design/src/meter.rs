@@ -96,7 +96,11 @@ impl View for Meter {
         };
         let range = move || RangeValue { value: used() as f64, max: 1.0, ..RangeValue::default() };
         let track = div().width(width).height(height).radius(round).bg(token::LINE_STRONG);
-        let track = if matches!(width, Length::Px(_)) { track.shrink(0.0) } else { track };
+        let track = if matches!(width, Length::Px(_)) {
+            track.shrink(0.0).max_width(Length::Pct(100.0))
+        } else {
+            track
+        };
         let track = track.role(Role::ProgressBar).value(says).range(range).child(fill);
         let track = match mark {
             Some(at) => {

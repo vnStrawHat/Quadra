@@ -215,6 +215,24 @@ measured by the benchmark's own harness, which is of Linux. What the numbers fou
 fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
 what a glide and the hover of a row cost as the app grows.
 
+### gui-bench's apps on Windows (2026-12-04)
+
+The user's request for the night: the whole benchmark on Windows with egui, Freya, GPUI,
+gpui-fast, zgui and Quadra on this machine, measured as the original measures where that
+can be kept, and what the figures find in Quadra fixed. Done: `tools/guibench.sh` builds
+the benchmark's five apps as its repository has them and measures all six from outside
+(`tools/guibench.py`, `guibench_win.py`, `guibench_report.py`; specs/14, "The benchmark's
+apps on Windows", which lists what of the original is kept and what is not);
+`tools/dashboard.sh` measures Quadra again with a listener to its semantics
+(`DASHBOARD_LISTEN=1`). The tables and their reading: docs/benchmarks.md, 2026-12-04.
+Fixed on the way, each with its numbers there: the hit test walks the band of a scrolled
+layer; a listener is sent the nodes that changed and not the subtree around them
+(`quadra-tree/src/listen.rs`); a box that says nothing is not asked what it means; moves
+alone are told when they rest (`Tree::set_semantic_rest`, `AppWindow::tell`). Not done,
+said there: the hover probes and pictures that verify (an attended run with the display
+on), a response timed as the benchmark times it (the system's event tracing, which needs
+elevation), the resize storm.
+
 ### OneTerm left this repository (2026-12-03)
 
 The user's decision (specs/00, "Where OneTerm lives"): the app's files are gone from here,

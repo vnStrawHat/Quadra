@@ -87,20 +87,25 @@ avg / <max> max [ <fps> fps ]`. Its fps is frames written over seconds since the
 the terminal takes in as the writer sees it, the console host between them included. Bands:
 5 fps or fewer very poor, 24 or fewer poor, 100 or more great.
 
-Three numbers, each with `doomfire --seconds N --out FILE` (it ends after N seconds and
+Two numbers here, each with `doomfire --seconds N --out FILE` (it ends after N seconds and
 writes `<cols>x<rows> <frames> frames <fps> fps <bytes> bytes a frame`):
 
 - **Feed**: `doomfire-feed`, the frames fed straight to a `quadra-term` session's `Feeder`
   with no console and no window: the engine's ceiling.
-- **OneTerm**: `tools/doomfire.sh`, the app's release build in a real window running
-  `doomfire` in a space through the pseudo console, 1440 by 900.
 - **Reference**: the same program in another terminal, by hand.
+
+A third, **OneTerm**, is the app's release build in a real window running `doomfire` in a
+space through the pseudo console, 1440 by 900. It was taken here by `tools/doomfire.sh`
+until 2026-12-03; the app is in its own repository now (specs/00, "Where OneTerm lives"),
+and the number is taken there, with the Quadra that repository names.
 
 The goal is the best fps there is: OneTerm's is to come as near the feed's as the console host
 lets it, and never below the poor band. A fourth number, `doomfire-conpty`, is that host's
 own ceiling: the demo through the pseudo console with its output read and dropped. OneTerm
 ships a newer host than the system's (specs/01, R15): OneTerm's `scripts/conpty.sh` puts it beside the
-binaries, and every number of OneTerm is taken with it.
+binaries, and every number of OneTerm is taken with it. `tools/doomfire.sh` runs that script
+through the link (`apps/oneterm`) when it is checked out, and says so when it measures the
+system's host instead.
 
 ## Baselines
 

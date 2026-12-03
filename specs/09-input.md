@@ -13,9 +13,19 @@ A pointer position finds its target by walking down:
    rect and inside its rounded corners (a round button is not hit past its circle, and what
    a rounded box cuts off is not hit there either), and `pointer_events` not `none`.
 
-The first node that accepts is the target. The cost is the depth of the tree times the children
-scanned at each level. A container with thousands of direct children that are not virtualized
-scans them all; that is a known ceiling, and such a container should be a virtual list.
+The first node that accepts is the target. A node that cuts what it holds is not entered
+when the point is outside it. Nor is a node whose box lies outside the band its layer is
+painted for (specs/07, the content of a scroll container: the part that shows and a screen
+around it): nothing it holds was painted, so nothing it holds can be hit, a layer under it
+included. The band is the one the next paint will use: the layer's own while that covers
+the part that shows, the one around that part once the layer has scrolled past it, so that
+a list that jumped is hit where it will be drawn.
+
+The cost is the depth of the tree times the children scanned at each level, and what is
+inside the band walked whole: a child may reach outside its parent, so a parent the point is
+outside is still entered. A scroll of thousands of rows scans its rows (a comparison each)
+and walks the few dozen near the part that shows; before the band was used it walked every
+node of every row, some 4 ms an event at 45,000 nodes (docs/benchmarks.md, 2026-12-03).
 
 Hit testing uses layout rects and layer transforms, so it always agrees with what was drawn in
 the last frame, including scrolled and transformed content.

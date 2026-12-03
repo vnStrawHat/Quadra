@@ -160,7 +160,8 @@ As built so far:
 - **Actions and keys.** `quadra_design::action::Confirm` is what Enter and Space mean on a
   control (the key context `action::CONTROL`); `quadra_design::keymap()` is the kit's bindings
   over those of every window, and `install` gives them to the app.
-- **`button(label)`**: `.variant(Primary | Secondary | Outline | Ghost | Danger | Link)`,
+- **`button(label)`** (its label is one line: squeezed by what holds it, it is cut with an
+  ellipsis and the button stays as high): `.variant(Primary | Secondary | Outline | Ghost | Danger | Link)`,
   `.size(Xs | Sm | Md | Lg)`, `.disabled(..)`, `.toggled(..)`, `.full()`, `.test_id(..)`,
   `.label(words)` (its name to a reader when it is not the visible words: "Reset Copy" for one
   of several "Reset"), `.on_click(|| ..)`. A click and `Confirm` do the same thing. Its colours are roles: the
@@ -273,7 +274,8 @@ As built so far:
   write its index: a click on an option, or the arrows while the group has the focus
   (`MoveNext`, `MovePrevious` in the key context `action::CHOICE`), round the ends. The
   group is one stop of Tab. Radios are rings of 12 px with a dot; segmented cells belong to
-  one outlined control, the chosen one tinted with an accent label, the end cells rounded as
+  one outlined control (never wider than its column: in a narrower one the cells share it,
+  their labels cut with an ellipsis), the chosen one tinted with an accent label, the end cells rounded as
   its inside (`.radii(Corners)` on a box: a box does not cut what it holds to its corners)
   (`.size(..)`: the group 28 high with 14 px labels unless told, 22 with 12 px labels, or
   32).
@@ -407,7 +409,8 @@ As built so far:
 - **Dates** (`date.rs`). A `Date` is a year, a month and a day, written day, month, year
   (`05/03/2026`); it knows the days of its month and its day of the week. `calendar(value)`
   is a month on an overlay's plane: arrows to the months around, the names of the days from
-  Monday, and the days in weeks of seven, each a cell of 32 by 28 that a click chooses; the
+  Monday, and the days in weeks of seven, each a cell of 32 by 28 that a click chooses (both
+  grow with the text; in a column narrower than seven cells they share its width); the
   chosen day is tinted with an accent label. The arrows change the month that shows, not
   the date. `date_picker(value)` is a field of 180 px that shows the date and opens that
   calendar in a popup; a day chosen closes it. Today (`local_now`) is in the accent and
@@ -1045,7 +1048,8 @@ What the charts are and look like is behaviour/19, "Charts". As built:
   nodes and the links between them, 360 px tall unless told (`.height(px)`), cut to its
   box. A `Node::new(id, at, size, label, || view)` is a view at a point of the graph's own
   plane, as large as `size` (the app places them: a layered layout is the app's, or later
-  the kit's); to a reader a button named by its label, which Tab reaches and Enter or
+  the kit's; the plane is in pixels of text at 1, and with larger text all of it, places
+  and sizes, is as many times larger, so that a node still holds its words); to a reader a button named by its label, which Tab reaches and Enter or
   Space clicks. A `Link::new(from, to)` is a curve
   from the edge of one node to the edge of the other, leaving and arriving along the axis
   they are further apart on (a cubic, flattened, stroked as the diagrams' lines are), with

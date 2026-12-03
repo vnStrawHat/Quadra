@@ -821,10 +821,17 @@ by hand in its room, a count's line is as high as its chip; the test knows a pla
 and a layer placed in what cuts it. A width is the most a control is (the user's decision,
 specs/design/layout.md, "Widths"): a field, a select, a picker, a meter, a progress bar and
 a skeleton with a width are as wide as their column when it is narrower, down to 80 px
-(`layout::at_most`); 272 are left. Owed, by what they are: a slider, whose scale is its
-width; a graph's nodes, which do not grow with the text; a calendar in a column narrower
-than its seven cells; the gallery's own table of statuses; rows whose words wrap with text
-at 2.
+(`layout::at_most`). A graph's plane is as many times larger as the text; a calendar's
+cells share a column narrower than seven of them; a title in a row of one line (an
+accordion's, a panel's, a log's, a key input's and a colour picker's words) is one line cut
+with an ellipsis; so are a button's label, a segmented control's (which is never wider than
+its column), a date field's and a tree row's words. 94 are left, none at the gallery's own
+size, 2 there with text at 1.5 and 8 in a window of 600 with text at 1. Left as they are,
+by decision: pictures, which keep their size; a calendar's days and other words that wrap
+with text at 2 in the fixed face, wider than the real ones; the gallery's own table of
+statuses with larger text; an icon a pixel wider than the box around it. Owed: a slider,
+whose scale is its width; the gallery's rows of buttons that do not wrap; a status bar too
+narrow for its items; a settings row whose control has no room.
 What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
 what floats over the window with no scope of its own after the window's stops, so a
 notification's buttons are reached (issue #51); the seam of a split and of a workbench's

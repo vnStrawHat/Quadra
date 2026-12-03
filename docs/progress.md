@@ -829,12 +829,14 @@ its column), a date field's and a tree row's words. A slider and a range slider 
 a field does, their scale read from the face as it is (`Scale::at_in`); a row of buttons
 (`button_row()`) wraps; a log's bar cuts its count first. 76 are left, none at the gallery's
 own size, 2 there with text at 1.5 and 4 in a window of 600 with text at 1. They are left as
-they are, by decision, and nothing is owed: pictures, which keep their size; a calendar's
+they are (the implementer's call, specs/design/decisions.md): pictures, which keep their size; a calendar's
 days and other words that wrap with text at 2 in the fixed face, wider than the real ones;
 the gallery's own table of statuses with larger text; the lines of a log, scrolled sideways
 by the view; a log's bar in 260 px, less than its buttons; an icon a pixel wider than the
 box around it; the line of a button of the smallest size, 2 px over the button with text at
-1.5, its letters inside.
+1.5, its letters inside; a row of tabs with text at 2 in 262 px, wider than its column as tabs
+are; a card's line one pixel over. Owed: a settings row does not wrap its control under its
+words, so with text at 1.5 in 262 px a segmented control is 12 px over its card.
 What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
 what floats over the window with no scope of its own after the window's stops, so a
 notification's buttons are reached (issue #51); the seam of a split and of a workbench's

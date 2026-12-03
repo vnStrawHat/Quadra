@@ -254,12 +254,18 @@ Most were three kinds, and each got a rule:
   as its content (a picture, a diagram, a formula, a table's columns) and what is a measure
   (a swatch, an icon) keep their size.
 
-76 are left, 4 of them with text at 1 (in a window of 600): three pictures, which keep their
-size by this rule, and a log's bar in 260 px, less than its buttons. The rest is with larger
-text, most of it words that wrap in the test's face, wider than the real ones; none is owed
-(docs/progress.md says what each is).
+The three rules are the user's decision. What follows was decided while doing them, not by
+the user, and is open to change:
 
-A settings page (`settings()`) is made for a window, and is not asked to fit a column: who
-shows it in less than a window lets it scroll (the gallery does).
+- A slider is under the third rule; a row of buttons (`button_row()`) wraps.
+- A settings page (`settings()`) is made for a window, and is not asked to fit a column:
+  who shows it in less than a window lets it scroll (the gallery does).
+- 76 are left (docs/progress.md names each kind), 4 of them with text at 1 in a window of
+  600: three pictures, which keep their size by the third rule, and a log's bar in 260 px,
+  less than its buttons. They are left as they are.
 
-Nothing is owed.
+One thing is owed: **a settings row does not wrap its control under its words.** The control
+keeps its width, so with text at 1.5 in a column of 262 a segmented control is 12 px over
+its card. A row that wraps only when its words are at their least needs a basis a view can
+set (`quadra-layout` has one, `quadra-view` does not offer it). No screen of an app shows
+it; it is done when one does.

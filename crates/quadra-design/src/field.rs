@@ -4,7 +4,7 @@
 use quadra_layout::Align;
 use quadra_platform::Cursor;
 use quadra_reactive::{Signal, memo};
-use quadra_tree::{NodeId, Role, State};
+use quadra_tree::{Live, NodeId, Role, State};
 use quadra_view::{AnyView, IntoProp, MountCx, Prop, View, column, dynamic, row, text, text_area};
 
 pub use quadra_headless::rules::{Rule, validate};
@@ -66,7 +66,9 @@ impl View for Field {
             let line = row().align_items(Align::Center).gap(token::SPACE_XS);
             if !wrong.is_empty() {
                 let mark = icon(icons::CIRCLE_ALERT).size(12.0).color(token::ERROR);
-                line.child(mark).child(text(wrong).size(size::TEXT_SM.size).color(token::ERROR))
+                // Told to a reader when it appears: the focus is on the field, or gone on.
+                let words = text(wrong).size(size::TEXT_SM.size).color(token::ERROR).live(Live::Polite);
+                line.child(mark).child(words)
             } else if !help.is_empty() {
                 line.child(label(help.clone()))
             } else {

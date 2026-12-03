@@ -1,7 +1,7 @@
 //! What a box is to a user (specs/12): its role, its name, its states. A state that a style
 //! can follow too (checked, selected, disabled, expanded) is set once here for both.
 
-use quadra_tree::{NodeId, RangeValue, Relation, Role, SemanticAction, Semantics, State, Tree};
+use quadra_tree::{Live, NodeId, RangeValue, Relation, Role, SemanticAction, Semantics, State, Tree};
 
 use super::Div;
 use crate::prop::{IntoProp, Prop};
@@ -103,6 +103,12 @@ impl Div {
         self.with_value(depth.into_prop(), |tree, id, depth| {
             tree.update_semantics(id, |says| says.level = Some(depth))
         })
+    }
+
+    /// A reader is told of the box when it appears and when its name changes, though the
+    /// focus is elsewhere (specs/12): a toast, a notification. It needs a role and a name.
+    pub fn live(self, live: Live) -> Self {
+        self.on_mount(move |tree, id| tree.update_semantics(id, |says| says.live = live))
     }
 
     /// What a reader asks of the box beyond a click and the focus: to step a value, to set

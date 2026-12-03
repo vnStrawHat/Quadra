@@ -10,7 +10,7 @@ use std::time::Duration;
 use quadra_headless::notices::{Queue, TOAST};
 use quadra_layout::{Align, Justify};
 use quadra_platform::Cursor;
-use quadra_tree::{PointerKind, Role};
+use quadra_tree::{Live, PointerKind, Role};
 use quadra_view::{AnyView, Div, Place, View, column, div, each, image, overlay, row, show, text};
 
 use crate::button::{Size, Variant, button, icon_button};
@@ -147,6 +147,11 @@ pub fn notices() -> Notices {
     Notices { queue, lift: 0.0, top: None, right: 12.0 }
 }
 
+/// A reader is told of a failure at once, of any other notice when it is free to.
+fn told(tone: Tone) -> Live {
+    if tone == Tone::Danger { Live::Assertive } else { Live::Polite }
+}
+
 impl Notices {
     /// Lifts the stacks over what is at the bottom of the window: 32 for a status bar.
     pub fn above(mut self, px: f32) -> Self {
@@ -235,7 +240,7 @@ impl Notices {
             .child(words)
             .child(close);
         let card = surface(2).width(448.0).padding(token::SPACE_LG).gap(token::SPACE_MD);
-        let card = me.held(card, id).role(Role::Group).label(notice.title).child(top);
+        let card = me.held(card, id).role(Role::Group).label(notice.title).live(told(notice.tone)).child(top);
         if notice.actions.is_empty() {
             return card;
         }
@@ -260,7 +265,7 @@ impl Notices {
             .padding_x(token::SPACE_LG)
             .padding_y(token::SPACE_SM);
         let line = line.child(mark(&notice, true)).child(text(notice.title.clone()));
-        let line = surface(2).role(Role::Group).label(notice.title).child(line);
+        let line = surface(2).role(Role::Group).label(notice.title).live(told(notice.tone)).child(line);
         self.held(line, id)
     }
 

@@ -12,7 +12,7 @@ use accesskit::{
     TreeId, TreeInfo,
 };
 use accesskit_windows::Adapter;
-use quadra_a11y::{Relation, Role, SemanticAction, SemanticNode, TreeUpdate};
+use quadra_a11y::{Live, Relation, Role, SemanticAction, SemanticNode, TreeUpdate};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
@@ -86,6 +86,12 @@ fn node(from: &SemanticNode) -> Node {
     }
     if says.disabled {
         node.set_disabled();
+    }
+    // The adapter tells a reader of such a node when it appears and when its name changes.
+    match says.live {
+        Live::Off => {}
+        Live::Polite => node.set_live(accesskit::Live::Polite),
+        Live::Assertive => node.set_live(accesskit::Live::Assertive),
     }
     if let Some(range) = says.range {
         node.set_numeric_value(range.value);

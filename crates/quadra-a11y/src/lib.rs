@@ -57,6 +57,17 @@ impl Role {
     }
 }
 
+/// Whether a reader is told of a node when it appears or its words change, though the focus
+/// is elsewhere: when it is free to (a toast, the error under a field), or at once (a
+/// failure).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Live {
+    #[default]
+    Off,
+    Polite,
+    Assertive,
+}
+
 /// A value in a range: of a slider, a progress bar. `step` 0: it takes any value.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RangeValue {
@@ -101,6 +112,8 @@ pub struct Semantics {
     pub set_size: Option<usize>,
     /// How deep an item is, from 1: a row of a tree.
     pub level: Option<usize>,
+    /// Told to a reader when it appears or its name changes, without the focus.
+    pub live: Live,
     /// Of a text input: the selection, in characters of `value` from its start, as where it
     /// was begun (the anchor) and where the caret is. Equal: there is only the caret.
     pub selection: Option<(usize, usize)>,
@@ -230,6 +243,8 @@ pub fn snapshot(nodes: &[SemanticNode], root: u64) -> String {
             (s.expanded == Some(true), "expanded"),
             (s.expanded == Some(false), "collapsed"),
             (s.disabled, "disabled"),
+            (s.live == Live::Polite, "polite"),
+            (s.live == Live::Assertive, "assertive"),
             (node.focused, "focused"),
         ];
         for (_, flag) in flags.iter().filter(|(on, _)| *on) {

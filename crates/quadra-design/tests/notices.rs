@@ -164,3 +164,33 @@ fn a_card_shows_a_picture_in_the_place_of_its_icon() {
     let on = h.tree.window_rect(pictures[0]);
     assert!(card(&mut h, "Build finished").contains(on.origin()) && (on.width, on.height) == (16.0, 16.0));
 }
+
+#[test]
+fn a_reader_is_told_of_what_appears_without_the_focus() {
+    // A toast and a card when the reader is free to, a failure at once (specs/12; issue #55).
+    let (mut h, all) = page();
+    all.toast(Tone::Neutral, "Copied");
+    all.notify(Notice::new("Build failed").tone(Tone::Danger));
+    settle(&mut h);
+    let tree = h.semantics();
+    for line in ["Group \"Copied\" [polite]", "Group \"Build failed\" [assertive]"] {
+        assert!(
+            tree.contains(line),
+            "{line} is not in:
+{tree}"
+        );
+    }
+    // The error under a field: its text, told when it appears.
+    let wrong = quadra_reactive::signal(String::new());
+    let mut h = Harness::new();
+    h.tree.set_theme(Rc::new(dark().theme()));
+    h.mount(move || {
+        let name = quadra_design::input(quadra_reactive::signal(String::new()));
+        quadra_design::root().child(quadra_design::field("Name", name).error(move || wrong.get()))
+    });
+    settle(&mut h);
+    assert!(!h.semantics().contains("polite"), "{}", h.semantics());
+    wrong.set("A name is needed".into());
+    settle(&mut h);
+    assert!(h.semantics().contains("Text \"A name is needed\" [polite]"), "{}", h.semantics());
+}

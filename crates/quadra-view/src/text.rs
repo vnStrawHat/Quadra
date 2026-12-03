@@ -6,8 +6,8 @@ use std::rc::Rc;
 use quadra_platform::{Clipboard, Cursor, Mods, MouseButton};
 use quadra_reactive::use_context;
 use quadra_tree::{
-    Handle, NodeId, Paint, Patch, PointerEvent, PointerKind, Style, TEXT_SELECT_CONTEXT, Text, TextCommand,
-    TextValues, Tree,
+    Handle, Live, NodeId, Paint, Patch, PointerEvent, PointerKind, Style, TEXT_SELECT_CONTEXT, Text,
+    TextCommand, TextValues, Tree,
 };
 
 use crate::prop::{IntoProp, Prop};
@@ -21,6 +21,7 @@ pub struct TextView {
     selectable: bool,
     ellipsis: bool,
     cut_start: bool,
+    live: Live,
 }
 
 /// Text: a constant, or something reactive whose changes set the node's text.
@@ -33,10 +34,18 @@ pub fn text<M>(content: impl IntoProp<String, M>) -> TextView {
         selectable: false,
         ellipsis: false,
         cut_start: false,
+        live: Live::Off,
     }
 }
 
 impl TextView {
+    /// A reader is told of the text when it appears and when it changes, though the focus is
+    /// elsewhere (specs/12): the error under a field.
+    pub fn live(mut self, live: Live) -> Self {
+        self.live = live;
+        self
+    }
+
     /// The font size in pixels.
     pub fn size(mut self, px: f32) -> Self {
         self.values.size = Some(px);
@@ -157,6 +166,10 @@ impl View for TextView {
         let id = cx.tree.insert_widget(style, Box::new(widget));
         if let Some(color) = self.color {
             cx.tree.patch_style(id, Patch::TextColor(color));
+        }
+        if self.live != Live::Off {
+            let live = self.live;
+            cx.tree.update_semantics(id, |says| says.live = live);
         }
         if let Some(read) = read {
             let writer = cx.handle.clone();

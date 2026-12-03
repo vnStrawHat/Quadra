@@ -5,7 +5,7 @@
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
-use quadra_a11y::{RangeValue, Role, SemanticAction, SemanticNode, Semantics, TreeUpdate};
+use quadra_a11y::{Live, RangeValue, Role, SemanticAction, SemanticNode, Semantics, TreeUpdate};
 use quadra_native_win::WinPlatform;
 use quadra_platform::{
     Platform, PlatformEvent, PlatformHandler, PlatformWindow, TimerId, WindowHandle, WindowId, WindowOptions,
@@ -20,8 +20,8 @@ use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationInvokePattern,
     IUIAutomationRangeValuePattern, IUIAutomationTextPattern, IUIAutomationTogglePattern, ToggleState_On,
     TreeScope_Descendants, UIA_AutomationIdPropertyId, UIA_ButtonControlTypeId, UIA_InvokePatternId,
-    UIA_LevelPropertyId, UIA_PositionInSetPropertyId, UIA_RangeValuePatternId, UIA_SizeOfSetPropertyId,
-    UIA_TextPatternId, UIA_TogglePatternId,
+    UIA_LevelPropertyId, UIA_LiveSettingPropertyId, UIA_PositionInSetPropertyId, UIA_RangeValuePatternId,
+    UIA_SizeOfSetPropertyId, UIA_TextPatternId, UIA_TogglePatternId,
 };
 use windows::core::{BSTR, Result};
 
@@ -32,6 +32,7 @@ const NAME: u64 = 4;
 const VOLUME: u64 = 5;
 const FILES: u64 = 6;
 const ROW: u64 = 7;
+const NOTE: u64 = 8;
 
 fn node(id: u64, role: Role, name: &str, bounds: Rect, children: &[u64]) -> SemanticNode {
     let semantics = Semantics { role, name: name.to_string(), ..Semantics::default() };
@@ -57,9 +58,12 @@ fn page(done: bool) -> TreeUpdate {
     let mut row = node(ROW, Role::TreeItem, "main.rs", Rect::new(10.0, 100.0, 200.0, 20.0), &[]);
     row.semantics.test_id = Some("row".to_string());
     (row.semantics.level, row.semantics.position) = (Some(2), Some(4));
-    let all = [SAVE, DONE, NAME, VOLUME, FILES];
+    // What a reader is told of when it appears: a toast.
+    let mut note = node(NOTE, Role::Group, "Saved", Rect::new(10.0, 184.0, 80.0, 12.0), &[]);
+    (note.semantics.test_id, note.semantics.live) = (Some("note".to_string()), Live::Polite);
+    let all = [SAVE, DONE, NAME, VOLUME, FILES, NOTE];
     let window = node(WINDOW, Role::Window, "", Rect::new(0.0, 0.0, 320.0, 200.0), &all);
-    let nodes = vec![window, save, check, name, volume, files, row];
+    let nodes = vec![window, save, check, name, volume, files, row, note];
     TreeUpdate { nodes, root: WINDOW, focus: None, scale: None }
 }
 
@@ -117,6 +121,8 @@ struct Read {
     volume: (f64, f64),
     /// The row of the tree: its level, its place in the set from 1, and the set's size.
     row: (i32, i32, i32),
+    /// How the toast is told: UI Automation's live setting (1 is polite).
+    live: i32,
 }
 
 /// A screen reader's side, on a thread of its own: calls into the window's thread wait for
@@ -146,6 +152,7 @@ fn read(hwnd: isize) -> Result<Read> {
             number(UIA_PositionInSetPropertyId)?,
             number(UIA_SizeOfSetPropertyId)?,
         );
+        let live = i32::try_from(&find("note")?.GetCurrentPropertyValue(UIA_LiveSettingPropertyId)?)?;
         let bounds = save.CurrentBoundingRectangle()?;
         let toggle: IUIAutomationTogglePattern = done.GetCurrentPatternAs(UIA_TogglePatternId)?;
         let checked_before = toggle.CurrentToggleState()? == ToggleState_On;
@@ -166,6 +173,7 @@ fn read(hwnd: isize) -> Result<Read> {
             selected,
             volume,
             row,
+            live,
         })
     }
 }
@@ -193,7 +201,9 @@ fn a_screen_reader_finds_the_controls_of_a_window_and_asks_them_to_act() {
     let (selected, volume) = ("Việt".to_string(), (40.0, 100.0));
     let (name, checked_before, checked_after) = ("Save".to_string(), false, true);
     let row = (2, 5, 7);
-    let want = Read { name, is_button: true, size, checked_before, checked_after, selected, volume, row };
+    let live = 1;
+    let want =
+        Read { name, is_button: true, size, checked_before, checked_after, selected, volume, row, live };
     assert_eq!(read, want);
     // The tree was asked for once, and each request came back as semantic actions: the
     // adapter gives what can have the focus the focus before it clicks it.

@@ -133,23 +133,31 @@ impl Tree {
         Some(shown.translate(-own.x - state.offset.x, -own.y - state.offset.y))
     }
 
+    /// The band the next paint of a culling layer uses: its own while that covers the part
+    /// that shows, else one around that part, a screen each way. The hit test goes by it too.
+    pub(crate) fn band_due(&self, id: NodeId) -> Option<Rect> {
+        let state = self.nodes[id.index as usize].layer.as_ref().filter(|state| state.culls)?;
+        let shown = self.layer_visible(id)?;
+        let covers = |band: &Rect| {
+            band.x <= shown.x
+                && band.y <= shown.y
+                && band.right() >= shown.right()
+                && band.bottom() >= shown.bottom()
+        };
+        let (w, h) = (shown.width, shown.height);
+        Some(state.band.filter(covers).unwrap_or(Rect::new(shown.x - w, shown.y - h, w * 3.0, h * 3.0)))
+    }
+
     /// Before the paint pass: a culling layer whose visible part left the band it was painted
     /// for gets a band around that part, and is painted again.
     pub(crate) fn cull_pass(&mut self) {
         let mut list = std::mem::take(&mut self.culled);
         list.retain(|&id| self.get(id).is_some_and(|n| n.layer.as_ref().is_some_and(|s| s.culls)));
         for &id in &list {
-            let Some(shown) = self.layer_visible(id) else { continue };
+            let Some(band) = self.band_due(id) else { continue };
             let Some(state) = self.nodes[id.index as usize].layer.as_mut() else { continue };
-            let covers = |band: Rect| {
-                band.x <= shown.x
-                    && band.y <= shown.y
-                    && band.right() >= shown.right()
-                    && band.bottom() >= shown.bottom()
-            };
-            if !state.band.is_some_and(covers) {
-                let (w, h) = (shown.width, shown.height);
-                state.band = Some(Rect::new(shown.x - w, shown.y - h, w * 3.0, h * 3.0));
+            if state.band != Some(band) {
+                state.band = Some(band);
                 self.mark(id, flag::PAINT | flag::SUBTREE);
             }
         }

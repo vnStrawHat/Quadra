@@ -14,6 +14,7 @@ mod focus;
 mod fonts;
 mod frame;
 mod geometry;
+mod hit;
 mod inherit;
 mod input;
 mod keymap;

@@ -238,6 +238,13 @@ with the machine, the system and these differences named.
 - **Twice**: to the end of the GPU's work, which is the benchmark's definition, and for the
   CPU alone (`DASHBOARD_GPU=0`), which says what the framework costs apart from the
   machine's GPU.
+- **With a listener** (`DASHBOARD_LISTEN=1`): the window is asked for its semantics before
+  anything is timed, as a real window is on a machine where something asks (12, "Lazy"), so
+  that every frame ends with what the listener is told; what it is told is applied to a
+  `Mirror` after each probe, which refuses an update an adapter would. The benchmark has no
+  such row: it says what the accessibility pass costs, which the other rows leave out.
+  The app in its real window takes `DASHBOARD_REST=0`: its listener is then told of every
+  move at once (12, "Moves wait until they rest"), to measure what the wait saves.
 - Before anything is timed the window passes the benchmark's layout check: its points show
   the spec's colours, within its tolerance.
 - Not measured: startup, idle and memory, which need the benchmark's process sampling, the
@@ -250,6 +257,77 @@ with the machine, the system and these differences named.
 
 Absolute milliseconds do not compare across the two machines; what does is whether a
 response stays flat as the app grows, and the slope.
+
+## The benchmark's apps on Windows
+
+The user's request (2026-12-03): the whole of gui-bench on Windows, measured as the original
+measures where that can be kept, and Quadra beside egui, Freya, GPUI, gpui-fast and zgui on
+this machine. `tools/guibench.sh` builds those five apps of the benchmark as its repository
+has them (a scratch copy of the clone in `.cache/gui-bench`, the toolchain and the lock
+files it pins, cargo's registry and output under `.cache`; nothing of them is in this
+workspace) and `tools/guibench.py` measures them and Quadra's (`bench/dashboard`) the same
+way, from outside, one after another.
+
+**What is kept of the original.** The apps unchanged, their command line, the sizes, the
+points, the keys, the counts of samples, a second input that brings the state back, and the
+measuring from outside the app: every app is a process with a real window, driven and
+measured by another process.
+
+**What cannot be kept, and what stands in.**
+
+- *The compositor's clock.* fakeland stamps the input, the commit and the end of the GPU's
+  work of the frame that shows the response. On Windows those stamps of another process's
+  frames come only from the system's event tracing, which needs elevation: an unattended
+  run has none, and does not ask for it. So a response is not timed from outside. What is
+  measured is what an interaction **costs the app's process**: the processor time of all
+  its threads (`QueryProcessCycleTime`, cycles turned to ms by this machine's rate) from
+  the input until the process has been at rest for 150 ms. At rest: no more work in those
+  150 ms than twice what the app does idle (some toolkits wake every refresh for nothing;
+  the idle is measured first) and 0.05 ms. A response that never rests in 5 s is given up
+  and counted (`capped`). The input that brings the state back is measured as well
+  (`undo_ms`): hiding and showing, there and back, do not cost the same. This is a cost,
+  not a latency: it counts work on every thread, a
+  driver's among them, and every frame the input sets off, an animation's too, and what
+  the app tells a listener to its accessibility tree (12, "Lazy": on this machine
+  something asks every window); the wait for the GPU is not in it.
+- *The compositor's input.* Input is posted to the app's window as messages (pointer moves,
+  the button, keys, the wheel), not sent through the system as the user's own: a run must
+  not take the pointer of a desktop in use, and must run on one that is locked or dark. A
+  posted pointer move is taken as a hover only while the real pointer is over the window
+  (the toolkits ask the system to tell them when it leaves, and it answers at once), so
+  the hover probes need `--pointer`, which puts the real pointer over the window; without
+  it they are left out. What the first runs taught, and the harness does:
+  - a click and a turn of the wheel bring the pointer from the pixel beside: winit (egui,
+    Freya) tells its app of no move to where the pointer was last, and after the leave the
+    app has no pointer to place a press by, so a second click at the same point was lost;
+  - a key is its down and, 30 ms later, its up: the app's loop makes the character (a
+    posted one typed twice), and winit looks for it right behind the down, where an up
+    that is already in the queue stands in the way: the key then typed nothing;
+  - the click that stops the spinner is repeated until the app rests: an app busy with
+    frames can take the move and the leave before the press arrives.
+- *The pixels.* The response is looked for in the window's picture (`PrintWindow`), not on
+  the screen. A toolkit that presents past the window manager's copy (Vulkan, OpenGL) gives
+  a flat picture, and no picture is to be trusted while the display is off; a probe is then
+  marked not seen, and its numbers are not verified.
+- *A display that refreshes.* What an app draws is paced by the desktop's compositor, and
+  with the display off (an unattended night) the compositor makes a refresh or so a second:
+  an app's frames then come up to two seconds after the input, in pieces with rests
+  between them, and a rest of 150 ms ends a sample before its work, which the next sample
+  is charged. The harness reads the compositor's rate before each cell (`session`); under
+  30 refreshes a second a sample is the processor used in the 2 s after the input and
+  until the app rests, less its idle, and a probe takes a third of its samples. Such cells
+  say what an interaction costs; the scroll and the live updates in them are of a
+  compositor that barely refreshes.
+- *The fake display.* There is no display of 144 Hz to pace against: a scroll and the live
+  updates are driven at 144 inputs a second by the clock and what they cost a second is
+  measured; the refreshes missed are not. The wheel turns 9.6 notches in the second, a
+  message a refresh; a notch is each toolkit's own distance, so the same messages do not
+  scroll every app as far.
+- Measured as there: startup (the time to the window and the processor used until the app
+  is quiet), memory (the private bytes at each size, and so a row's), the idle processor.
+
+Quadra's own numbers by its harness inside the process ("A dashboard that grows") stay
+beside these, as two rows of their own: they time a response, which this does not.
 
 ## Tooling
 

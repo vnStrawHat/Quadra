@@ -82,6 +82,15 @@ semantic children attach to the nearest semantic ancestor.
   such a machine, and what it costs is measured with the others (14, "A dashboard that
   grows": the rig with a listener).
 - **Incremental**: after that, each frame sends only what changed, plus focus.
+- **Moves wait until they rest.** What only moved (a layer scrolled, a layout moved rects:
+  bounds and nothing else) is every node under it for a listener, and a scroll moves it
+  every frame: 15,000 nodes cost the tree 10 ms and the adapter more than twice that, a
+  frame. So a window holds moves back while they keep coming and tells them once none has
+  come for 100 ms, or a second after the first of them where they never rest (a layout
+  that animates without end); a turn of the loop is asked for then. Anything else that changes (a
+  text, a state, what a node holds, the focus) is told with its frame, and takes the moves
+  held back with it. Until then a listener's bounds under what scrolls are those of before.
+  A tree by itself holds nothing back (`Tree::set_semantic_rest`): the app sets the wait.
 - **Actions** arrive as semantic actions and are dispatched to the node's widget (09): click,
   focus, set value, toggle, expand and collapse, scroll into view, increment and decrement.
   They do not go through pointer events.

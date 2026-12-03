@@ -3,7 +3,9 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
+use quadra_async::timeout;
 use quadra_platform::{Cursor, WindowHandle, WindowId, WindowOptions};
 use quadra_reactive::{Scope, provide};
 use quadra_render::{Renderer, SurfaceTarget};
@@ -68,6 +70,7 @@ impl<R: Renderer> App<R> {
         let mut tree = Tree::new(self.fonts.clone());
         let clock = self.platform.clone();
         tree.set_clock(move || clock.now());
+        tree.set_semantic_rest(MOVES_REST);
         self.follow(&mut tree, &scope);
         let id = window.id();
         let windows = Windows { asked: self.waiting.0.clone(), parent: id };
@@ -77,7 +80,18 @@ impl<R: Renderer> App<R> {
         });
         window.request_frame();
         let (caret, cursor, remember) = (None, Cursor::Arrow, options.remember);
-        self.windows.push(AppWindow { scope, tree, surface, caret, cursor, window, remember, parent });
+        let telling = None;
+        self.windows.push(AppWindow {
+            scope,
+            tree,
+            surface,
+            caret,
+            cursor,
+            window,
+            remember,
+            parent,
+            telling,
+        });
         Ok(id)
     }
 
@@ -115,6 +129,27 @@ impl<R: Renderer> App<R> {
         self.renderer.drop_surface(closed.surface);
         if self.windows.is_empty() && self.quit_on_last {
             self.platform.quit();
+        }
+    }
+}
+
+/// How long a window holds back, for a listener to its semantics, what only moved (specs/12).
+const MOVES_REST: Duration = Duration::from_millis(100);
+
+impl AppWindow {
+    /// Gives the window what a listener to its semantics has not heard. Moves the tree holds
+    /// back until they rest get a turn of the loop when they are due: a timer's turn ends
+    /// here again.
+    pub(crate) fn tell(&mut self) {
+        if let Some(update) = self.tree.take_semantic_update() {
+            self.window.update_semantics(&update);
+        }
+        let now = self.tree.handle().now();
+        if let Some(due) = self.tree.semantics_due()
+            && self.telling.is_none_or(|at| at <= now)
+        {
+            self.scope.run(|| timeout(due - now, || {}));
+            self.telling = Some(due);
         }
     }
 }

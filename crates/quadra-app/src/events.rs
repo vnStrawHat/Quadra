@@ -161,10 +161,10 @@ impl<R: Renderer> App<R> {
             }
             if all || w.tree.needs_frame() {
                 w.window.request_frame();
-            } else if let Some(update) = w.tree.take_semantic_update() {
+            } else {
                 // No frame is coming to send it after: a listener that just arrived, a focus
-                // that moved.
-                w.window.update_semantics(&update);
+                // that moved, moves that came to rest.
+                w.tell();
             }
             // Where text is typed, or that it is not: what an input method goes by.
             let caret = w.tree.text_caret().map(|caret| caret.scale(w.tree.zoom()));

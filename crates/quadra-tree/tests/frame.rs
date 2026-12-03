@@ -201,3 +201,57 @@ fn a_listener_is_told_the_root_again_when_the_scale_changes() {
     let update = w.tree.take_semantic_update().expect("the root again");
     assert!(update.nodes.iter().any(|n| n.id == update.root));
 }
+
+#[test]
+fn a_listener_hears_of_moves_when_they_rest_and_of_a_change_at_once() {
+    use std::time::{Duration, Instant};
+    let mut w = Window::new();
+    let (card, label, _) = page(&mut w);
+    w.tree.make_layer(card, false);
+    let clock = std::rc::Rc::new(std::cell::Cell::new(Instant::now()));
+    let (now, start) = (clock.clone(), clock.get());
+    w.tree.set_clock(move || now.get());
+    w.tree.set_semantic_rest(Duration::from_millis(100));
+    w.tree.listen(true);
+    w.frame();
+    let mut listener = quadra_tree::Mirror::default();
+    listener.apply(w.tree.take_semantic_update().expect("the first: all of it")).unwrap();
+    let scroll = |w: &mut Window, by: f32| {
+        w.tree.set_layer_offset(card, quadra_prim::Point::new(0.0, by));
+        w.frame();
+    };
+    // A scroll, and 50 ms later another: nothing is told, and the wait starts again.
+    scroll(&mut w, -5.0);
+    assert!(w.tree.take_semantic_update().is_none());
+    assert_eq!(w.tree.semantics_due(), Some(start + Duration::from_millis(100)));
+    clock.set(start + Duration::from_millis(50));
+    scroll(&mut w, -10.0);
+    assert!(w.tree.take_semantic_update().is_none());
+    assert_eq!(w.tree.semantics_due(), Some(start + Duration::from_millis(150)));
+    // At rest for 100 ms: told once, where it is now.
+    clock.set(start + Duration::from_millis(150));
+    listener.apply(w.tree.take_semantic_update().expect("the moves, at rest")).unwrap();
+    assert_eq!(w.tree.semantics_due(), None);
+    let sorted = |mut nodes: Vec<quadra_tree::SemanticNode>| {
+        nodes.sort_by_key(|n| n.id);
+        nodes
+    };
+    assert_eq!(listener.nodes(), sorted(w.tree.semantic_tree().nodes));
+    // Moves that never rest are told a second after the first of them.
+    let start = clock.get();
+    for step in 0..19 {
+        clock.set(start + Duration::from_millis(50 * step));
+        scroll(&mut w, -20.0 - step as f32);
+        assert!(w.tree.take_semantic_update().is_none(), "{step}");
+    }
+    clock.set(start + Duration::from_millis(1000));
+    scroll(&mut w, -40.0);
+    listener.apply(w.tree.take_semantic_update().expect("after a second")).unwrap();
+    assert_eq!(listener.nodes(), sorted(w.tree.semantic_tree().nodes));
+    // A text that changes is told with its frame, and takes the scroll of that frame along.
+    scroll(&mut w, -15.0);
+    w.tree.set_text(label, "changed");
+    w.frame();
+    listener.apply(w.tree.take_semantic_update().expect("the text, at once")).unwrap();
+    assert_eq!(listener.nodes(), sorted(w.tree.semantic_tree().nodes));
+}

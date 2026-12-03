@@ -57,6 +57,8 @@ pub(crate) struct AppWindow {
     remember: Option<String>,
     /// The window it was opened from, which it closes with.
     parent: Option<WindowId>,
+    /// When the loop was asked for a turn to tell a listener the moves held back.
+    telling: Option<Instant>,
 }
 
 pub struct App<R: Renderer> {
@@ -230,10 +232,7 @@ impl<R: Renderer> App<R> {
             return; // minimized: nothing to show
         }
         let stats = w.tree.frame(w.window.size(), w.window.scale());
-        if let Some(update) = w.tree.take_semantic_update() {
-            // The a11y pass: only while something listens.
-            w.window.update_semantics(&update);
-        }
+        w.tell(); // the a11y pass: only while something listens
         let (renderer, fonts, started) = (&mut self.renderer, &self.fonts, Instant::now());
         let mut frame = || {
             renderer.resize_surface(w.surface, device)?;

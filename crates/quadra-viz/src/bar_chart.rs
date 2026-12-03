@@ -7,7 +7,7 @@ use quadra_design::{fonts, token};
 use quadra_layout::{Align, Justify, Length};
 use quadra_reactive::{Signal, memo};
 use quadra_tree::{NodeId, Paint};
-use quadra_view::{Div, IntoProp, MountCx, Prop, View, column, div, each, row, text};
+use quadra_view::{Div, IntoProp, MountCx, Prop, View, by_text, column, div, each, row, text};
 
 use crate::geometry::{max_of, nice_max, short};
 
@@ -77,19 +77,20 @@ fn top(bars: &[Bar]) -> f64 {
 
 /// A row: the label, the track with the bar, the value; upright, a column: the value, the
 /// track with the bar standing at its bottom, the label.
-fn line(upright: bool, label: String, share: Prop<Length>, paint: Prop<Paint>, says: Prop<String>) -> Div {
+fn line(upright: bool, name: String, share: Prop<Length>, paint: Prop<Paint>, says: Prop<String>) -> Div {
     if upright {
         let bar = div().width(Length::Fill).min_height(2.0).radius(2.0).height(share).bg(paint);
         let track = column().grow(1.0).width(Length::Fill).justify(Justify::End).child(bar);
-        let label = div().height(18.0).text_size(12.0).text_color(token::TEXT_2).child(text(label));
+        let label = div().height(by_text(18.0)).text_size(12.0).text_color(token::TEXT_2).child(text(name));
         let column = column().width(0.0).grow(1.0).align_items(Align::Center).gap(4.0);
         return column.child(text(says)).child(track.max_width(48.0)).child(label);
     }
-    let label = div().width(LABEL).shrink(0.0).text_size(12.0).text_color(token::TEXT_2).child(text(label));
+    let label = div().width(LABEL).shrink(0.0).text_size(12.0).text_color(token::TEXT_2);
+    let label = label.child(text(name).ellipsis());
     let bar = div().height(Length::Fill).min_width(2.0).radius(2.0).width(share).bg(paint);
     let track = div().grow(1.0).height(14.0).radius(2.0).bg(token::LINE).child(bar);
     let value = div().width(VALUE).shrink(0.0).padding_left(8.0).child(text(says));
-    row().height(24.0).align_items(Align::Center).child(label).child(track).child(value)
+    row().height(by_text(24.0)).align_items(Align::Center).child(label).child(track).child(value)
 }
 
 impl View for BarChart {

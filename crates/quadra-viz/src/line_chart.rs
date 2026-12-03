@@ -10,7 +10,7 @@ use quadra_design::{fonts, token};
 use quadra_layout::{Align, Display, Justify, Length};
 use quadra_reactive::{memo, signal, untrack};
 use quadra_tree::{BorderStyle, NodeId, Paint, PointerEvent, PointerKind, Role};
-use quadra_view::{Div, IntoProp, MountCx, Prop, View, column, div, row, text};
+use quadra_view::{Div, IntoProp, MountCx, Prop, View, by_text, column, div, row, text};
 
 use self::hover::Hover;
 use crate::geometry::{hh_mm, max_of, nice_max, short};
@@ -245,8 +245,11 @@ impl View for LineChart {
         });
         let at = hover.at;
         // Bare, the plot fills the box: no scale, no times.
-        let (left, top, right, bottom) = if bare { (0.0, 0.0, 0.0, 0.0) } else { (AXIS_W, 6.0, 8.0, AXIS_H) };
-        let field = div().absolute().left(left).top(top).right(right).bottom(bottom);
+        // The times under it are a line of text: their room grows with the text.
+        let axis = by_text(AXIS_H);
+        let (left, top, right) = if bare { (0.0, 0.0, 0.0) } else { (AXIS_W, 6.0, 8.0) };
+        let field = div().absolute().left(left).top(top).right(right);
+        let field = if bare { field.bottom(0.0) } else { field.bottom(axis.clone()) };
         let scale: Vec<Div> = if bare { Vec::new() } else { scale.collect() };
         let field = field.role(Role::Image).label(names).children(grid).children(scale).children(rule);
         let field = field.children(plots).child(hover.hair()).child(hover.values(lines, limit, self.unit));
@@ -268,7 +271,7 @@ impl View for LineChart {
                 })
             })
         });
-        let times = row().absolute().left(AXIS_W).right(8.0).bottom(0.0).height(AXIS_H).children(times);
+        let times = row().absolute().left(AXIS_W).right(8.0).bottom(0.0).height(axis).children(times);
         let times = times.justify(Justify::Between).align_items(Align::Center);
 
         let chart = div().width(Length::Fill).height(self.height).shrink(0.0).font_family(fonts::MONO);

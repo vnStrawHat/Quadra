@@ -3,13 +3,14 @@
 //! OS queue between; the device is the hardware's, drawing into a target of the window's
 //! size; a response ends when the GPU has finished its frame (`D3d11Renderer::finish`).
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use quadra_app::{App, AppError};
 use quadra_native_win::{D3d11Renderer, DirectWrite};
 use quadra_platform::{HeadlessPlatform, Mods, MouseButton, PlatformEvent, PointerKind, WindowId};
-use quadra_render::Pixels;
+use quadra_render::{Pixels, Renderer};
 
 use crate::{Scenario, probes, spec, style};
 
@@ -22,6 +23,9 @@ pub struct Rig {
     /// Whether a response ends with the GPU's work: not with `DASHBOARD_GPU=0`, which
     /// gives what a response costs the CPU alone.
     gpu: bool,
+    /// With `DASHBOARD_LISTEN`, what a listener to the window's semantics holds: every
+    /// frame then ends with what it is told, as with assistive technology running.
+    listener: Option<RefCell<quadra_tree::Mirror>>,
 }
 
 /// A region of the window, in pixels: left, top, width, height.
@@ -37,15 +41,22 @@ impl Rig {
         let mut app = app.theme(style::theme()).keymap(quadra_headless::keymap());
         app = app.clear_color(style::c(spec::PAGE_BG));
         if std::env::var_os("DASHBOARD_FRAMES").is_some() {
-            // What each frame visited and what its passes took, to see where a response goes.
+            // What each frame visited, what its passes took and what it cost the GPU by the
+            // renderer's own timestamps (a few frames late), to see where a response goes.
+            app.renderer.measure_gpu(true);
             app = app.on_presented(|r| {
                 eprintln!("frame {:?} {:?} draw {:?} {:?}", r.stats, r.passes, r.draw, r.render)
             });
         }
         let window = app.open_window(crate::options(scenario), move || crate::view(scenario, rows))?;
         let gpu = std::env::var_os("DASHBOARD_GPU").is_none_or(|v| v != "0");
-        let mut rig = Rig { platform, app, window, scenario, gpu };
+        let listener = std::env::var_os("DASHBOARD_LISTEN").map(|_| RefCell::default());
+        let mut rig = Rig { platform, app, window, scenario, gpu, listener };
         rig.settle();
+        if rig.listener.is_some() {
+            rig.push(PlatformEvent::SemanticsWanted);
+            rig.settle();
+        }
         Ok(rig)
     }
 
@@ -138,6 +149,12 @@ impl Rig {
 pub fn say(probe: &str, rig: &Rig, rows: usize, ms: &[f64]) {
     if std::env::var_os("DASHBOARD_FRAMES").is_some() {
         eprintln!("said {probe}"); // which probe the frames above were of
+    }
+    if let Some(listener) = &rig.listener {
+        // What the probe told the listener adds up to a tree an adapter accepts.
+        for update in rig.platform.take_semantics(rig.window) {
+            listener.borrow_mut().apply(update).expect("an update a listener can take");
+        }
     }
     let list: Vec<String> = ms.iter().map(|ms| format!("{ms:.3}")).collect();
     let scenario = if rig.scenario == Scenario::App { "app" } else { "list" };

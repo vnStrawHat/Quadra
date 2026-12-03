@@ -63,6 +63,23 @@ fn main() -> quadra::Result<()> {
     if measured {
         return measure::run(scenario, rows);
     }
-    let app = quadra::app()?.theme(style::theme()).keymap(quadra_headless::keymap());
-    app.clear_color(style::c(spec::PAGE_BG)).window(options(scenario), move || view(scenario, rows))?.run()
+    let mut app = quadra::app()?.theme(style::theme()).keymap(quadra_headless::keymap());
+    if std::env::var_os("DASHBOARD_FRAMES").is_some() {
+        // What each frame of the window visited and what its passes took.
+        app = app.on_presented(|r| {
+            eprintln!("frame {:?} {:?} draw {:?} present {:?}", r.stats, r.passes, r.draw, r.present)
+        });
+    }
+    // DASHBOARD_REST=0: a listener is told of every move at once (specs/12), to measure
+    // what waiting for them to rest saves.
+    let at_once = std::env::var_os("DASHBOARD_REST").is_some_and(|rest| rest == "0");
+    let view = move || {
+        let root = view(scenario, rows);
+        if at_once {
+            root.on_mount(|tree, _| tree.set_semantic_rest(std::time::Duration::ZERO))
+        } else {
+            root
+        }
+    };
+    app.clear_color(style::c(spec::PAGE_BG)).window(options(scenario), view)?.run()
 }

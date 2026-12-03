@@ -7,8 +7,9 @@ use std::rc::Rc;
 use quadra_headless::work::{self, Dock, Strip, Tab};
 use quadra_layout::{Align, Display, Justify};
 use quadra_platform::{Cursor, Key};
+use quadra_prim::Color;
 use quadra_reactive::{Signal, effect, memo, signal};
-use quadra_tree::{NodeId, Paint, Role};
+use quadra_tree::{NodeId, Paint, PointerKind, Role};
 use quadra_view::{
     AnyView, Div, MountCx, NodeRef, View, by_text, div, dynamic, each, row, scroll_strip, text, text_input,
 };
@@ -184,10 +185,20 @@ fn face(strip: &Strip, tab: Signal<Tab>, more: More) -> impl View + use<> {
         // The cross has no colour of its own: it takes that of the tab's text, which is the
         // tab's own fill until the pointer is over the tab.
         Some(_) => {
-            let cross =
+            // Drawn 18 square, pressed in 24 around it (specs/design/components.md, "Tabs"):
+            // a press just beside the cross closes the tab, and does not choose it.
+            let over = signal(false);
+            let drawn =
                 row().size(18.0, 18.0).shrink(0.0).align_items(Align::Center).justify(Justify::Center);
-            let cross = cross.radius(token::RADIUS_MD).hover(|s| s.bg(token::PANEL_HOVER));
-            let cross = cross.role(Role::Button).label("Close").child(icon(icons::X));
+            let drawn = drawn.radius(token::RADIUS_MD).child(icon(icons::X));
+            let drawn = drawn.bg(move || -> Paint {
+                if over.get() { token::PANEL_HOVER.into() } else { Color::TRANSPARENT.into() }
+            });
+            let cross =
+                row().size(24.0, 24.0).shrink(0.0).align_items(Align::Center).justify(Justify::Center);
+            let cross = cross.on_pointer(PointerKind::Enter, move |_| over.set(true));
+            let cross = cross.on_pointer(PointerKind::Leave, move |_| over.set(false));
+            let cross = cross.role(Role::Button).label("Close").child(drawn);
             let cross = strip.closes(cross, &id);
             let room = row().size(14.0, 14.0).align_items(Align::Center).justify(Justify::Center);
             content.child(room.child(cross))

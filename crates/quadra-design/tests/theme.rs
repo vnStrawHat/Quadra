@@ -32,7 +32,7 @@ fn the_built_in_themes_give_every_role_its_colour() {
     assert_eq!(dark.color(token::INPUT_BG), dark.color(token::CANVAS));
     assert_eq!(dark.color(token::CYAN), Color::rgb(0xE5C07B)); // the colour of types in code
     assert_eq!(dark.color(token::ERROR_HOVER), Color::rgb(0xC4626A)); // the error, 15 % towards the canvas
-    assert_eq!(light.color(token::HUE_GREEN), Color::rgb(0x3B8539)); // hues by kind, darker in light
+    assert_eq!(light.color(token::HUE_GREEN), Color::rgb(0x316E2F)); // hues by kind, darker in light
     assert_eq!(dark.color(token::SELECTION), Color::rgba(0x74ADE84D)); // the accent at 30 %
     assert_eq!(light.color(token::TABLE_ROW_BORDER), light.color(token::LINE_STRONG));
     // What a tree styles with: the same colours, by the roles' numbers.

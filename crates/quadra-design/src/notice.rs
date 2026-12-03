@@ -112,9 +112,9 @@ impl Notice {
 }
 
 /// The icon of a notice, in the colour of its tone: 16 px on a card, 14 px in a toast. One
-/// that only informs has the accent on a card, and is quiet in a toast. A picture in its place.
+/// that only informs is quiet in a toast. A picture in its place.
 fn mark(notice: &Notice, toast: bool) -> AnyView {
-    let (size, informs) = if toast { (14.0, token::TEXT_2) } else { (16.0, token::ACCENT_TEXT) };
+    let (size, informs) = if toast { (14.0, token::TEXT_2) } else { (16.0, token::INFO) };
     if let Some(file) = notice.picture.clone() {
         let picture = image(quadra_view::ImageSource::Bytes(file)).label("Icon");
         return AnyView::new(picture.width(size).height(size));

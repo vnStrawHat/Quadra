@@ -148,6 +148,7 @@ fn problems(body: &'static str, hue: Token, count: &str) -> Div {
     row()
         .align_items(quadra::Align::Center)
         .gap(token::SPACE_XS)
+        .shrink(0.0)
         .child(mark)
         .child(quadra::text(count.to_string()))
 }

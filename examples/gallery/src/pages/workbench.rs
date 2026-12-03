@@ -203,7 +203,8 @@ pub fn settings_page() -> Div {
     }
     let edit = small("Edit in settings.json").variant(Variant::Outline).on_click(move || open.set(true));
     let view = view.header(div().grow(1.0)).header(edit);
-    let window = column().height(560.0).border(1.0).border_color(token::LINE_STRONG);
+    // The page is made for a window: narrower than one, its window here scrolls sideways.
+    let window = column().height(560.0).min_width(640.0).border(1.0).border_color(token::LINE_STRONG);
     let file = dialog(open, "settings.json", move || mono(json()));
     let about =
         "Preferences in pages: a searchable navigation, then rows of a title, a description and a control.";
@@ -213,7 +214,7 @@ pub fn settings_page() -> Div {
         [
             demo(
                 "Window",
-                window.child(view).child(file),
+                quadra::scroll_x(signal(0.0), window.child(view).child(file)),
                 "settings(current).page(SettingsPage::new(\"General\").group(..)).search(query)",
             ),
             demo("Groups in a page", groups(), "settings_group(SettingsGroup::new(\"Theme\").row(..))"),

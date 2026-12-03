@@ -825,13 +825,16 @@ a skeleton with a width are as wide as their column when it is narrower, down to
 cells share a column narrower than seven of them; a title in a row of one line (an
 accordion's, a panel's, a log's, a key input's and a colour picker's words) is one line cut
 with an ellipsis; so are a button's label, a segmented control's (which is never wider than
-its column), a date field's and a tree row's words. 94 are left, none at the gallery's own
-size, 2 there with text at 1.5 and 8 in a window of 600 with text at 1. Left as they are,
-by decision: pictures, which keep their size; a calendar's days and other words that wrap
-with text at 2 in the fixed face, wider than the real ones; the gallery's own table of
-statuses with larger text; an icon a pixel wider than the box around it. Owed: a slider,
-whose scale is its width; the gallery's rows of buttons that do not wrap; a status bar too
-narrow for its items; a settings row whose control has no room.
+its column), a date field's and a tree row's words. A slider and a range slider give way as
+a field does, their scale read from the face as it is (`Scale::at_in`); a row of buttons
+(`button_row()`) wraps; a log's bar cuts its count first. 76 are left, none at the gallery's
+own size, 2 there with text at 1.5 and 4 in a window of 600 with text at 1. They are left as
+they are, by decision, and nothing is owed: pictures, which keep their size; a calendar's
+days and other words that wrap with text at 2 in the fixed face, wider than the real ones;
+the gallery's own table of statuses with larger text; the lines of a log, scrolled sideways
+by the view; a log's bar in 260 px, less than its buttons; an icon a pixel wider than the
+box around it; the line of a button of the smallest size, 2 px over the button with text at
+1.5, its letters inside.
 What the keys alone reach (2026-12-03; `crates/quadra-design/tests/by_keys.rs`): Tab walks
 what floats over the window with no scope of its own after the window's stops, so a
 notification's buttons are reached (issue #51); the seam of a split and of a workbench's

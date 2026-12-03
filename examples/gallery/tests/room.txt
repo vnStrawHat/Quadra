@@ -1,7 +1,7 @@
 # page: what is outside its box at text 1, 1.5 and 2, each in 1200 and in 600
-composition 0 0 0 1 0 2
+composition 0 0 0 0 0 1
 settings-rows 0 0 0 1 0 1
-button 0 0 1 2 1 3
+button 0 0 1 1 1 1
 text-input 0 0 0 0 1 1
 date-picker 0 0 0 0 1 22
 status 0 0 1 1 6 6
@@ -9,7 +9,5 @@ image 0 3 0 3 0 3
 description-list 0 0 0 0 0 1
 tabs 0 0 0 0 0 1
 accordion 0 0 0 1 0 3
-settings 0 2 0 2 1 2
-statusbar 0 2 0 2 0 2
 tree 0 0 0 0 1 1
 log-view 0 1 0 4 0 8

@@ -32,6 +32,7 @@ pub fn button_page() -> Div {
         .child(button("Disabled").variant(Variant::Primary).disabled(true))
         .child(button("Applying").variant(Variant::Primary).loading(true));
     let footer = row()
+        .wrap(true)
         .gap(token::SPACE_MD)
         .justify(Justify::End)
         .child(button("Cancel").variant(Variant::Ghost))

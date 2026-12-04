@@ -86,10 +86,13 @@ semantic children attach to the nearest semantic ancestor.
   corner of the node that holds it in the semantic tree, the root's in the window; the
   adapter is given them as a transform, and adds them up when it is asked where a node is.
   So a node that moves is one node to tell: what it holds is where it was, from its corner.
-  What a scroll moves is a node for that (`Role::Scrolled`: it says nothing to a reader
-  and is no line of a test's snapshot; inside a node that its texts name it is no node,
-  as a text there is none): a scroll of content of any length tells one node. A box that says nothing is no node, so when it
-  moves, the nodes it holds are told, each without what it holds. `Tree::semantic_tree`,
+  What moves as one is a node for that (`Role::Moved`: it says nothing to a reader and
+  is no line of a test's snapshot; inside a node that its texts name it is no node, as a
+  text there is none). The content of a scroll is one: a scroll of content of any length
+  tells one node. A row of a keyed list (`each`) is one, unless it has a role of its own:
+  a sort, or a filter that takes rows out from between others, tells the rows that moved
+  and the node that holds them, not the texts in each. A box that says nothing is no
+  node, so when it moves, the nodes it holds are told, each without what it holds. `Tree::semantic_tree`,
   which tests read, gives every node's bounds in the window, and a `Mirror` adds the
   places it was sent up to the same.
 - **Moves wait until they rest.** What only moved (a layout moved rects, a layer its

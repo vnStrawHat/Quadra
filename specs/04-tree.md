@@ -99,6 +99,9 @@ Every pass counts what it visited into `FrameStats` (14). Tests assert on those 
 - Nodes are created by mounting a view (05), inside a scope. Mounting is allowed during the
   update pass (a `dynamic` region replacing its content, a keyed list changing) and during the
   layout pass (a virtual list realizing rows). New nodes start with every flag set.
+- A node's children are set from a list the caller keeps (`set_children`), or from one made
+  for this alone, which the tree keeps as it is (`give_children`): what mounts a box and what
+  orders a keyed list give theirs, and no copy is made.
 - Removing a subtree disposes its scope, which removes its bindings, handlers and tasks,
   releases its glyph tiles and images through `Drop`, and frees the nodes. Its ranges leave the
   layer's display list in the same frame's paint pass.

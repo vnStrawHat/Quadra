@@ -116,6 +116,12 @@ A text node owns a `Paragraph`:
 - **Glyph handles**, one per distinct glyph tile it paints with. Acquired at paint, kept until
   the paragraph changes or the node is removed (07, "Atlases").
 
+The paragraph is the one keeper of the text: the node gives its words to it at the first
+measure and reads them there after; words set later wait at the node until the next measure
+shapes them. A paragraph without runs keeps no list of runs, only the face of its style.
+Each of its lists (glyphs, caret stops, tokens, lines) is made once, at the size the text
+gives it (14, "Costs and their answers").
+
 What a change costs:
 
 | Change | Work |

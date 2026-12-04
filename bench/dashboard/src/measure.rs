@@ -26,6 +26,8 @@ pub struct Rig {
     /// With `DASHBOARD_LISTEN`, what a listener to the window's semantics holds: every
     /// frame then ends with what it is told, as with assistive technology running.
     listener: Option<RefCell<quadra_tree::Mirror>>,
+    /// Beside each timed response: what dropping the nodes its frame removed took after it.
+    after: RefCell<Vec<f64>>,
 }
 
 /// A region of the window, in pixels: left, top, width, height.
@@ -51,7 +53,7 @@ impl Rig {
         let window = app.open_window(crate::options(scenario), move || crate::view(scenario, rows))?;
         let gpu = std::env::var_os("DASHBOARD_GPU").is_none_or(|v| v != "0");
         let listener = std::env::var_os("DASHBOARD_LISTEN").map(|_| RefCell::default());
-        let mut rig = Rig { platform, app, window, scenario, gpu, listener };
+        let mut rig = Rig { platform, app, window, scenario, gpu, listener, after: RefCell::default() };
         rig.settle();
         if rig.listener.is_some() {
             rig.push(PlatformEvent::SemanticsWanted);
@@ -124,7 +126,15 @@ impl Rig {
         let start = Instant::now();
         input(self);
         self.settle();
-        start.elapsed().as_secs_f64() * 1e3
+        let ms = start.elapsed().as_secs_f64() * 1e3;
+        // What the frame removed is dropped on a timer's turns, after the response: timed
+        // apart, and done before the next input is timed.
+        let start = Instant::now();
+        while self.app.tree(self.window).is_some_and(|tree| tree.unburied() > 0) {
+            self.advance(Duration::from_millis(1));
+        }
+        self.after.borrow_mut().push(start.elapsed().as_secs_f64() * 1e3);
+        ms
     }
 
     /// With `DASHBOARD_SHOTS=<folder>`, saves what the window shows as `<name>.raw`: the width
@@ -157,14 +167,16 @@ pub fn say(probe: &str, rig: &Rig, rows: usize, ms: &[f64]) {
         }
     }
     let list: Vec<String> = ms.iter().map(|ms| format!("{ms:.3}")).collect();
+    let after: Vec<String> = rig.after.take().iter().map(|ms| format!("{ms:.3}")).collect();
     let scenario = if rig.scenario == Scenario::App { "app" } else { "list" };
     // The spec counts the elements of the app; the list is counted by its rows.
     let elements = if rig.scenario == Scenario::App { spec::elements(rows) } else { rows };
     println!(
-        "{{\"scenario\":\"{scenario}\",\"probe\":\"{probe}\",\"gpu\":{},\"rows\":{rows},\"elements\":{elements},\"nodes\":{},\"ms\":[{}]}}",
+        "{{\"scenario\":\"{scenario}\",\"probe\":\"{probe}\",\"gpu\":{},\"rows\":{rows},\"elements\":{elements},\"nodes\":{},\"ms\":[{}],\"after_ms\":[{}]}}",
         rig.gpu,
         rig.nodes(),
-        list.join(",")
+        list.join(","),
+        after.join(",")
     );
 }
 

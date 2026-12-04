@@ -115,9 +115,9 @@ fn reconcile<T, K, V>(
             }
         });
     }
-    for gone in old.into_values() {
-        cx.tree.remove(gone.node);
-    }
+    // The rows that are gone leave the list at once: one by one, each searches it.
+    let gone: Vec<NodeId> = old.into_values().map(|row| row.node).collect();
+    cx.tree.remove_children(container, &gone);
     let nodes: Vec<NodeId> = next.iter().map(|r| r.node).collect();
     cx.tree.give_children(container, nodes);
     *rows.borrow_mut() = next;

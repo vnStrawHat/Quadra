@@ -6,6 +6,18 @@ use quadra_reactive::Scope;
 use crate::node::{NodeId, flag};
 use crate::tree::Tree;
 
+/// The slots of the nodes: those free to be taken, and those of nodes that were removed and
+/// still hold their widgets and lists (`Tree::bury`).
+#[derive(Default)]
+pub(crate) struct Slots {
+    pub free: Vec<u32>,
+    /// Removed and not buried: the tops of what was removed; what is under one is found
+    /// through it.
+    dead: Vec<u32>,
+    /// How many nodes that is, those under the tops counted.
+    pub waiting: usize,
+}
+
 impl Tree {
     /// Sets the ordered children of `parent`. A child that had another parent leaves it.
     pub fn set_children(&mut self, parent: NodeId, children: &[NodeId]) {
@@ -67,7 +79,7 @@ impl Tree {
     }
 
     /// Removes a node and everything under it. Their scopes end: bindings, handlers and tasks
-    /// they owned never run again.
+    /// they owned never run again. What the nodes held is dropped by [`Tree::bury`].
     pub fn remove(&mut self, id: NodeId) {
         let Some((parent, layout)) = self.get(id).map(|n| (n.parent, n.layout)) else { return };
         self.focus_leaves(id);
@@ -76,15 +88,47 @@ impl Tree {
             self.mark(parent, flag::RELIST);
             self.semantics_changed(parent);
         }
+        self.layout.remove(layout);
+        let mut scopes = Vec::new();
+        self.forget(id, &mut scopes);
+        // After the nodes are gone: a cleanup may use the tree's handle.
+        scopes.into_iter().for_each(Scope::dispose);
+    }
+
+    /// Removes children of `parent` at once, as [`Tree::remove`] does each: the parent's
+    /// list is gone through once, where removing them one by one searches it for each, and
+    /// a list of n rows that loses most of them costs n * n. What is no child of it stays.
+    pub fn remove_children(&mut self, parent: NodeId, gone: &[NodeId]) {
+        let is_child = |id: &&NodeId| self.get(**id).is_some_and(|node| node.parent == Some(parent));
+        let gone: Vec<NodeId> = gone.iter().filter(is_child).copied().collect();
+        if gone.is_empty() {
+            return;
+        }
+        // The focus leaves each for an ancestor while each still has its ancestors.
+        gone.iter().for_each(|&id| self.focus_leaves(id));
+        let layouts: Vec<_> = gone.iter().map(|id| self.nodes[id.index as usize].layout).collect();
+        self.layout.remove_children(self.nodes[parent.index as usize].layout, &layouts);
+        let mut scopes = Vec::new();
+        gone.iter().for_each(|&id| self.forget(id, &mut scopes));
+        let mut children = std::mem::take(&mut self.nodes[parent.index as usize].children);
+        children.retain(|child| self.nodes[child.index as usize].alive);
+        self.nodes[parent.index as usize].children = children;
+        self.mark(parent, flag::RELIST);
+        self.semantics_changed(parent);
+        scopes.into_iter().for_each(Scope::dispose);
+    }
+
+    /// What removing a node does once it is in no list: it and what is under it are no
+    /// more, and their scopes are the caller's to end.
+    fn forget(&mut self, id: NodeId, scopes: &mut Vec<Scope>) {
         if self.root == Some(id) {
             self.root = None;
         }
         self.forget_overlay(id);
-        self.layout.remove(layout);
         self.relayout = true;
         self.repaint = true;
-        let mut scopes = Vec::new();
-        self.free_subtree(id, &mut scopes);
+        self.kill(id, scopes);
+        self.slots.dead.push(id.index);
         if !self.themes.is_empty() {
             // A theme of a node that is gone: nothing looks it up any more.
             let nodes = &self.nodes;
@@ -92,28 +136,46 @@ impl Tree {
                 nodes[own.index as usize].alive && nodes[own.index as usize].generation == own.generation
             });
         }
-        // After the nodes are gone: a cleanup may use the tree's handle.
-        scopes.into_iter().for_each(Scope::dispose);
     }
 
-    fn free_subtree(&mut self, id: NodeId, scopes: &mut Vec<Scope>) {
+    /// The node and what is under it are no more: no handle finds them, and their layers
+    /// and scopes leave. What they hold stays where it is.
+    fn kill(&mut self, id: NodeId, scopes: &mut Vec<Scope>) {
         let node = &mut self.nodes[id.index as usize];
         node.alive = false;
         node.generation = node.generation.wrapping_add(1);
-        node.widget = None;
-        node.handlers = Vec::new();
-        (node.focusable, node.focus_scope, node.key_context) = (false, false, None);
-        node.semantics = None;
-        (node.state, node.styled, node.fill) = (crate::State::NONE, None, None);
-        self.sizes.remove(&id.index);
         if let Some(state) = node.layer.take().filter(|s| s.id != self.root_layer) {
             self.scene.remove_layer(state.id);
         }
         scopes.extend(node.scope.take());
-        self.free.push(id.index);
-        for child in std::mem::take(&mut node.children) {
-            self.free_subtree(child, scopes);
+        self.slots.waiting += 1;
+        for at in 0..self.nodes[id.index as usize].children.len() {
+            self.kill(self.nodes[id.index as usize].children[at], scopes);
         }
+    }
+
+    /// Drops what removed nodes held (their widgets, handlers and lists) and gives their
+    /// slots back, for up to `nodes` of them. True while some are left. Removing is then
+    /// what leaving the tree costs, and giving the memory back is done when there is time:
+    /// an app after the frame is shown, a slice a turn of its loop.
+    pub fn bury(&mut self, nodes: usize) -> bool {
+        for _ in 0..nodes {
+            let Some(index) = self.slots.dead.pop() else { break };
+            let node = &mut self.nodes[index as usize];
+            (node.widget, node.handlers, node.semantics, node.text) = (None, Vec::new(), None, None);
+            (node.focusable, node.focus_scope, node.key_context) = (false, false, None);
+            (node.state, node.styled, node.fill) = (crate::State::NONE, None, None);
+            self.slots.dead.extend(std::mem::take(&mut node.children).iter().map(|child| child.index));
+            self.sizes.remove(&index);
+            self.slots.free.push(index);
+            self.slots.waiting -= 1;
+        }
+        !self.slots.dead.is_empty()
+    }
+
+    /// How many removed nodes wait to be buried.
+    pub fn unburied(&self) -> usize {
+        self.slots.waiting
     }
 
     /// Gives a node the scope that ends with it.

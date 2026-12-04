@@ -183,6 +183,7 @@ impl Harness {
     /// if the renderer's copy of a layer is not the scene's, or if the frame left work.
     pub fn frame(&mut self) -> (FrameStats, RenderStats) {
         let stats = self.tree.frame(self.size, self.scale);
+        self.tree.bury(usize::MAX); // an app does it after the frame, a slice a turn
         let device = DeviceSize {
             width: (self.size.width * self.scale).round() as u32,
             height: (self.size.height * self.scale).round() as u32,

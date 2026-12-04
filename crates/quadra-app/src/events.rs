@@ -3,6 +3,7 @@
 
 use std::any::Any;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use quadra_platform::{
     Dropped, DroppedFiles, DroppedText, HitRegion, PlatformEvent, PlatformHandler, PointerKind, TimerId,
@@ -119,10 +120,28 @@ impl<R: Renderer> PlatformHandler for App<R> {
 
     fn frame(&mut self, window: WindowId) {
         self.draw(window);
+        // What the frame removed is dropped when the loop has nothing else: a timer's turn.
+        let left = self.windows.iter().any(|w| w.tree.unburied() > 0);
+        if left && self.burying.is_none() {
+            self.burying = Some(self.platform.set_timer(Duration::ZERO, false));
+        }
         self.request_frames();
     }
 
     fn timer(&mut self, id: TimerId) {
+        if self.burying == Some(id) {
+            // For a slice, and again at the timer's next turn: input comes first. Half a
+            // refresh: with slices of 2 ms a search that takes 2,990 rows out cost the
+            // processor 10 ms more for the turns themselves (docs/benchmarks.md).
+            let until = Instant::now() + Duration::from_millis(8);
+            let mut left = false;
+            for w in &mut self.windows {
+                while !left && w.tree.bury(256) {
+                    left = Instant::now() >= until;
+                }
+            }
+            self.burying = left.then(|| self.platform.set_timer(Duration::ZERO, false));
+        }
         self.timers.fire(id);
         self.request_frames();
     }

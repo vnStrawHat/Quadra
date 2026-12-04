@@ -132,6 +132,19 @@ impl LayoutTree {
         self.free_subtree(id);
     }
 
+    /// Removes children of `parent`, each with everything under it, at once: the parent's
+    /// list is gone through once, where removing them one by one searches it for each.
+    pub fn remove_children(&mut self, parent: LayoutId, gone: &[LayoutId]) {
+        for &id in gone {
+            debug_assert_eq!(self.node(id).parent, Some(parent), "{id:?} is no child of {parent:?}");
+            self.free_subtree(id);
+        }
+        let mut children = std::mem::take(&mut self.nodes[parent.index()].children);
+        children.retain(|child| self.nodes[child.index()].alive);
+        self.nodes[parent.index()].children = children;
+        self.mark(parent, false);
+    }
+
     fn free_subtree(&mut self, id: LayoutId) {
         let node = &mut self.nodes[id.index()];
         let children = std::mem::take(&mut node.children);

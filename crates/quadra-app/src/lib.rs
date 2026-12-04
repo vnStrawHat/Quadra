@@ -63,6 +63,8 @@ pub(crate) struct AppWindow {
 
 pub struct App<R: Renderer> {
     pub(crate) platform: Rc<dyn Platform>,
+    /// The timer whose turns drop what removed nodes held, while some are left.
+    pub(crate) burying: Option<quadra_platform::TimerId>,
     /// The renderer, open to tests and tools: its counters, and losing its device.
     pub renderer: R,
     pub(crate) fonts: Rc<RefCell<Fonts>>,
@@ -121,6 +123,7 @@ impl<R: Renderer> App<R> {
         });
         App {
             platform,
+            burying: None,
             renderer,
             fonts: Fonts::new(text),
             windows: Vec::new(),

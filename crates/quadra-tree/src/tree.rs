@@ -24,7 +24,7 @@ use crate::widget::Widget;
 
 pub struct Tree {
     pub(crate) nodes: Vec<Node>,
-    pub(crate) free: Vec<u32>,
+    pub(crate) slots: crate::structure::Slots,
     pub(crate) layout: LayoutTree,
     /// By layout index: the index of the node that owns that layout node.
     pub(crate) owners: Vec<u32>,
@@ -104,7 +104,7 @@ impl Tree {
         scene.set_roots(&[root_layer]);
         Tree {
             nodes: Vec::new(),
-            free: Vec::new(),
+            slots: Default::default(),
             layout: LayoutTree::new(),
             owners: Vec::new(),
             scene,
@@ -178,7 +178,7 @@ impl Tree {
         let leaf = widget.as_ref().is_some_and(|w| w.is_leaf());
         let layout =
             if leaf { self.layout.insert_leaf(style.layout) } else { self.layout.insert(style.layout) };
-        let index = self.free.pop().unwrap_or(self.nodes.len() as u32);
+        let index = self.slots.free.pop().unwrap_or(self.nodes.len() as u32);
         let generation = self.nodes.get(index as usize).map_or(0, |n| n.generation);
         let node = Node {
             generation,
@@ -244,7 +244,7 @@ impl Tree {
 
     /// The number of nodes.
     pub fn len(&self) -> usize {
-        self.nodes.len() - self.free.len()
+        self.nodes.len() - self.slots.free.len() - self.slots.waiting
     }
 
     pub fn is_empty(&self) -> bool {

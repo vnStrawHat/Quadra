@@ -238,6 +238,23 @@ said there: the hover probes and pictures that verify (an attended run with the 
 on), a response timed as the benchmark times it (the system's event tracing, which needs
 elevation), the resize storm.
 
+### What making nodes asks of the allocator (2026-12-04)
+
+A search and a page that is made were the largest of what was left, and both are rows
+made or given back: at 3,000 rows the overview made asked the allocator for 471,932
+blocks, and of the rows that leave seven tenths of the time was their return. Counted by
+kind of node and by the place of the request (a counting allocator put into the bench
+app for the count; docs/benchmarks.md, "2026-12-04, the afternoon"), then cut where a
+block was a copy or a list grown: a box's list of children is handed to the tree and to
+the layout tree as it is (`give_children`), the layout style that says nothing is shared,
+a text's values are boxed once, a paragraph is the one keeper of its text, keeps no list
+of runs when it has none, and makes its lists once at the size of the text (specs/04,
+08, 14). An order of the dashboard asks for 111 blocks where it asked for 172, the
+overview made for 304,605; in process a page that is made went from 54 to 57 ms to 45 to
+47, a search typed from 16.4 to 15, a filter from 5.3 to 4.9. Not done: a measure from
+outside (the machine was in use); another allocator for the apps, which an experiment
+put at a quarter of a page more and is the user's decision.
+
 ### A scroll and a sort (2026-12-04)
 
 The night's figures had a sort and a second of scrolling as the two places where Quadra

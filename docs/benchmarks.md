@@ -52,6 +52,129 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-04, the afternoon — what making nodes asks of the allocator (on 850186f4)
+
+After the day's changes a search and a page that is made were the largest of what the
+dashboard costs at 3,000 rows. Both are the same work: a search typed takes 2,990 rows out,
+a search cleared makes them again, and a page is made whole. Taken apart in process (the
+CPU alone, no listener, the binary of dc859d51, `DASHBOARD_FRAMES=1`):
+
+| A frame at 3,000 rows | Update | Layout | Paint |
+|---|---|---|---|
+| The overview made (45,000 nodes, 15,000 texts) | 29 ms | 23 ms | 3.6 ms |
+| The messages made | 21.6 ms | 35 to 37 ms | 1.8 ms |
+| A search cleared: 3,000 rows made | 24.7 to 27 ms | 25 to 26.8 ms | 3.8 to 4.7 ms |
+| A search typed: 2,990 rows leave | 16.5 to 19 ms | 0.02 ms | 0.01 ms |
+
+Of a page's layout, 15 to 16 ms is the first measure of its 15,000 texts (a microsecond
+each: the paragraph made, its words from the cache, its lines); the measures a layout
+repeats, three of each text, are 1 ms together and were left alone. Of the rows that
+leave, some seven tenths of the time is the nodes freed (a timer around the parts of
+`Tree::remove`, for the run): their widgets, paragraphs and lists dropped, block by block.
+
+### Counted
+
+A counting allocator was put into the bench app for the count and taken out again (it
+needs `unsafe`, which two crates alone may have, so it is not in the repository): it counts
+the requests and the returns between two points, and for a debug build keeps where each
+request is made. The overview made asked for **471,932 blocks**: more than ten a node.
+By kind of node, mounted and then shown once (1,000 of each, the test harness's text):
+
+| | Before: mounted | first frame | After: mounted | first frame |
+|---|---|---|---|---|
+| A box of a fixed size | 2.0 | 0 | 2.0 | 0 |
+| A row holding a box | 9.0 | 0 | 6.0 | 0 |
+| A row holding two boxes | 11.0 | 0 | 8.0 | 0 |
+| A row holding a text of one word | 12.0 | 12.5 | 8.0 | 5.6 |
+| A row holding a text of three words | 12.0 | 16.6 | 8.0 | 5.7 |
+| A row with a hover style | 6.0 | 0 | 6.0 | 0 |
+| An order of the dashboard (15 nodes, 5 texts) | 109.7 | 62.3 | 75.7 | 35.2 |
+
+And each probe of the app itself at 3,000 rows (the median of a probe's runs; a search is
+typed and cleared in turns, and the median is of both):
+
+| Probe | Requests before | after | Returns before | after |
+|---|---|---|---|---|
+| The overview made | 471,932 | 304,605 | 344,576 | 215,911 |
+| The messages made | 312,136 | 165,255 | 321,690 | 234,018 |
+| A search | 459,832 | 292,942 | 219,033 | 177,129 |
+| A filter | 115,798 | 73,313 | 54,796 | 42,820 |
+| A sort | 63 | 62 | 32 | 31 |
+
+### What was changed
+
+Where an order's blocks were asked for (a row of the dashboard, by the place of the
+request), and what became of each:
+
+| Blocks a row | Where | Now |
+|---|---|---|
+| 15 | A layout node's style | 9: the style that says nothing is one, shared (a text, a box around one thing) |
+| 9 + 9 | The ids a box collects from its children, and their copy into the node | 9: `Tree::give_children` keeps the list it is given |
+| 9 + 9 | The children's layout nodes listed, and their copy into the layout tree | 9: `LayoutTree::give_children` |
+| 5 + 5 + 5 | A text's values boxed, boxed again by its colour's patch, and a list of what is under the node to mark | 5: the box there is is written over, the node marked without a list |
+| 5 + 5 | A text's words at the widget, and their copy in the paragraph | 5: the paragraph is the one keeper |
+| 5 | A paragraph's list of runs, with one entry for a text without runs | 0: the style's face is beside it |
+| 10 + 11 + 10 | Glyphs, caret stops and a line's tiles, each grown two or three times as they were filled | 5 + 5 + 5: made once at the size the text gives |
+| 5 + 5 | Tokens and lines, for four where one is held | 5 + 5, at the size of what they hold |
+
+(cdaba067 the tree's part, 850186f4 the text's.) The pictures of the gallery's hundred
+pages, dark and light, are the same to the pixel before and after (`tools/shots.sh` with
+`QUADRA_REFERENCE`).
+
+**The size of a block counts more than the number of requests.** With a paragraph's lists
+made once but at the size growth would have ended at (the next power of two), the page of
+messages took 54 ms, as it did with the lists left to grow; made at the size of the text,
+49.5. So it is the smaller blocks that the page gained from there (reckoned from the
+lists' sizes, some 5 MB less to ask for at 3,000 rows), and not the requests saved. The
+rows that leave went the other way for the same change, 16.3 ms to 17.7, and came back
+under where they were, to 15, once a paragraph kept two blocks fewer.
+
+### In process, in turns
+
+The binary before (dc859d51) and after, each run in turns with the other, the least of a
+turn's runs, the CPU alone, 3,000 rows, four turns while the machine was quiet. "After" is
+all of the above but the last row of the table (tokens and lines at their size): with it
+the binary measured the same in the two quiet turns it had, and then the machine was in
+use for the rest of the day.
+
+| ms | No listener: before | after | A listener: before | after |
+|---|---|---|---|---|
+| The messages made | 55.8 to 57.2 | 45.4 to 47.6 | 64.8 to 66.9 | 53.0 to 54.6 |
+| The overview made | 53.5 to 54.7 | 45.3 to 47.1 | 68.7 to 70.8 | 60.2 to 61.9 |
+| A search (the rows leave) | 16.2 to 16.7 | 14.8 to 15.2 | 17.4 to 17.9 | 16.2 to 16.9 |
+| A filter | 5.3 | 4.8 to 4.9 | 8.6 to 8.7 | 8.2 to 8.3 |
+| A sort | 1.5 to 1.6 | 1.5 to 1.7 | 5.9 to 6.1 | 5.4 to 5.5 |
+
+By pass, with the tree's part and the glyphs, stops and tiles made once (the paragraph's
+other cuts came after and are not in these): a search cleared, update 24.7 to 27 ms, then
+19.5 to 20, and layout 25 to 26.8, then 22.7 to 22.9; the overview made, update 29 to
+29.6, then 25.5 to 25.9, and layout 23 to 23.3, then 21.2 to 21.6; the messages made,
+layout 35.4 to 37, then 30.5 to 30.7.
+
+Not measured from outside: the outside harness wants the machine quiet, and the display
+on for the pictures.
+
+### The allocator itself, as an experiment
+
+To see how much of a page is the allocator, the bench app of dc859d51 was built once with
+another allocator as its global one (mimalloc 0.1; not kept, and no dependency was added):
+a page that is made 58 ms, then 42; a search 18, then 10.5; a filter 7, then 4.7. So some
+quarter of a page and two fifths of the rows that leave were the system allocator's time
+at that count of blocks. An app can choose its allocator; whether Quadra's apps should is
+the user's decision (a dependency with C in it, specs/01 R15), and it adds to what is
+above rather than replacing it.
+
+### What is left
+
+An order of the dashboard still asks for some 111 blocks, and they are the shape of what
+is built: 15 boxed views and 10 lists of them (the description of a box, gone when it is
+mounted); 9 layout styles; two lists of children a parent, the tree's and the layout
+tree's, 18; a widget and a box of text values a text, 10; a paragraph's four lists and a
+text's tiles, 25; the words shaped for the first time, some 8; a hover style 4; and the
+app's own strings, some 10. The rows that leave return what they hold of these, some 75
+blocks a row. Fewer would mean the two trees sharing one list of children, or a paragraph
+in one block: neither was tried.
+
 ## 2026-12-04, the day — gui-bench with the display on; a scroll and a sort (on dc859d51)
 
 After the night's figures a sort and a second of scrolling were the two places where

@@ -313,8 +313,11 @@ measured by another process.
   with the display off (an unattended night) the compositor makes a refresh or so a second:
   an app's frames then come up to two seconds after the input, in pieces with rests
   between them, and a rest of 150 ms ends a sample before its work, which the next sample
-  is charged. The harness reads the compositor's rate before each cell (`session`); under
-  30 refreshes a second a sample is the processor used in the 2 s after the input and
+  is charged. The harness counts before each cell how often a second the compositor lets
+  through a caller that waits for its next pass (`session`; `DwmFlush`: 60 with the display
+  on here. The compositor's own count of refreshes moves once a second on this system
+  whatever the display does; what the wait reads with the display off is not seen yet); under
+  30 a second a sample is the processor used in the 2 s after the input and
   until the app rests, less its idle, and a probe takes a third of its samples. Such cells
   say what an interaction costs; the scroll and the live updates in them are of a
   compositor that barely refreshes.

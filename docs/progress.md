@@ -230,13 +230,29 @@ layer; a listener is sent the nodes that changed and not the subtree around them
 (`quadra-tree/src/listen.rs`); a box that says nothing is not asked what it means; moves
 alone are told when they rest (`Tree::set_semantic_rest`, `AppWindow::tell`); a listener is
 given a node's place from the corner of the node that holds it, which the Windows adapter
-takes as a transform, and what a scroll or a list moves is a node (`Role::Scrolled`, which
-a reader is not shown), so a scroll tells one node (specs/12, "A place is given from the
+takes as a transform, and what a scroll or a list moves is a node (`Role::Scrolled` then,
+`Role::Moved` since the day after, which a reader is not shown), so a scroll tells one node (specs/12, "A place is given from the
 node around"; `quadra-tree/tests/places.rs`, and the UI Automation test reads a row's
 place through the adapter). Not done,
 said there: the hover probes and pictures that verify (an attended run with the display
 on), a response timed as the benchmark times it (the system's event tracing, which needs
 elevation), the resize storm.
+
+### A scroll and a sort (2026-12-04)
+
+The night's figures had a sort and a second of scrolling as the two places where Quadra
+was not first; each was taken apart by what it costs Quadra (docs/benchmarks.md,
+"2026-12-04, the day"). Four changes, each with its numbers there: a
+new order of children is no search of the list for each (both trees); the hit test finds
+the rows of a long column that the band holds by halving (specs/09); a row of a keyed list
+is a node for a listener, so a sort tells rows and not their texts, and the role is
+`Role::Moved` (specs/12; breaking); an update to a listener asks each node once what tells
+its changes. The six apps were measured again with the display on and the real pointer
+(the hover probes, each response seen in the window's picture): at 3,000 rows Quadra's
+sort went from 56 ms of processor to 15 (zgui 40), a second of scrolling from 116 to 54
+(zgui 162). The harness's count of the compositor's pace was wrong and is corrected
+(`tools/guibench_win.py`). Not done: Quadra's two list cells with the last binary (that
+run was stopped short of them), the resize storm, a response timed by event tracing.
 
 ### OneTerm left this repository (2026-12-03)
 

@@ -52,6 +52,301 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-04, the day — gui-bench with the display on; a scroll and a sort (on dc859d51)
+
+After the night's figures a sort and a second of scrolling were the two places where
+Quadra was not first. Each was taken apart by what it costs Quadra, and what was found is
+below. And the display was on and the user by the machine, so the six apps were measured
+again as an attended run:
+`tools/guibench.py` with `--pointer`, the hover probes with the real pointer, each response
+looked for in the window's picture.
+
+**A correction to the night's entry below.** The harness told a slow compositor by the
+compositor's own count of refreshes (`DWM_TIMING_INFO.cRefresh`). On this system that count
+moves once a second whatever the display does: with the display on it read one a second as
+well. So "one refresh a second" was not measured; that the display was off in the night is
+known from the hours without input and from how the windows drew (some four frames a
+second, a present blocked for 200 to 650 ms). The harness now counts how often a second
+`DwmFlush` lets it through: 60 or 61 here with the display on (077869fb). What that count
+reads with the display off has not been seen.
+
+### The six apps with the display on
+
+2026-12-04 from 08:14 to 09:09, one app after another: 36 cells, the compositor at 60
+passes a second in each, no response that never came to rest; a sample ends when the app
+has rested 150 ms, and the probes take the benchmark's counts of samples. Quadra's rows
+are of its last binary (`bench/dashboard` at dc859d51), measured alone from 10:41 to
+10:48 under the same conditions, for the app at its four sizes; that run was stopped
+before the two lists (the machine ran short of memory and the session ended its
+background work), so Quadra's two list cells are of the run of the six, where its binary
+was the night's last (5ac7e5b1). The four changes below are what differs between the two
+binaries. Processor ms of the process until it rests, the median; the apps in order of
+cost at 3,000 rows (33k elements):
+
+| What | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Hover a row | quadra 1.1 | zgui 2.8 | freya 8.8 | gpui-kit-fast 76.9 | gpui-kit 153 | egui 261 |
+| Hover the nav | quadra 0.86 | zgui 1.5 | gpui-kit-fast 7.7 | freya 7.9 | gpui-kit 153 | egui 264 |
+| Type | quadra 1.5 | zgui 2.7 | gpui-kit-fast 6.4 | freya 21.5 | gpui-kit 102 | egui 213 |
+| Toggle | quadra 2.8 | zgui 28.2 | freya 113 | gpui-kit-fast 154 | egui 346 | gpui-kit 452 |
+| Menu | quadra 2.0 | zgui 25.4 | freya 52.3 | gpui-kit-fast 89.0 | gpui-kit 155 | egui 363 |
+| Sort | quadra 14.7 | zgui 40.4 | freya 59.5 | gpui-kit-fast 89.8 | gpui-kit 157 | egui 474 |
+| Filter | quadra 24.0 | zgui 72.7 | gpui-kit-fast 155 | egui 383 | freya 391 | gpui-kit 466 |
+| Search | gpui-kit 10.0 | quadra 39.5 | gpui-kit-fast 41.5 | egui 73.1 | zgui 107 | freya 1765 |
+| Search, back | quadra 111 | gpui-kit-fast 230 | gpui-kit 366 | egui 535 | zgui 617 | freya 2572 |
+| Messages | quadra 110 | gpui-kit 113 | gpui-kit-fast 162 | egui 308 | zgui 459 | freya 2021 |
+| Overview | quadra 120 | gpui-kit 216 | gpui-kit-fast 232 | egui 483 | zgui 638 | freya 874 |
+| A second of scrolling | quadra 53.8 | zgui 162 | freya 1002 | gpui-kit-fast 1229 | gpui-kit 1479 | egui 2387 |
+| A second of live updates | quadra 34.4 | zgui 63.9 | freya 318 | gpui-kit-fast 404 | egui 997 | gpui-kit 1003 |
+| Memory (private MB) | quadra 162 | gpui-kit 259 | gpui-kit-fast 288 | egui 369 | freya 381 | zgui 425 |
+| Idle (ms a second) | quadra 0.13 | gpui-kit-fast 0.22 | zgui 0.47 | egui 2.5 | freya 3.1 | gpui-kit 8.9 |
+
+Quadra before the day's changes, in the run of the six, against the same binary's night
+figures and the last binary:
+
+| What | Night, display off (5db02675) | Day, before (5ac7e5b1) | Day, after | zgui, day |
+|---|---|---|---|---|
+| Hover a row | – | 1.5 | 1.1 | 2.8 |
+| Hover the nav | – | 0.94 | 0.86 | 1.5 |
+| Type | 8.2 | 1.4 | 1.5 | 2.7 |
+| Toggle | 15.3 | 7.9 | 2.8 | 28.2 |
+| Menu | 3.1 | 1.8 | 2.0 | 25.4 |
+| Sort | 56.0 | 56.2 | 14.7 | 40.4 |
+| Filter | 59.1 | 52.8 | 24.0 | 72.7 |
+| Search | 40.3 | 35.5 | 39.5 | 107 |
+| Search, back | 98.2 | 114 | 111 | 617 |
+| Messages | 95.3 | 110 | 110 | 459 |
+| Overview | 104 | 127 | 120 | 638 |
+| A second of scrolling | 88.6 | 116 | 53.8 | 162 |
+| A second of live updates | 4.2 | 40.3 | 34.4 | 63.9 |
+| Memory (private MB) | 159 | 158 | 162 | 425 |
+| Idle (ms a second) | 0.09 | 0.11 | 0.13 | 0.47 |
+
+The night's column is of a compositor that let some four frames a second through, and of
+samples two seconds long: a second of scrolling or of the live updates is other work
+there (the spinner drew four times, not sixty), so it is beside the day's, not before it.
+
+#### What an interaction costs the process (processor ms until it rests, the median)
+
+Seen: at how many of the sizes the window's picture showed the response and its way back;
+`–` where the toolkit gives no picture. `!n`: n responses never came to rest.
+
+**Hover row** (`hover-row`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 1.1 | 1.0 | 1.0 | 1.1 | < 0.01 | 1.1 / 1.1 | 4/4 |
+| zgui | 1.3 | 1.8 | 2.0 | 2.8 | 0.04 | 2.8 / 2.4 | 4/4 |
+| egui | 6.6 | 26.2 | 87.4 | 260.8 | 7.83 | 260.8 / 260.4 | 4/4 |
+| freya | 2.7 | 3.1 | 5.2 | 8.8 | 0.19 | 8.8 / 8.2 | 4/4 |
+| gpui-kit | 5.8 | 19.4 | 57.1 | 153.1 | 4.50 | 153.1 / 151.6 | 4/4 |
+| gpui-kit-fast | 4.7 | 10.9 | 28.5 | 76.9 | 2.21 | 76.9 / 75.9 | 4/4 |
+
+**Hover nav** (`hover-nav`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 0.9 | 0.9 | 0.9 | 0.9 | < 0.01 | 0.9 / 0.9 | 4/4 |
+| zgui | 1.4 | 1.5 | 1.7 | 1.5 | < 0.01 | 1.5 / 1.5 | 4/4 |
+| egui | 6.7 | 27.1 | 92.7 | 263.8 | 7.91 | 263.8 / 264.3 | 4/4 |
+| freya | 2.8 | 2.9 | 4.5 | 7.9 | 0.16 | 7.9 / 7.5 | 4/4 |
+| gpui-kit | 6.7 | 19.6 | 55.3 | 153.5 | 4.50 | 153.5 / 154.1 | 4/4 |
+| gpui-kit-fast | 3.8 | 4.4 | 5.1 | 7.7 | 0.12 | 7.7 / 7.9 | 4/4 |
+
+**Type** (`key-type`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 1.7 | 1.5 | 2.0 | 1.5 | < 0.01 | 1.5 / 2.4 | 4/4 |
+| zgui | 3.8 | 4.2 | 3.6 | 2.7 | < 0.01 | 2.7 / 2.8 | 4/4 |
+| egui | 11.6 | 30.3 | 81.3 | 213.0 | 6.15 | 213.0 / 213.3 | 4/4 |
+| freya | 3.6 | 5.6 | 9.6 | 21.5 | 0.54 | 21.5 / 21.3 | 4/4 |
+| gpui-kit | 6.2 | 13.0 | 36.8 | 102.1 | 2.96 | 102.1 / 102.6 | 4/4 |
+| gpui-kit-fast | 4.1 | 4.8 | 4.9 | 6.4 | 0.06 | 6.4 / 7.0 | 4/4 |
+
+**Toggle** (`click-compare`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 1.8 | 1.9 | 2.2 | 2.8 | 0.03 | 2.8 / 2.8 | 4/4 |
+| zgui | 14.9 | 18.5 | 19.8 | 28.2 | 0.37 | 28.1 / 28.9 | 4/4 |
+| egui | 13.4 | 36.4 | 117.4 | 345.8 | 10 | 349.8 / 343.0 | 4/4 |
+| freya | 39.1 | 48.6 | 61.7 | 112.6 | 2.22 | 112.4 / 113.8 | 4/4 |
+| gpui-kit | 62.4 | 258.8 | 312.7 | 452.1 | 9.64 | 452.0 / 452.7 | 4/4 |
+| gpui-kit-fast | 47.5 | 59.7 | 88.9 | 153.8 | 3.21 | 153.8 / 156.5 | 4/4 |
+
+**Menu** (`click-menu`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.1 | 1.9 | 1.8 | 2.0 | < 0.01 | 2.0 / 2.1 | 4/4 |
+| zgui | 22.1 | 23.4 | 23.2 | 25.4 | 0.09 | 25.7 / 24.9 | 4/4 |
+| egui | 13.7 | 37.8 | 119.6 | 362.9 | 11 | 362.9 / 364.4 | 4/4 |
+| freya | 6.3 | 9.3 | 19.9 | 52.3 | 1.43 | 52.5 / 52.3 | 4/4 |
+| gpui-kit | 7.3 | 20.4 | 55.0 | 154.6 | 4.51 | 152.9 / 158.1 | 4/4 |
+| gpui-kit-fast | 5.8 | 12.3 | 31.3 | 89.0 | 2.56 | 88.0 / 93.2 | 4/4 |
+
+**Sort** (`click-sort`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 1.9 | 2.8 | 6.0 | 14.7 | 0.40 | 15.6 / 13.8 | 4/4 |
+| zgui | 2.4 | 4.9 | 13.4 | 40.4 | 1.18 | 42.5 / 37.5 | 4/4 |
+| egui | 13.5 | 43.4 | 150.3 | 473.5 | 14 | 473.5 / 474.8 | 4/4 |
+| freya | 4.7 | 8.4 | 18.7 | 59.5 | 1.70 | 60.2 / 58.4 | 4/4 |
+| gpui-kit | 5.9 | 20.3 | 55.5 | 157.3 | 4.63 | 158.6 / 155.7 | 4/4 |
+| gpui-kit-fast | 5.5 | 12.4 | 32.0 | 89.8 | 2.59 | 90.3 / 88.4 | 4/4 |
+
+**Filter** (`click-filter`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.3 | 4.1 | 11.7 | 24.0 | 0.66 | 20.3 / 39.6 | 4/4 |
+| zgui | 15.6 | 26.1 | 36.4 | 72.7 | 1.68 | 71.2 / 209.1 | 4/4 |
+| egui | 13.0 | 40.7 | 145.4 | 383.1 | 11 | 368.7 / 463.8 | 4/4 |
+| freya | 47.9 | 63.7 | 126.1 | 391.1 | 11 | 739.8 / 385.8 | 4/4 |
+| gpui-kit | 62.2 | 240.8 | 319.7 | 465.7 | 10 | 460.4 / 475.9 | 4/4 |
+| gpui-kit-fast | 50.2 | 61.5 | 89.9 | 154.9 | 3.18 | 147.8 / 183.6 | 4/4 |
+
+**Search** (`key-search`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.6 | 4.4 | 11.3 | 39.5 | 1.16 | 39.5 / 110.8 | 4/4 |
+| zgui | 5.1 | 14.3 | 35.4 | 106.8 | 3.12 | 106.8 / 617.1 | 4/4 |
+| egui | 11.6 | 16.6 | 30.3 | 73.1 | 1.89 | 73.1 / 534.9 | 4/4 |
+| freya | 6.7 | 29.0 | 210.0 | 1765.1 | 56 | 1765.1 / 2572.5 | 4/4 |
+| gpui-kit | 6.3 | 7.2 | 6.8 | 10.0 | 0.11 | 10.0 / 366.3 | 4/4 |
+| gpui-kit-fast | 6.3 | 8.5 | 14.6 | 41.5 | 1.10 | 41.5 / 229.8 | 4/4 |
+
+**Messages** (`page-messages`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 3.9 | 13.8 | 37.5 | 110.5 | 3.26 | 110.5 / 122.8 | 4/4 |
+| zgui | 13.4 | 66.0 | 159.5 | 459.2 | 13 | 459.2 / 635.9 | 1/4 |
+| egui | 12.2 | 31.6 | 94.4 | 308.4 | 9.19 | 308.4 / 481.6 | 4/4 |
+| freya | 9.3 | 49.7 | 284.7 | 2021.4 | 64 | 2021.4 / 883.1 | 4/4 |
+| gpui-kit | 7.3 | 19.7 | 44.6 | 113.2 | 3.20 | 113.2 / 221.3 | 4/4 |
+| gpui-kit-fast | 5.6 | 17.4 | 51.2 | 161.7 | 4.82 | 161.7 / 230.0 | 4/4 |
+
+**Overview** (`page-overview`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 4.0 | 13.9 | 37.8 | 119.8 | 3.56 | 119.8 / 113.1 | 4/4 |
+| zgui | 16.6 | 60.7 | 202.6 | 638.1 | 19 | 638.1 / 461.4 | 4/4 |
+| egui | 14.4 | 46.1 | 155.5 | 482.5 | 14 | 482.5 / 308.4 | 4/4 |
+| freya | 11.0 | 51.6 | 178.7 | 873.9 | 27 | 873.9 / 2028.1 | 1/4 |
+| gpui-kit | 8.4 | 30.8 | 79.1 | 216.3 | 6.31 | 216.3 / 112.9 | 4/4 |
+| gpui-kit-fast | 7.5 | 23.6 | 72.9 | 232.3 | 6.95 | 232.3 / 164.7 | 4/4 |
+
+#### A second of scrolling and of the live updates (processor ms a second)
+
+| App | 558 | 3.5k | 11k | 33k |
+|---|---|---|---|---|
+| quadra, scroll | – | 49 | 43 | 54 |
+| quadra, live | 35 | 37 | 29 | 34 |
+| zgui, scroll | – | 110 | 138 | 162 |
+| zgui, live | 62 | 59 | 61 | 64 |
+| egui, scroll | – | 1205 | 1350 | 2387 |
+| egui, live | 117 | 460 | 999 | 997 |
+| freya, scroll | – | 226 | 451 | 1002 |
+| freya, live | 79 | 102 | 152 | 318 |
+| gpui-kit, scroll | – | 931 | 1186 | 1479 |
+| gpui-kit, live | 205 | 877 | 1002 | 1003 |
+| gpui-kit-fast, scroll | – | 628 | 1108 | 1229 |
+| gpui-kit-fast, live | 148 | 166 | 223 | 404 |
+
+#### Startup, memory and idle
+
+| App | Window ms (30 rows) | At rest after ms | Processor ms | At rest after ms (3000 rows) | Private MB (30) | Private MB (3000) | KB a row | Idle processor ms/s |
+|---|---|---|---|---|---|---|---|---|
+| quadra | 52 | 165 | 268 | 207 | 69.0 | 161.8 | 32.0 | 0.13 |
+| zgui | 3184 | 3205 | 2978 | 3073 | 146.9 | 425.1 | 95.9 | 0.52 |
+| egui | 299 | 485 | 326 | 1051 | 272.5 | 369.3 | 33.4 | 8.63 |
+| freya | 295 | 461 | 199 | 739 | 59.2 | 381.0 | 110.9 | 4.00 |
+| gpui-kit | 372 | 1317 | 238 | 1500 | 74.5 | 259.1 | 63.7 | 7.47 |
+| gpui-kit-fast | 348 | 413 | 245 | 524 | 82.4 | 287.6 | 70.8 | 0.23 |
+
+#### The virtual list
+
+| App | 10,000 rows: private MB | 10,000 rows: at rest after ms | 10,000 rows: sort ms (there / back) | 10,000 rows: scroll ms/s | 1,000,000 rows: private MB | 1,000,000 rows: at rest after ms | 1,000,000 rows: sort ms (there / back) | 1,000,000 rows: scroll ms/s |
+|---|---|---|---|---|---|---|---|---|
+| quadra | 63.5 | 142 | 3.3 / 3.1 | 46 | 70.8 | 130 | 30.4 / 3.9 | 48 |
+| zgui | 141.2 | 2738 | 8.0 / 7.8 | 116 | 145.2 | 3098 | 35.7 / 10.1 | 246 |
+| egui | 268.9 | 436 | 9.3 / 9.8 | 169 | 272.6 | 436 | 32.4 / 10.6 | 159 |
+| freya | 51.6 | 187 | 6.2 / 6.1 | 133 | 55.3 | 184 | 31.2 / 7.7 | 133 |
+| gpui-kit | 69.9 | 1367 | 6.7 / 7.3 | 141 | 73.8 | 4850 | 29.8 / 6.3 | 135 |
+| gpui-kit-fast | 73.2 | 230 | 4.7 / 4.0 | 209 | 76.9 | 240 | 28.8 / 3.8 | 211 |
+
+### What was changed in Quadra
+
+Each its own commit. The in-process figures are the dashboard at 3,000 rows (33,228
+elements), the CPU alone, each binary in turns against the one before it; the machine was
+not at rest for all of them, so they are given as what the turns ranged over.
+
+1. **A new order of children was a search of the list for each child** (2a0edb35), in the
+   node tree and in the layout tree: 4.5 million comparisons in each for a sort of 3,000
+   rows. A sort without a listener 5.0 to 6.8 ms, then 2.4 to 3.6.
+2. **The hit test looked at every row of a long column** (ee3bfb32) to turn away those
+   outside the band its layer is painted for. Where 16 children or more are in a line
+   down their box, the band's are now found by halving (specs/09, "Hit testing"). A
+   refresh of a scroll 0.46 to 0.61 ms, then 0.03 to 0.05; the hover of a row 0.18 ms,
+   then 0.06; the toggle 0.45, then 0.19. Nothing is kept but whether a node's children
+   are such a line, looked at once after a layout.
+3. **A row of a keyed list is a node for a listener** (ae55484a), as the content of a
+   scroll is, unless it has a role: a sort tells the rows and not the texts in them
+   (3,000 nodes without a name where 15,000 texts were), and so does anything that
+   moves the table. With a listener: the toggle, which moves the table, 3.0 to 4.6 ms,
+   then 0.4 to 0.6; a sort 13.2 to 18.5, then 9.8 to 12.9; a status 14.7 to 22.2, then
+   13.4 to 18.0. The role is `Role::Moved` now (`Role::Scrolled` before): a breaking
+   change, as that role's coming was (5db02675). A page that is made has 3,000 nodes
+   more to tell; that did not show in what its turns ranged over.
+4. **An update asked each node many times what tells its changes** (dc859d51): every change
+   asked every node above it, up to the window, and a text asked each row and scroll
+   above it what it means. Found by timing the parts of an update in place, after the
+   sort's gain in 3 was smaller than its count of nodes promised. The parts (finding
+   what tells the changes, the walk, the listener's nodes kept): the overview made
+   again 17.9, 10.8 and 3.2 ms, then 10.6, 10.9 and 1.8; the search 21.1, 15.2 and 1.6,
+   then 12.1, 12.9 and 1.0; a sort 0.7, 4.9 and 1.0, then 0.6, 4.3 and 0.5.
+
+### What is left
+
+- **The walk of an update** is now most of what a listener costs a sort (4.3 of 5.4 ms)
+  and a third of a page that is made (11 ms): it enters every box under the node it
+  tells, some 100 ns a box. Where in a box that goes was not taken apart.
+- **A sort from outside** is 14.7 ms, where it costs the tree some 2.5 ms and telling a listener some 5.5:
+  the rest is the adapter's part of 3,000 nodes, and the frame.
+- **A page that is made** is still what grows fastest (the messages 110 ms, the
+  overview 120 at 3,000 rows from outside).
+- **The paint walk** tries each child of a long column against the band as the hit test
+  did (some 25 ns a row, when a scroll passes its band): the same search would do.
+- **The virtual list** pays a little for the two first changes, from inside (the base
+  and the last binary in turns, twice each, at 10,000 and at 1,000,000 rows): a refresh
+  of a scroll 0.018 to 0.021 ms, then 0.021 to 0.023; its rows are a new list of
+  children at every recycle, and the hit test looks at its line of them again after
+  each layout. Quadra's list cells from outside were not measured with the last binary.
+- Not measured this day: the resize storm; a response timed by the system's event
+  tracing (it needs elevation).
+
+### The wait of moves, with the display on
+
+The night left open what the wait of moves saves on a display that refreshes (its fix 4:
+moves alone are told to a listener when they rest), and whether its 7 ms on a page in the
+rig is real. The last binary's real window at 3,000 rows, from outside, with the wait and
+without it (`DASHBOARD_REST=0`) in turns, twice each, from 10:57 to 11:05:
+
+| | With the wait | Without |
+|---|---|---|
+| A second of scrolling (ms) | 43.8, 59.5 | 91.6, 78.2 |
+| The messages page, and back (ms) | 104.1 / 108.5, 99.4 / 105.7 | 101.8 / 107.7, 102.1 / 109.1 |
+| The overview, and back (ms) | 105.6 / 100.6, 105.4 / 98.6 | 105.0 / 101.9, 109.6 / 102.0 |
+| A sort (ms) | 15.5, 16.6 | 16.9, 13.1 |
+
+So it saves some 20 to 45 ms of a second of scrolling, a third to a half of it, and costs
+a page nothing that shows: the 7 ms of the rig are not in the real window. It stays.
+
 ## 2026-12-04 — gui-bench on Windows: six apps on this machine (on 5db02675)
 
 The user's request (2026-12-03, for the night): the whole of gui-bench on Windows, measured
@@ -94,8 +389,9 @@ seconds long (below).
 | The resize storm | – | Not measured |
 
 **The night's conditions, which a reader must know.** The run was unattended: the display
-was off (the desktop's compositor made one refresh a second, where it makes 60 with the
-display on) and nothing was verified by eye. What an app draws is paced by the compositor:
+was off (the harness read one refresh a second from the compositor's own count, which
+the day's entry above found says nothing: it reads the same with the display on) and
+nothing was verified by eye. What an app draws is paced by the compositor:
 its frames then come up to two seconds after an input, in pieces, and a present may block
 for a quarter of a second. So a sample here is the processor the process used in the two
 seconds after the input and until it rested, less what it uses idle in that time, and the

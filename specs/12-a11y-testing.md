@@ -97,7 +97,7 @@ semantic children attach to the nearest semantic ancestor.
   places it was sent up to the same.
 - **Moves wait until they rest.** What only moved (a layout moved rects, a layer its
   offset: places and nothing else) can still be many nodes where boxes that say nothing
-  hold them (the rows of a table written as plain boxes: 15,000 nodes cost the tree 10 ms
+  hold them (the texts of a table whose rows are plain boxes and no keyed list's: 15,000 nodes cost the tree 10 ms
   and the adapter more than twice that), and a layout that animates, or a window that is
   resized, moves them every frame. So a window holds moves back while they keep coming and tells them once none has
   come for 100 ms, or a second after the first of them where they never rest (a layout

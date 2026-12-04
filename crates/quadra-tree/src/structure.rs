@@ -9,6 +9,14 @@ use crate::tree::Tree;
 impl Tree {
     /// Sets the ordered children of `parent`. A child that had another parent leaves it.
     pub fn set_children(&mut self, parent: NodeId, children: &[NodeId]) {
+        if self.node(parent).children != children {
+            self.give_children(parent, children.to_vec());
+        }
+    }
+
+    /// [`Tree::set_children`] with a list the tree keeps as it is given, where setting them
+    /// copies it: what mounts a box has made the list for this alone.
+    pub fn give_children(&mut self, parent: NodeId, children: Vec<NodeId>) {
         if self.node(parent).children == children {
             return;
         }
@@ -25,7 +33,7 @@ impl Tree {
                 }
             }
         }
-        for &child in children {
+        for &child in &children {
             let was = self.node(child).parent;
             if was == Some(parent) {
                 continue;
@@ -50,9 +58,9 @@ impl Tree {
                 self.theme_moved(child); // it may be under another theme now
             }
         }
-        self.nodes[parent.index as usize].children = children.to_vec();
         let layouts: Vec<_> = children.iter().map(|c| self.nodes[c.index as usize].layout).collect();
-        self.layout.set_children(self.nodes[parent.index as usize].layout, &layouts);
+        self.nodes[parent.index as usize].children = children;
+        self.layout.give_children(self.nodes[parent.index as usize].layout, layouts);
         self.relayout = true;
         self.mark(parent, flag::RELIST);
         self.semantics_changed(parent);

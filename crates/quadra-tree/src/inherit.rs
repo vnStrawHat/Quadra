@@ -221,13 +221,17 @@ impl Tree {
         }
         // Which values changed: only texts that have them from this node are touched.
         let changed = old.differs(&values);
-        node.text = values.is_set().then(|| Box::new(values));
+        match &mut node.text {
+            Some(own) if values.is_set() => **own = values, // the box it has, written over
+            own => *own = values.is_set().then(|| Box::new(values)),
+        }
         self.text_epoch += 1;
         // The values of the window's root hold in the overlays too.
         let above: Vec<NodeId> = if self.root == Some(id) { self.overlays().collect() } else { Vec::new() };
-        let mut under: Vec<(NodeId, u16)> =
-            std::iter::once(id).chain(above).map(|at| (at, changed)).collect();
-        while let Some((at, changed)) = under.pop() {
+        // The node first, and no list for it: a text with nothing under it makes none.
+        let mut under: Vec<(NodeId, u16)> = above.into_iter().map(|at| (at, changed)).collect();
+        let mut first = Some((id, changed));
+        while let Some((at, changed)) = first.take().or_else(|| under.pop()) {
             let node = &self.nodes[at.index as usize];
             // A node on the way that says a value itself keeps it, with what is under it.
             let own = node.text.as_deref().filter(|_| at != id).map_or(0, TextValues::set_bits);

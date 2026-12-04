@@ -265,7 +265,7 @@ impl View for Div {
             cx.tree.patch_style(id, role);
         }
         let children: Vec<NodeId> = self.children.into_iter().map(|child| child.mount(cx)).collect();
-        cx.tree.set_children(id, &children);
+        cx.tree.give_children(id, children);
         for bind in self.binders {
             bind(id, &cx.handle);
         }

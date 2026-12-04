@@ -119,7 +119,7 @@ fn reconcile<T, K, V>(
         cx.tree.remove(gone.node);
     }
     let nodes: Vec<NodeId> = next.iter().map(|r| r.node).collect();
-    cx.tree.set_children(container, &nodes);
+    cx.tree.give_children(container, nodes);
     *rows.borrow_mut() = next;
 }
 

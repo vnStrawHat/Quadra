@@ -76,6 +76,16 @@ pub struct LayoutTree {
     changes: Vec<RectChange>,
 }
 
+thread_local! {
+    /// The style that says nothing: many nodes have it (a text, a box around one thing), and
+    /// they share it. A style is replaced and never written to, so sharing one is not seen.
+    static PLAIN: Rc<Style> = Rc::new(Style::default());
+}
+
+fn shared(style: Style) -> Rc<Style> {
+    PLAIN.with(|plain| if **plain == style { plain.clone() } else { Rc::new(style) })
+}
+
 impl LayoutTree {
     pub fn new() -> LayoutTree {
         LayoutTree::default()
@@ -93,7 +103,7 @@ impl LayoutTree {
 
     fn add(&mut self, style: Style, leaf: bool) -> LayoutId {
         let node = Node {
-            style: Rc::new(style),
+            style: shared(style),
             children: Vec::new(),
             parent: None,
             leaf,
@@ -140,6 +150,13 @@ impl LayoutTree {
 
     /// Sets the ordered children of `parent`. A child that had another parent leaves it.
     pub fn set_children(&mut self, parent: LayoutId, children: &[LayoutId]) {
+        if self.node(parent).children != children {
+            self.give_children(parent, children.to_vec());
+        }
+    }
+
+    /// [`LayoutTree::set_children`] with a list the tree keeps as it is given.
+    pub fn give_children(&mut self, parent: LayoutId, children: Vec<LayoutId>) {
         if self.node(parent).children == children {
             return;
         }
@@ -148,7 +165,7 @@ impl LayoutTree {
         for child in std::mem::take(&mut self.nodes[parent.index()].children) {
             self.nodes[child.index()].parent = None;
         }
-        for &child in children {
+        for &child in &children {
             let was = self.node(child).parent;
             if let Some(other) = was
                 && other != parent
@@ -158,7 +175,7 @@ impl LayoutTree {
             }
             self.nodes[child.index()].parent = Some(parent);
         }
-        self.nodes[parent.index()].children = children.to_vec();
+        self.nodes[parent.index()].children = children;
         self.mark(parent, false);
     }
 
@@ -169,7 +186,7 @@ impl LayoutTree {
             return;
         }
         let item_changed = !old.same_as_item(&style);
-        self.nodes[id.index()].style = Rc::new(style);
+        self.nodes[id.index()].style = shared(style);
         self.mark(id, item_changed);
     }
 

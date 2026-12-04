@@ -259,6 +259,7 @@ impl Tree {
 
     fn lay_out(&mut self) {
         let Some(root) = self.root.filter(|_| std::mem::take(&mut self.relayout)) else { return };
+        self.input.lines.get_mut().clear(); // rects move: the hit test looks at its lines again
         let root = self.nodes[root.index as usize].layout;
         let above: Vec<_> = self.overlays().map(|o| self.nodes[o.index as usize].layout).collect();
         {

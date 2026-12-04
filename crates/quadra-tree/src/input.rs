@@ -151,6 +151,8 @@ pub(crate) struct InputState {
     pub capture: Option<NodeId>,
     /// The last click: when, where, which button, and its count.
     pub last_click: Option<(Instant, Point, MouseButton, u8)>,
+    /// What the hit test found of long lines of children since the last layout.
+    pub lines: crate::hit::Lines,
 }
 
 impl Tree {

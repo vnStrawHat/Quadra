@@ -1,5 +1,10 @@
 //! Finding the node under a point (specs/09, "Hit testing"), over the tree as it was laid out.
-//! Nothing is prepared per frame for it.
+//! Nothing is prepared per frame for it; what it finds of long lines of children it keeps
+//! until a layout.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::ops::Range;
 
 use quadra_layout::{Display, Overflow};
 use quadra_prim::{Corners, Point, Rect, Size};
@@ -7,6 +12,13 @@ use quadra_prim::{Corners, Point, Rect, Size};
 use crate::node::NodeId;
 use crate::own::outside;
 use crate::tree::Tree;
+
+/// From this many children on, those in a line are searched and not tried one by one.
+const LONG: usize = 16;
+
+/// By node index, whether a node's children are in a line down its box, as found since
+/// the last layout (`Tree::in_line`).
+pub(crate) type Lines = RefCell<HashMap<u32, bool>>;
 
 /// Where a walk is in its layer: the band the layer is painted for, if it culls, and the
 /// layer-space origin of the node's parent.
@@ -58,8 +70,47 @@ impl Tree {
             return None;
         }
         let under = Place { band: place.band, origin: placed.origin() };
-        let hit = node.children.iter().rev().find_map(|&child| self.hit(child, local, under));
+        let near = &node.children[self.near(id, under)];
+        let hit = near.iter().rev().find_map(|&child| self.hit(child, local, under));
         hit.or(inside.then_some(id))
+    }
+
+    /// The children of `id` that a band can hold, `place` being theirs: all of them, or, of
+    /// a long line of them, those from the first that ends below the band's top to the last
+    /// that starts above its bottom, found by halving. The others are those `hit` turns
+    /// away one by one, so a column of thousands of rows costs a hit its few dozen near
+    /// what shows and not a look at each.
+    fn near(&self, id: NodeId, place: Place) -> Range<usize> {
+        let children = &self.nodes[id.index as usize].children;
+        // While a layout is due the rects are those of another order of the children.
+        let line = children.len() >= LONG && !self.relayout && self.in_line(id);
+        let Some(band) = place.band.filter(|_| line) else { return 0..children.len() };
+        let rect = |child: &NodeId| self.layout.rect(self.nodes[child.index as usize].layout);
+        let (top, bottom) = (band.y - place.origin.y, band.bottom() - place.origin.y);
+        let from = children.partition_point(|child| rect(child).bottom() <= top);
+        let to = children.partition_point(|child| rect(child).y < bottom);
+        from..to.max(from)
+    }
+
+    /// Whether the children of `id` are in a line down its box: each one's top and bottom
+    /// at or below those of the one before, so that those a band holds are a run of them,
+    /// and none a layer, which is placed by more than its rect. Looked at once a layout
+    /// (`lay_out` forgets it, and so does a child that becomes a layer or stops being one).
+    fn in_line(&self, id: NodeId) -> bool {
+        let found = || {
+            let child = |child: &NodeId| &self.nodes[child.index as usize];
+            let children = &self.nodes[id.index as usize].children;
+            let rects: Vec<Rect> = children.iter().map(|c| self.layout.rect(child(c).layout)).collect();
+            children.iter().all(|c| child(c).layer.is_none())
+                && rects.windows(2).all(|two| two[0].y <= two[1].y && two[0].bottom() <= two[1].bottom())
+        };
+        let known = self.input.lines.borrow().get(&id.index).copied();
+        debug_assert!(known.is_none_or(|known| known == found()), "a line that was not forgotten");
+        known.unwrap_or_else(|| {
+            let line = found();
+            self.input.lines.borrow_mut().insert(id.index, line);
+            line
+        })
     }
 }
 

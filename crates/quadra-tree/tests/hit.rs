@@ -81,3 +81,32 @@ fn what_reaches_out_of_its_row_is_hit_beside_the_row() {
     w.frame();
     assert_eq!(w.tree.hit_test(Point::new(190.0, 12.0)), Some(bar));
 }
+
+#[test]
+fn rows_put_in_another_order_are_hit_where_they_show() {
+    let (mut w, mut rows, _, content) = list(2000);
+    let at = Point::new(100.0, 50.0);
+    assert_eq!(w.tree.hit_test(at), Some(rows[2]));
+    rows.reverse();
+    w.tree.set_children(content, &rows);
+    // Until the layout every row is where it was: the third of before, now the third from
+    // the end. After it the third is there.
+    assert_eq!(w.tree.hit_test(at), Some(rows[1997]));
+    w.frame();
+    assert_eq!(w.tree.hit_test(at), Some(rows[2]));
+}
+
+#[test]
+fn a_row_that_becomes_a_layer_is_hit_where_the_layer_is() {
+    let (mut w, rows, _, _) = list(2000);
+    let at = Point::new(100.0, 50.0);
+    assert_eq!(w.tree.hit_test(at), Some(rows[2]));
+    // A row far from the band, lifted over the third: a layer is not where its rect is.
+    w.tree.make_layer(rows[900], false);
+    w.tree.set_layer_offset(rows[900], Point::new(0.0, -898.0 * ROW));
+    assert_eq!(w.tree.hit_test(at), Some(rows[900]));
+    w.frame();
+    assert_eq!(w.tree.hit_test(at), Some(rows[900]));
+    w.tree.remove_layer(rows[900]);
+    assert_eq!(w.tree.hit_test(at), Some(rows[2]));
+}

@@ -74,6 +74,7 @@ impl Tree {
             Some(Box::new(LayerState { clip_to_parent, ..LayerState::new(layer) }));
         // Its instances leave the parent's list for a marker, and are painted into the layer.
         self.mark(id, flag::PAINT | flag::SUBTREE | flag::RELIST);
+        self.input.lines.get_mut().clear(); // a layer is hit by more than its rect
         self.recompose.push(id);
     }
 
@@ -88,6 +89,7 @@ impl Tree {
             self.semantics_moved(id); // what is under it is back where it is laid out
         }
         // Nothing of it is in the parent's list but the marker.
+        self.input.lines.get_mut().clear();
         let node = &mut self.nodes[id.index as usize];
         (node.len, node.own) = (0, 0);
         self.mark(id, flag::PAINT | flag::SUBTREE | flag::RELIST);

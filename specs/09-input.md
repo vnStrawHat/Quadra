@@ -21,11 +21,18 @@ included. The band is the one the next paint will use: the layer's own while tha
 the part that shows, the one around that part once the layer has scrolled past it, so that
 a list that jumped is hit where it will be drawn.
 
-The cost is the depth of the tree times the children scanned at each level, and what is
+The cost is the depth of the tree times the children tried at each level, and what is
 inside the band walked whole: a child may reach outside its parent, so a parent the point is
-outside is still entered. A scroll of thousands of rows scans its rows (a comparison each)
-and walks the few dozen near the part that shows; before the band was used it walked every
-node of every row, some 4 ms an event at 45,000 nodes (docs/benchmarks.md, 2026-12-03).
+outside is still entered. Of a long line of children the band's are found by halving, and
+no other is looked at: 16 children or more, each one's top and bottom at or below those of
+the one before and none a layer (a layer is placed by more than its rect), which is what
+the rows of a column are. Whether a node's children are such a line is looked at once
+after a layout, when a hit first asks, and again when one of them becomes a layer or
+stops being one; while a layout is due every child is tried, as the rects are then those
+of another order. So a scroll of thousands of rows walks the few dozen near the part that
+shows. Before the band was used it walked every node of every row, some 4 ms an event at
+45,000 nodes; with the band and a look at every row, 0.15 ms at 3,000 rows
+(docs/benchmarks.md, 2026-12-03 and 2026-12-04).
 
 Hit testing uses layout rects and layer transforms, so it always agrees with what was drawn in
 the last frame, including scrolled and transformed content.

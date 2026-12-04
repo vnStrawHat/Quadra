@@ -13,6 +13,9 @@ pub(crate) struct Slots {
     pub free: Vec<u32>,
     /// Removed and not buried: the tops of what was removed; what is under one is found
     /// through it.
+    // ponytail: no slot is taken again before it is buried, so a loop that removes and
+    // makes nodes without ever giving its timer a turn grows `nodes`. If that is ever seen:
+    // bury some in `Tree::add` when `free` is empty.
     dead: Vec<u32>,
     /// How many nodes that is, those under the tops counted.
     pub waiting: usize,

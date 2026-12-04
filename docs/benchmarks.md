@@ -151,8 +151,66 @@ other cuts came after and are not in these): a search cleared, update 24.7 to 27
 29.6, then 25.5 to 25.9, and layout 23 to 23.3, then 21.2 to 21.6; the messages made,
 layout 35.4 to 37, then 30.5 to 30.7.
 
-Not measured from outside: the outside harness wants the machine quiet, and the display
-on for the pictures.
+From outside the binary of 850186f4 was measured once at 3,000 rows, later, with the
+machine in use and input posted (no real pointer): a filter 29.1 ms of processor, a sort
+15.5, a search 35.8 and 92.1 back, the messages made 88.9 and 98.6 back, the overview
+100.9 and 90.4 back. The morning's figures of dc859d51 beside them (24.0, 14.7, 39.5 and
+111, 110, 120) were of a quieter machine: the pages and the search cleared are the lower
+for the cuts, the rest is within what the day's use of the machine moves.
+
+### The rows that leave: taken out at once, dropped after the frame (on b5af80f6)
+
+A search typed is rows that leave: at 3,000 rows 15 to 19 ms of the update pass, and
+nothing else in the frame. From outside its cost grows with the rows (the morning's run:
+1.7, 3.9, 12.2 and 35.7 ms of processor at 30, 300, 1,000 and 3,000). Two things were in
+it.
+
+1. **The drops.** Removing a node dropped what it held in the frame: its widget, with a
+   text's paragraph and tiles, its handlers and its lists, seven tenths of a removal. A
+   removed node is now gone at once for everything that asks (no handle finds it, its
+   scope ends, its layer leaves the scene, its layout nodes are freed), and what it held
+   waits, with its slot, for `Tree::bury`. The app buries after the frame is shown, on the
+   turns of a timer of no delay, which the OS gives a turn when no input and no painting
+   waits: 8 ms a turn.
+2. **A search of the list for each row.** `Tree::remove` takes a node out of its
+   parent's list and the layout tree out of its own: for the rows of a keyed list that
+   are gone, a search of 3,000 for each of 2,990, in both trees. With the drops out of
+   the frame that was nearly two fifths of what was left (a timer around the parts of a
+   removal, over a run: 23.5 and some 29 of 137 ms). They leave at once now
+   (`Tree::remove_children` in both trees): the list is gone through once.
+
+In process, the CPU alone, 3,000 rows, the binary of 850186f4 and of this commit in turns
+(five turns, three with a listener; the median of a run's samples; the machine was in
+use, so the ranges are wide). The rig times the response, then lets the timer's turns
+pass and times them apart:
+
+| ms | Response before | Response after | Dropped after the frame |
+|---|---|---|---|
+| A search typed: 2,990 rows leave | 14.5 to 19.4 | 4.6 to 6.1 | 8.3 to 11.1 |
+| A filter: the rows of one status leave | 5.7 to 7.0 | 2.5 to 3.5 | 1.6 to 2.6 |
+| A search typed, with a listener | 19.4 to 20.3 | 6.2 to 7.2 | 9.1 to 11.1 |
+| A filter, with a listener | 9.1 to 10.7 | 6.1 to 6.3 | 1.9 to 2.1 |
+| The messages made: the overview leaves | 64 to 74 | 54 to 62 | 14 to 17 |
+| The overview made: the messages leave | 59 to 72 | 60 to 70 | 17 to 20 |
+
+The work is the same, moved: response and drops together are what the response was (a
+search 13 to 17 ms). **From outside the figure does not fall**, and was not expected to:
+the harness counts the processor until the app rests, and the drops are in the count. A
+search typed, four turns each: 32.4 to 34.4 ms before (and one turn at 41.1), 34.4 to
+35.9 after; a filter 25.7 to 26.1 (one at 31.7), then 25.2 to 25.7 (one at 29.6). What
+changed is when the picture is there, which that harness
+does not time.
+
+**The length of a slice** was measured from outside, with the length set by hand in one
+binary (three turns, the search typed): 2 ms a turn 42.8 to 45.0 ms of processor, 8 ms
+35.4 to 36.1, all at once 33.9 to 35.2, where the binary before took 34.3 to 34.7. A turn
+of the loop is not free: at 2 ms the turns themselves were a quarter of the cost. At
+8 ms, half a refresh, an input that arrives while a slice runs waits no longer than that.
+
+What is left in the frame of a search typed, some 5 ms: the scopes of the rows ended
+(their signals and bindings), the walk that marks 45,000 nodes gone, and the layout
+tree's nodes freed. Not measured: the time from the key to the picture in a real window
+(it needs the system's event tracing, and elevation).
 
 ### The allocator itself, as an experiment
 

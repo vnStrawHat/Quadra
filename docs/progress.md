@@ -251,9 +251,18 @@ a text's values are boxed once, a paragraph is the one keeper of its text, keeps
 of runs when it has none, and makes its lists once at the size of the text (specs/04,
 08, 14). An order of the dashboard asks for 111 blocks where it asked for 172, the
 overview made for 304,605; in process a page that is made went from 54 to 57 ms to 45 to
-47, a search typed from 16.4 to 15, a filter from 5.3 to 4.9. Not done: a measure from
-outside (the machine was in use); another allocator for the apps, which an experiment
-put at a quarter of a page more and is the user's decision.
+47, a search typed from 16.4 to 15, a filter from 5.3 to 4.9. Not done: another allocator
+for the apps, which an experiment put at a quarter of a page more and is the user's
+decision.
+
+Then the rows that leave (the user's choice among three ways): a removed node is gone at
+once and what it held is dropped after the frame is shown, 8 ms a turn of an idle loop
+(`Tree::bury`; specs/04, 10), and the rows of a keyed list that are gone leave their list
+at once, where each searched it in both trees (`remove_children`). The response to a
+search typed that takes 2,990 rows out went from 14.5 to 19.4 ms to 4.6 to 6.1 in
+process, with 8 to 11 ms of drops after it; from outside, where the processor is counted
+until the app rests, the figure is what it was (34 to 36 ms). Breaking for who runs a
+tree's frames without `App` or the test harness: `Tree::bury` is theirs to call.
 
 ### A scroll and a sort (2026-12-04)
 

@@ -43,9 +43,10 @@ pub enum Role {
     Tree,
     TreeItem,
     ScrollView,
-    /// What a scroll moves. It says nothing to a user: it is a node so that a scroll changes
-    /// the place of one node, and not of every node under it.
-    Scrolled,
+    /// What moves as one: the content of a scroll, a row of a keyed list. It says nothing to
+    /// a user: it is a node so that its move changes the place of one node, and not of
+    /// every node under it.
+    Moved,
 }
 
 impl Role {
@@ -244,7 +245,7 @@ pub fn snapshot(nodes: &[SemanticNode], root: u64) -> String {
     fn line(nodes: &[SemanticNode], id: u64, depth: usize, out: &mut String) {
         let Some(node) = nodes.iter().find(|n| n.id == id) else { return };
         let s = &node.semantics;
-        if s.role == Role::Scrolled {
+        if s.role == Role::Moved {
             // It says nothing: what it holds is read as held by the node around it.
             return node.children.iter().for_each(|&child| line(nodes, child, depth, out));
         }

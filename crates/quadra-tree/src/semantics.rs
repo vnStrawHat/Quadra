@@ -114,7 +114,7 @@ impl Tree {
             return;
         }
         // What a scroll moves is no node inside a node that its texts name.
-        if says.role == Role::None || (says.role == Role::Scrolled && named.is_some()) {
+        if says.role == Role::None || (says.role == Role::Moved && named.is_some()) {
             for &child in &node.children {
                 self.describe(child, named.as_deref_mut(), held, out, how);
             }
@@ -157,7 +157,7 @@ impl Tree {
     /// Whether a node is one of the semantic tree, and not skipped or part of a name.
     pub(crate) fn means(&self, id: NodeId) -> bool {
         let says = self.meaning(id);
-        let part = matches!(says.role, Role::Text | Role::Scrolled) && self.names_its_parent(id);
+        let part = matches!(says.role, Role::Text | Role::Moved) && self.names_its_parent(id);
         says.role != Role::None && !part
     }
 
@@ -192,7 +192,7 @@ impl Tree {
         let focus = self.focus.filter(|&id| self.active && self.is_alive(id))?;
         let mut at = self.semantic_around(focus, false)?;
         // What only says where things are does not have the focus: the node around it has.
-        while self.meaning(at).role == Role::Scrolled
+        while self.meaning(at).role == Role::Moved
             && let Some(up) = self.above(at).and_then(|up| self.semantic_around(up, false))
         {
             at = up;
@@ -224,7 +224,7 @@ impl Tree {
     fn names_its_parent(&self, text: NodeId) -> bool {
         let around = std::iter::successors(self.above(text), |&at| self.above(at));
         let says =
-            around.map(|at| self.meaning(at)).find(|says| !matches!(says.role, Role::None | Role::Scrolled));
+            around.map(|at| self.meaning(at)).find(|says| !matches!(says.role, Role::None | Role::Moved));
         says.is_some_and(|says| says.name.is_empty() && says.role.named_by_content())
     }
 

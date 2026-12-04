@@ -37,7 +37,7 @@ fn random_changes_always_match_a_paint_from_scratch() {
         w.tree.set_root(root);
         w.frame();
         // A listener follows along: what it is sent must always add up to the semantic tree.
-        const ROLES: [Role; 5] = [Role::None, Role::Group, Role::Button, Role::ListItem, Role::Scrolled];
+        const ROLES: [Role; 5] = [Role::None, Role::Group, Role::Button, Role::ListItem, Role::Moved];
         let mut listener = Mirror::default();
         w.tree.set_active(true);
         w.tree.listen(true);

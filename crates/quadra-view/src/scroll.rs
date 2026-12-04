@@ -56,7 +56,7 @@ pub fn scroll<V: View + 'static>(scroll_y: Signal<f32>, content: V) -> Region {
             }
         });
         let content = content.mount(cx);
-        says_scrolled(cx.tree, content);
+        says_moved(cx.tree, content);
         cx.tree.make_layer(content, true);
         cx.tree.cull_layer(content);
         let (outer, inner) = (cx.tree.size_signal(viewport), cx.tree.size_signal(content));
@@ -110,7 +110,7 @@ fn strip<V: View + 'static>(scroll_x: Signal<f32>, content: V, plain_wheel: bool
         let content = content.mount(cx);
         let fills = quadra_layout::Style { grow: 1.0, shrink: 0.0, ..cx.tree.layout_style(content).clone() };
         cx.tree.set_layout_style(content, fills);
-        says_scrolled(cx.tree, content);
+        says_moved(cx.tree, content);
         cx.tree.make_layer(content, true);
         let (outer, inner) = (cx.tree.size_signal(viewport), cx.tree.size_signal(content));
         let end = memo(move || (inner.get().width - outer.get().width).max(0.0));
@@ -172,10 +172,11 @@ pub fn sideways_bar(content: Div, scroll: Signal<f32>, end: impl Fn(f32) -> f32 
     })
 }
 
-/// What a scroll moves is a node for a reader (specs/12, "A place is given from the node
-/// around"), unless it says itself what it is: a scroll then tells the place of one node.
-pub(crate) fn says_scrolled(tree: &mut Tree, content: NodeId) {
+/// What moves as one (a scroll's content, a keyed list's row) is a node for a listener
+/// (specs/12, "A place is given from the node around"), unless it says itself what it is:
+/// its move then tells the place of one node.
+pub(crate) fn says_moved(tree: &mut Tree, content: NodeId) {
     if tree.meaning(content).role == Role::None {
-        tree.update_semantics(content, |says| says.role = Role::Scrolled);
+        tree.update_semantics(content, |says| says.role = Role::Moved);
     }
 }

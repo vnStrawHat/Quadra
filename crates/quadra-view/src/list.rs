@@ -22,7 +22,7 @@ use self::rows::List;
 use crate::div::Div;
 use crate::div::div;
 use crate::flow::Region;
-use crate::scroll::{reveals, says_scrolled, wheel_scrolls};
+use crate::scroll::{reveals, says_moved, wheel_scrolls};
 use crate::scrollbar::{self, Scrolled};
 use crate::view::{MountCx, View};
 use crate::window::TextScale;
@@ -125,7 +125,7 @@ fn list<V: View + 'static>(
         };
         tree.set_layout_style(viewport, scrolls);
         let content = tree.insert(Style::default());
-        says_scrolled(tree, content);
+        says_moved(tree, content);
         tree.make_layer(content, true);
         tree.set_children(viewport, &[content]);
 

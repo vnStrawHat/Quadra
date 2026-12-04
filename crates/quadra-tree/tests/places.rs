@@ -31,7 +31,7 @@ fn a_scroll_tells_a_listener_the_place_of_one_node() {
     let port = w.column(&[content]);
     let root = w.column(&[above, port]);
     w.tree.update_semantics(port, |says| says.role = Role::ScrollView);
-    w.tree.update_semantics(content, |says| says.role = Role::Scrolled);
+    w.tree.update_semantics(content, |says| says.role = Role::Moved);
     w.tree.make_layer(content, true);
     w.tree.set_root(root);
     let mut listener = listening(&mut w);
@@ -41,7 +41,7 @@ fn a_scroll_tells_a_listener_the_place_of_one_node() {
     let update = w.tree.take_semantic_update().unwrap();
     // What scrolls, 30 px above the corner of the scroll that holds it; no row.
     let told: Vec<(Role, Rect)> = update.nodes.iter().map(|n| (n.semantics.role, n.bounds)).collect();
-    assert_eq!(told, [(Role::Scrolled, Rect::new(0.0, -30.0, 800.0, 280.0))]);
+    assert_eq!(told, [(Role::Moved, Rect::new(0.0, -30.0, 800.0, 280.0))]);
     listener.apply(update).unwrap();
     // The listener adds the places up: every row is where it is in the window, 30 px up.
     let tree = sorted(w.tree.semantic_tree().nodes);
@@ -103,11 +103,11 @@ fn what_scrolls_in_a_button_is_a_node_once_the_button_has_a_name() {
     let button = w.column(&[above, scrolled]);
     let root = w.column(&[button]);
     w.tree.update_semantics(leaf, |says| (says.role, says.name) = (Role::Group, "leaf".into()));
-    w.tree.update_semantics(scrolled, |says| says.role = Role::Scrolled);
+    w.tree.update_semantics(scrolled, |says| says.role = Role::Moved);
     w.tree.update_semantics(button, |says| says.role = Role::Button);
     w.tree.set_root(root);
     let mut listener = listening(&mut w);
-    let scrolls = |nodes: &[SemanticNode]| nodes.iter().any(|n| n.semantics.role == Role::Scrolled);
+    let scrolls = |nodes: &[SemanticNode]| nodes.iter().any(|n| n.semantics.role == Role::Moved);
     assert!(!scrolls(&listener.nodes()), "its texts name the button: it is no node");
     for name in ["Save", "", "Save"] {
         // Named, the button holds what scrolls as a node, and the group is placed from it.

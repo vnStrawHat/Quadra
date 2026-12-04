@@ -6,7 +6,7 @@ use quadra_platform::{Key, Mods};
 use quadra_reactive::{Signal, signal};
 use quadra_testing::Harness;
 use quadra_tree::{Mirror, Role, SemanticAction};
-use quadra_view::{Place, column, div, overlay, row, scroll, show, text, text_input};
+use quadra_view::{Place, column, div, each, overlay, row, scroll, show, text, text_input};
 
 struct Form {
     h: Harness,
@@ -246,4 +246,35 @@ fn an_inert_box_shows_but_no_reader_press_or_tab_reaches_it() {
     inert.set(false);
     follow(&mut mirror, &mut h);
     assert!(mirror.nodes().iter().any(|n| n.semantics.name == "Behind"));
+}
+
+#[test]
+fn a_keyed_list_in_another_order_tells_a_listener_its_rows_and_not_what_they_hold() {
+    let order = signal(vec![0u32, 1, 2, 3]);
+    let mut h = Harness::new();
+    h.mount(move || {
+        let line = |n: Signal<u32>| {
+            row().height(20.0).child(text(format!("Order {}", n.get_untracked()))).child(text("paid"))
+        };
+        column().child(each(move || order.get(), |n| *n, line))
+    });
+    let mut mirror = Mirror::default();
+    h.tree.listen(true);
+    follow(&mut mirror, &mut h);
+    let read = h.semantics();
+
+    order.set(vec![3, 2, 1, 0]);
+    h.frame();
+    let update = h.tree.take_semantic_update().unwrap();
+    // The four rows at their new places, and what holds them in their new order: no text.
+    let mut roles: Vec<Role> = update.nodes.iter().map(|n| n.semantics.role).collect();
+    roles.sort_by_key(|r| format!("{r:?}"));
+    assert_eq!(roles, [Role::Moved, Role::Moved, Role::Moved, Role::Moved, Role::Window]);
+    mirror.apply(update).unwrap();
+    let mut tree = h.tree.semantic_tree().nodes;
+    tree.sort_by_key(|n| n.id);
+    assert_eq!(mirror.nodes(), tree);
+    // A reader is shown no row: the texts, in their new order.
+    assert_ne!(h.semantics(), read);
+    assert!(!h.semantics().contains("Moved"));
 }

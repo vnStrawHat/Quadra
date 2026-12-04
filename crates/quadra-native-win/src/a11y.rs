@@ -51,7 +51,7 @@ fn role(role: Role) -> accesskit::Role {
         Role::Tree => To::Tree,
         Role::TreeItem => To::TreeItem,
         Role::ScrollView => To::ScrollView,
-        Role::Scrolled => To::GenericContainer, // which a reader is not shown
+        Role::Moved => To::GenericContainer, // which a reader is not shown
     }
 }
 

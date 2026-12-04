@@ -49,7 +49,9 @@ struct Row<T, K> {
 
 /// A keyed list. A row is mounted once per key and keeps its node while the key stays; it
 /// gets its item as a signal, so a changed item updates the row's bindings in place. A change
-/// costs the length of the list: for thousands of rows use a virtual list.
+/// costs the length of the list: for thousands of rows use a virtual list. A row is a node
+/// for a listener to the semantics (`Role::Moved`, unless it has a role): a sort tells the
+/// rows' places, not those of all they hold.
 pub fn each<T, K, V>(
     items: impl Fn() -> Vec<T> + 'static,
     key: impl Fn(&T) -> K + 'static,
@@ -108,6 +110,7 @@ fn reconcile<T, K, V>(
                     (item, row(item).mount(&mut cx))
                 });
                 cx.tree.set_scope(node, scope);
+                crate::scroll::says_moved(cx.tree, node);
                 Row { key, node, item }
             }
         });

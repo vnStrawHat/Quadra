@@ -8,7 +8,7 @@ use quadra_prim::Color;
 use quadra_reactive::signal;
 use quadra_testing::Harness;
 use quadra_tree::{NodeId, PointerInput, Theme, Token};
-use quadra_view::{column, div, text};
+use quadra_view::{column, div, row, text};
 
 const TEXT: Token = Token(0);
 const ACCENT: Token = Token(1);
@@ -120,4 +120,33 @@ fn an_ellipsis_at_the_start_shows_the_dots_and_then_the_end_of_the_words() {
     // After them come the last four letters, none of the first four, and all within the box.
     assert!(start[1..].iter().all(|it| end[..4].iter().all(|first| first.2 != it.2)), "{glyphs:?}");
     assert!(start.iter().all(|it| it.1 < 30.0) && start[4].1 > start[1].1, "{start:?}");
+}
+
+/// A text says what it was given last: before it is shaped, after, when what shapes it
+/// changes and when it is given the words it had.
+#[test]
+fn a_text_says_what_it_was_given_last_whenever_it_is_shaped() {
+    let (words, size) = (signal("one".to_string()), signal(10.0f32));
+    let mut h = Harness::new();
+    h.mount(move || row().text_size(size).child(text(words)).child(text("fixed")));
+    let says = |h: &Harness, name: &str| h.query(|node| node.semantics.name == name).len();
+    assert_eq!(says(&h, "fixed"), 1, "before a frame shaped it");
+    words.set("two".to_string());
+    h.frame();
+    assert_eq!((says(&h, "two"), says(&h, "one"), says(&h, "fixed")), (1, 0, 1));
+    let wide = |h: &mut Harness, name: &str| {
+        let id = h.get_by_text(name).node();
+        h.tree.rect(id).width
+    };
+    let two = wide(&mut h, "two");
+    // Twice the size: shaped again, and the words are the same.
+    size.set(20.0);
+    h.frame();
+    assert_eq!(says(&h, "two"), 1);
+    assert_eq!(wide(&mut h, "two"), two * 2.0);
+    words.set("three".to_string());
+    assert_eq!(says(&h, "two"), 1, "a signal is read at the frame");
+    h.frame();
+    assert_eq!((says(&h, "three"), says(&h, "two")), (1, 0));
+    assert_eq!(wide(&mut h, "three"), two / 3.0 * 5.0 * 2.0);
 }

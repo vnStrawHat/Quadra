@@ -5,8 +5,11 @@ use super::{Kind, Paragraph, PositionedGlyph, Token};
 use crate::grapheme::next_grapheme;
 use crate::system::TextSystem;
 
+fn separator(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n')
+}
+
 fn token_end(bytes: &[u8], i: usize) -> usize {
-    let separator = |b: u8| matches!(b, b' ' | b'\t' | b'\n');
     if separator(bytes[i]) {
         return i + 1;
     }
@@ -23,7 +26,7 @@ impl Paragraph {
             let style = says.over(&self.style);
             self.shaped.push((*end, ts.face_for(&style), style.size, says.advance));
         }
-        self.shaped.push((usize::MAX, ts.face_for(&self.style), self.style.size, None));
+        self.face = ts.face_for(&self.style);
         self.shape(ts);
     }
 
@@ -32,6 +35,13 @@ impl Paragraph {
         self.tokens.clear();
         self.wrapped_at = None;
         let bytes = self.text.as_bytes();
+        // Room taken once and not as they come: a glyph and a caret stop a character, and
+        // the tokens, which are no more than the separators and a word around each.
+        let chars = self.text.chars().count();
+        self.glyphs.reserve_exact(chars);
+        self.stops.clear();
+        self.stops.reserve_exact(chars + 1);
+        self.tokens.reserve_exact(2 * bytes.iter().filter(|&&b| separator(b)).count() + 1);
         // Where each byte's first glyph starts: clusters need not come in order.
         let mut first_x = std::mem::take(&mut ts.firsts);
         first_x.clear();
@@ -50,10 +60,12 @@ impl Paragraph {
             first_x[i] = x;
             // A word that goes over the end of a run is shaped in pieces, a piece a run.
             while at < end && kind != Kind::Newline {
-                while self.shaped[run].0 <= at {
+                while self.shaped.get(run).is_some_and(|shaped| shaped.0 <= at) {
                     run += 1;
                 }
-                let (run_end, face, size, advance) = self.shaped[run];
+                // Past the last run, and in a text without runs: as the style says.
+                let plain = (usize::MAX, self.face, self.style.size, None);
+                let (run_end, face, size, advance) = self.shaped.get(run).copied().unwrap_or(plain);
                 let piece_end = end.min(run_end);
                 if let Some(advance) = advance {
                     // A box: the pen goes past it, and nothing is shaped.
@@ -90,7 +102,6 @@ impl Paragraph {
             i = end;
         }
         // A boundary inside a ligature has no glyph of its own: it takes the stop before it.
-        self.stops.clear();
         let (mut at, mut last) = (0, 0.0);
         while at < bytes.len() {
             if !first_x[at].is_nan() {

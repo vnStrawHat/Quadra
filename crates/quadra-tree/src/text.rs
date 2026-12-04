@@ -12,7 +12,9 @@ use crate::inherit::Inherited;
 use crate::widget::{MeasureCx, PaintCx, Widget};
 
 pub struct Text {
+    /// The text while it `waits` to be shaped; then the paragraph has it, and not this too.
     text: String,
+    waits: bool,
     /// The style and the colours that hold at its node.
     style: TextStyle,
     color: Color,
@@ -40,8 +42,21 @@ impl Text {
         let (text, style, color) = (text.into(), TextStyle::default(), Color::BLACK);
         let (selected, selection) = ((0, 0), Color::TRANSPARENT);
         let (tiles, ellipsis) = (Vec::new(), None);
-        let (paragraph, stale, holds, cut_start) = (None, false, None, false);
-        Text { text, style, color, selection, paragraph, stale, selected, tiles, ellipsis, cut_start, holds }
+        let (paragraph, stale, holds, cut_start, waits) = (None, false, None, false, true);
+        Text {
+            text,
+            waits,
+            style,
+            color,
+            selection,
+            paragraph,
+            stale,
+            selected,
+            tiles,
+            ellipsis,
+            cut_start,
+            holds,
+        }
     }
 
     /// The offset in the text nearest a point from the node's corner.
@@ -52,7 +67,8 @@ impl Text {
 
     /// Starts a selection at an offset, or with `extend` takes the one there is to it.
     pub fn select_to(&mut self, index: usize, extend: bool) {
-        let index = (0..=index.min(self.text.len())).rev().find(|&i| self.text.is_char_boundary(i));
+        let text = self.text();
+        let index = (0..=index.min(text.len())).rev().find(|&i| text.is_char_boundary(i));
         self.selected.1 = index.unwrap_or(0);
         if !extend {
             self.selected.0 = self.selected.1;
@@ -61,11 +77,11 @@ impl Text {
 
     /// Selects the word around an offset, or with `None` everything.
     pub fn select_word(&mut self, around: Option<usize>) {
-        self.selected = (0, self.text.len());
+        self.selected = (0, self.text().len());
         if let Some(index) = around {
             // ponytail: a copy of the text for one double click; the word rules are the
             // edit buffer's.
-            let mut words = EditBuffer::new(self.text.as_str());
+            let mut words = EditBuffer::new(self.text());
             words.select_word(index);
             self.selected = (words.selection().start, words.selection().end);
         }
@@ -74,21 +90,21 @@ impl Text {
     /// The text that is selected.
     pub fn selected(&self) -> &str {
         let (from, to) = (self.selected.0.min(self.selected.1), self.selected.0.max(self.selected.1));
-        &self.text[from..to]
+        &self.text()[from..to]
     }
 
     pub fn text(&self) -> &str {
-        &self.text
+        self.paragraph.as_ref().filter(|_| !self.waits).map_or(&self.text, Paragraph::text)
     }
 
     /// Replaces the text; false when it is equal.
     pub fn set_text(&mut self, text: &str) -> bool {
-        if self.text == text {
+        if self.text() == text {
             return false;
         }
         self.text.clear();
         self.text.push_str(text);
-        (self.stale, self.selected) = (true, (0, 0)); // what was selected is not there any more
+        (self.stale, self.waits, self.selected) = (true, true, (0, 0)); // nothing of it is selected
         true
     }
 }
@@ -102,14 +118,14 @@ impl Widget for Text {
         let paragraph = match &mut self.paragraph {
             Some(paragraph) => {
                 if std::mem::take(&mut self.stale) {
-                    paragraph.set_text(cx.text, &self.text);
+                    _ = std::mem::take(&mut self.waits) && paragraph.set_text(cx.text, &self.text);
                     paragraph.set_style(cx.text, &self.style);
                 }
                 paragraph
             }
             none => {
-                self.stale = false;
-                none.insert(Paragraph::new(cx.text, self.text.as_str(), self.style.clone()))
+                (self.stale, self.waits) = (false, false);
+                none.insert(Paragraph::new(cx.text, std::mem::take(&mut self.text), self.style.clone()))
             }
         };
         let width = known.width.unwrap_or(avail.width);
@@ -162,7 +178,7 @@ impl Widget for Text {
             says.role = Role::Text;
         }
         if says.name.is_empty() {
-            says.name.clone_from(&self.text);
+            self.text().clone_into(&mut says.name);
         }
     }
 }
@@ -233,6 +249,7 @@ pub(crate) fn paint_runs(
         // Baselines sit on whole pixels; along the line a glyph keeps a quarter-pixel phase.
         let baseline = ((top + line.baseline) * scale).round();
         let (glyphs, start) = paragraph.line_glyphs(line);
+        tiles.reserve(glyphs.len()); // once for a line, not as they come
         for g in glyphs {
             let x = (origin.x + g.x - start) * scale;
             let (run, size) = paragraph.run_at(g.cluster as usize);

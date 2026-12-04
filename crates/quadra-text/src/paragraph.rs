@@ -74,8 +74,9 @@ pub struct Paragraph {
     /// all of the text is as the style says.
     runs: Vec<(usize, Shaping)>,
     /// Where each run ends, the face and the size it was shaped with, and how wide it is
-    /// when it is a box; the last one never ends.
+    /// when it is a box. What comes after the last has `face`, the style's, at its size.
     shaped: Vec<(usize, FaceId, f32, Option<f32>)>,
+    face: FaceId,
     glyphs: Vec<PositionedGlyph>,
     /// Whether the text reads right to left and the level of each byte, when it has a
     /// right-to-left character; then `visual` is the glyphs with each line in visual order.
@@ -112,6 +113,7 @@ impl Paragraph {
             style,
             runs,
             shaped: Vec::new(),
+            face: FaceId::default(),
             glyphs: Vec::new(),
             bidi: None,
             visual: Vec::new(),
@@ -227,6 +229,7 @@ impl Paragraph {
         let line_px = self.style.line_px();
         let bytes = self.text.as_bytes();
         self.lines.clear();
+        self.lines.reserve_exact(ranges.len());
         // The text's baseline in a line, and what reaches further over it or under it: a box,
         // or a run larger than the text, whose line would be as much larger.
         let base = (line_px - self.ascent - self.descent) / 2.0 + self.ascent;

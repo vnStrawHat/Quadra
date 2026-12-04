@@ -37,12 +37,16 @@ MOVE, DOWN, UP, WHEEL, KEYDOWN, KEYUP, CHAR = 0x0200, 0x0201, 0x0202, 0x020A, 0x
 BACKSPACE = 0x08
 
 
-def refreshes():
-    """How many refreshes the desktop's compositor has counted (DWM_TIMING_INFO.cRefresh)."""
-    info = ctypes.create_string_buffer(292)
-    struct.pack_into("<I", info, 0, 292)
-    ctypes.windll.dwmapi.DwmGetCompositionTimingInfo(None, info)
-    return struct.unpack_from("<Q", info, 36)[0]
+def refreshes(seconds=1.0):
+    """How many times in `seconds` the desktop's compositor let a caller through that waits
+    for its next pass (DwmFlush): the display's rate while it is on. The count the compositor
+    keeps itself (DWM_TIMING_INFO.cRefresh) moves once a second on this system whatever the
+    display does, so it is not read."""
+    end, count = time.perf_counter() + seconds, 0
+    while time.perf_counter() < end and count < 1000:  # a call that does not wait says nothing
+        ctypes.windll.dwmapi.DwmFlush()
+        count += 1
+    return count
 
 
 def session():
@@ -53,10 +57,8 @@ def session():
     ok = desktop and user32.GetUserObjectInformationW(desktop, 2, name, 128, ctypes.byref(got))
     last = (w.UINT * 2)(8, 0)
     user32.GetLastInputInfo(ctypes.byref(last))
-    before = refreshes()
-    time.sleep(1.0)
     return {"desktop": name.value if ok else "locked", "idle_s": (kernel32.GetTickCount() - last[1]) // 1000,
-            "refreshes_per_s": refreshes() - before}
+            "refreshes_per_s": refreshes()}
 
 
 def window(pid, seconds=30.0):

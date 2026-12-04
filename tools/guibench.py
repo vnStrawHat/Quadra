@@ -243,7 +243,8 @@ def main(args):
         cells = [("app", n) for n in only or APP_ROWS] + [("list", n) for n in ([] if only else LIST_ROWS)]
         for scenario, rows in cells[:1] if quick else cells:
             session = win.session()
-            WINDOW = 2.0 if session["refreshes_per_s"] < 30 else 0.0
+            paced = 30 <= session["refreshes_per_s"] < 1000  # 1000: the wait did not wait
+            WINDOW = 0.0 if paced else 2.0
             print(f"{name} {scenario} {rows}: {session}", file=sys.stderr, flush=True)
             try:
                 app = App(name, os.path.abspath(exe), scenario, rows, out)

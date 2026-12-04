@@ -143,11 +143,10 @@ impl LayoutTree {
         if self.node(parent).children == children {
             return;
         }
-        let old = std::mem::take(&mut self.nodes[parent.index()].children);
-        for child in old {
-            if !children.contains(&child) {
-                self.nodes[child.index()].parent = None;
-            }
+        // Every old child leaves, and those that stay are given the parent back below: no
+        // search of the new list for each, which made a sort of n rows n * n comparisons.
+        for child in std::mem::take(&mut self.nodes[parent.index()].children) {
+            self.nodes[child.index()].parent = None;
         }
         for &child in children {
             let was = self.node(child).parent;

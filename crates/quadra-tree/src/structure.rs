@@ -13,10 +13,16 @@ impl Tree {
             return;
         }
         let old = std::mem::take(&mut self.nodes[parent.index as usize].children);
-        for child in old.into_iter().filter(|c| !children.contains(c)) {
-            if let Some(node) = self.get_mut(child) {
-                node.parent = None;
-                self.text_moved(child);
+        // By index, which nodes stay: a look each, where a search of the new list each made
+        // a sort of n rows n * n comparisons. A first list has none to look for.
+        if !old.is_empty() {
+            let mut stays = vec![false; self.nodes.len()];
+            children.iter().for_each(|c| stays[c.index as usize] = true);
+            for child in old.into_iter().filter(|c| !stays[c.index as usize]) {
+                if let Some(node) = self.get_mut(child) {
+                    node.parent = None;
+                    self.text_moved(child);
+                }
             }
         }
         for &child in children {

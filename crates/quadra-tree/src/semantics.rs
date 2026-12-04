@@ -92,18 +92,17 @@ impl Tree {
             return;
         }
         let moved = moved || walk.is_some_and(|walk| walk.moved(id));
-        if let Some(walk) = walk
-            && walk.leaves_out(id, moved, named.is_some())
-        {
-            return held.push(semantic_id(id));
-        }
         let (node, how) = (&self.nodes[id.index as usize], (walk, moved, from));
-        if node.semantics.is_none() && node.widget.is_none() && self.root != Some(id) {
-            // A box that says nothing, as most are: nothing is made to find that out.
+        if self.plain(id) {
             for &child in &node.children {
                 self.describe(child, named.as_deref_mut(), held, out, how);
             }
             return;
+        }
+        if let Some(walk) = walk
+            && walk.leaves_out(id, moved, named.is_some())
+        {
+            return held.push(semantic_id(id));
         }
         let mut says = self.meaning(id);
         if says.role == Role::Text
@@ -156,7 +155,7 @@ impl Tree {
 
     /// Whether a node is one of the semantic tree, and not skipped or part of a name.
     pub(crate) fn means(&self, id: NodeId) -> bool {
-        let says = self.meaning(id);
+        let says = if self.plain(id) { Semantics::default() } else { self.meaning(id) };
         let part = matches!(says.role, Role::Text | Role::Moved) && self.names_its_parent(id);
         says.role != Role::None && !part
     }
@@ -223,8 +222,15 @@ impl Tree {
     /// Whether a text is part of the name of the semantic node around it.
     fn names_its_parent(&self, text: NodeId) -> bool {
         let around = std::iter::successors(self.above(text), |&at| self.above(at));
+        let passed = |role: Role| matches!(role, Role::None | Role::Moved);
+        // A box without a widget has the role it was given: one that is passed is not asked.
+        let skipped = |at: &NodeId| {
+            let node = &self.nodes[at.index as usize];
+            let own = node.semantics.as_deref().map_or(Role::None, |says| says.role);
+            node.widget.is_none() && self.root != Some(*at) && passed(own)
+        };
         let says =
-            around.map(|at| self.meaning(at)).find(|says| !matches!(says.role, Role::None | Role::Moved));
+            around.filter(|at| !skipped(at)).map(|at| self.meaning(at)).find(|says| !passed(says.role));
         says.is_some_and(|says| says.name.is_empty() && says.role.named_by_content())
     }
 

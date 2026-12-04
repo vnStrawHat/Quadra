@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use quadra_a11y::{SemanticNode, TreeUpdate};
-use quadra_prim::Point;
+use quadra_prim::{FastBuild, Point};
 
 use crate::node::NodeId;
 use crate::semantics::semantic_id;
@@ -26,8 +26,9 @@ pub(crate) struct Listening {
     /// How many updates were made, and for each node what it was in the last it had a part in.
     update: u64,
     marks: Vec<u64>,
+    tops: Vec<u32>,
     /// The nodes the listener holds, each with its children.
-    held: HashMap<u64, Vec<u64>>,
+    held: Held,
     /// How long moves are held back after the last of them; how many there were at the last
     /// look, when that was and when the first look at them was; when what is held back is due.
     rest: Duration,
@@ -35,30 +36,39 @@ pub(crate) struct Listening {
     due: Option<Instant>,
 }
 
+/// The nodes a listener holds, by their ids: the program's own numbers, hashed fast.
+type Held = HashMap<u64, Vec<u64>, FastBuild>;
+
 /// What a node is in an update: it changed, it moved, the change of another is said by
-/// describing it, it was described.
+/// describing it, it was described, the node its changes are told by was found.
 const CHANGED: u64 = 1;
 const MOVED: u64 = 2;
 const TOP: u64 = 4;
 const DONE: u64 = 8;
+const KNOWN: u64 = 16;
+/// In `tops`: the changes of the node are told by none, as it is not shown.
+const NOWHERE: u32 = u32::MAX;
 
 /// What the walk of an update goes by to leave out what the listener holds as it is.
 pub(crate) struct Walk<'a> {
-    held: &'a HashMap<u64, Vec<u64>>,
+    held: &'a Held,
     marks: RefCell<Vec<u64>>,
+    /// By node index, where the mark says `KNOWN`: the index of the node its changes are
+    /// told by.
+    tops: RefCell<Vec<u32>>,
     update: u64,
 }
 
 impl Walk<'_> {
     fn is(&self, id: NodeId, what: u64) -> bool {
         let mark = self.marks.borrow()[id.index as usize];
-        mark >> 4 == self.update && mark & what != 0
+        mark >> 8 == self.update && mark & what != 0
     }
 
     fn set(&self, id: NodeId, what: u64) {
         let mark = &mut self.marks.borrow_mut()[id.index as usize];
-        if *mark >> 4 != self.update {
-            *mark = self.update << 4;
+        if *mark >> 8 != self.update {
+            *mark = self.update << 8;
         }
         *mark |= what;
     }
@@ -146,10 +156,14 @@ impl Tree {
         let (changed, moved) =
             (std::mem::take(&mut self.listening.changed), std::mem::take(&mut self.listening.moved));
         let mut known = std::mem::take(&mut self.listening.held);
-        let mut marks = std::mem::take(&mut self.listening.marks);
+        let (mut marks, mut found) =
+            (std::mem::take(&mut self.listening.marks), std::mem::take(&mut self.listening.tops));
         marks.resize(self.nodes.len(), 0);
+        found.resize(self.nodes.len(), NOWHERE);
         self.listening.update += 1;
-        let walk = Walk { held: &known, marks: RefCell::new(marks), update: self.listening.update };
+        let (marks, found, update) = (RefCell::new(marks), RefCell::new(found), self.listening.update);
+        let walk = Walk { held: &known, marks, tops: found, update };
+        let mut path = Vec::new();
         let alive = |list: Vec<NodeId>| list.into_iter().filter(|&id| self.is_alive(id));
         alive(moved).for_each(|id| walk.set(id, MOVED));
         // A change is said by describing the semantic node it is in: the top of a walk.
@@ -161,7 +175,7 @@ impl Tree {
             walk.set(id, CHANGED);
             // What is not displayed, or is under something that is not, is in nobody's list
             // of children: nothing of it is sent.
-            if let Some(top) = self.semantic_around(id, true).filter(|&top| !walk.is(top, TOP)) {
+            if let Some(top) = self.told_by(id, &walk, &mut path).filter(|&top| !walk.is(top, TOP)) {
                 walk.set(top, TOP);
                 tops.push(top);
             }
@@ -178,14 +192,15 @@ impl Tree {
             // The top itself is described, though the listener holds it.
             walk.set(top, CHANGED);
             // Its place is from the corner of the node that holds it.
-            let around = self.above(top).and_then(|up| self.semantic_around(up, true));
+            let around = self.above(top).and_then(|up| self.told_by(up, &walk, &mut path));
             let from = around.map_or(Point::ZERO, |around| self.window_rect(around).origin());
             self.describe(top, None, &mut Vec::new(), &mut nodes, (Some(&walk), false, Some(from)));
         }
-        self.listening.marks = walk.marks.into_inner();
+        (self.listening.marks, self.listening.tops) = (walk.marks.into_inner(), walk.tops.into_inner());
         // What a node that is sent held and holds no more, and no node that is sent took, the
         // listener forgets with all under it: when it comes back it is new to it.
-        let taken: HashSet<u64> = nodes.iter().flat_map(|node| node.children.iter().copied()).collect();
+        let taken: HashSet<u64, FastBuild> =
+            nodes.iter().flat_map(|node| node.children.iter().copied()).collect();
         let mut gone: Vec<u64> =
             nodes.iter().filter_map(|node| known.get(&node.id)).flatten().copied().collect();
         while let Some(id) = gone.pop() {
@@ -202,5 +217,41 @@ impl Tree {
         }
         self.listening.focus = focus;
         Some(TreeUpdate { nodes, root: self.root.map_or(0, semantic_id), focus, scale: Some(self.scale) })
+    }
+
+    /// The node a change to `id` is told by: `semantic_around` of what is shown, found for
+    /// each node once an update and kept in the walk. A page that is made changes every
+    /// node of it, and each asked every node above it, up to the window. `path` is scratch.
+    fn told_by(&self, id: NodeId, walk: &Walk, path: &mut Vec<NodeId>) -> Option<NodeId> {
+        path.clear();
+        let mut at = id;
+        let mut top = loop {
+            if walk.is(at, KNOWN) {
+                break walk.tops.borrow()[at.index as usize];
+            }
+            path.push(at);
+            match self.above(at) {
+                Some(up) => at = up,
+                // The window is told by itself; what is in no window, by nothing.
+                None => break if self.root == Some(at) { at.index } else { NOWHERE },
+            }
+        };
+        for &at in path.iter().rev() {
+            if top != NOWHERE && self.hidden(at) {
+                top = NOWHERE;
+            } else if top != NOWHERE && self.means(at) {
+                top = at.index;
+            }
+            walk.set(at, KNOWN);
+            walk.tops.borrow_mut()[at.index as usize] = top;
+        }
+        (top != NOWHERE).then(|| NodeId { index: top, generation: self.nodes[top as usize].generation })
+    }
+
+    /// Whether a node is a box that says nothing, as most are: nothing is made to find
+    /// that out, and a listener holds no such node.
+    pub(crate) fn plain(&self, id: NodeId) -> bool {
+        let node = &self.nodes[id.index as usize];
+        node.semantics.is_none() && node.widget.is_none() && self.root != Some(id)
     }
 }

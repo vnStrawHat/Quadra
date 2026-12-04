@@ -173,6 +173,7 @@ gate builds and tests in plain release, which builds far faster; `tools/bench.sh
 | Draw calls | One per layer run; no split on atlas pages |
 | Scrolling and transform animation | A layer constant |
 | Allocation per frame | None in steady state: no view description, recycled rows, reused scratch buffers |
+| Removing nodes | In the frame: the nodes leave the tree and their scopes end. What they held goes back to the allocator after the frame is shown, 8 ms a turn of an idle loop (04, 10): the response to a search that takes 2,990 rows out does not wait for some 220,000 blocks to be returned |
 | Allocation when nodes are made | As few blocks as a node's parts need, each made once at the size it ends with: a page that is made and a list that is filtered are this many requests and, when they leave, this many returns. The list of a box's children is handed to the tree as it is; the layout style that says nothing is one, shared; a text's words are kept once, by its paragraph; a paragraph's glyphs, stops, tokens and lines and a text's tiles are sized before they are filled |
 | Memory | Counted glyph tiles and images under budgets; scopes free everything they own |
 | Start-up | Precompiled shaders, software device first, lazy font fallback, embedded assets |

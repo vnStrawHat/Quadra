@@ -222,6 +222,13 @@ mounted in a scope of its own, which ends when the window closes; the last windo
 ends the loop. It implements `PlatformHandler`: events go to dispatch (09), frames to the passes
 (02), timers and wakes to the task executor (11).
 
+What the nodes removed in a frame held (04, "Mounting and removing") is dropped after that
+frame is shown, when the loop has nothing else: a frame that left some sets a timer of no
+delay, which the OS gives a turn after input and painting, and each of its turns drops for
+8 ms, half a refresh, and sets it again while some are left: input that comes meanwhile
+waits no longer than that. (Shorter slices cost more than they give: a turn of the loop is
+not free, and at 2 ms the turns were a quarter of the processor's time for a search.)
+
 The app's **error hook** receives what the framework could not handle: a lost device that could
 not be recreated, a failed present, a pass loop, an effect cycle. The default logs it; an app
 may show it.

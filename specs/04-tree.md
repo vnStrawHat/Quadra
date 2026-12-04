@@ -102,9 +102,20 @@ Every pass counts what it visited into `FrameStats` (14). Tests assert on those 
 - A node's children are set from a list the caller keeps (`set_children`), or from one made
   for this alone, which the tree keeps as it is (`give_children`): what mounts a box and what
   orders a keyed list give theirs, and no copy is made.
-- Removing a subtree disposes its scope, which removes its bindings, handlers and tasks,
-  releases its glyph tiles and images through `Drop`, and frees the nodes. Its ranges leave the
-  layer's display list in the same frame's paint pass.
+- Removing a subtree disposes its scope, which removes its bindings, handlers and tasks, and
+  its nodes are no more from that moment: no handle finds them, they are in no list and no
+  pass visits them. Its ranges leave the layer's display list in the same frame's paint pass.
+- What the removed nodes held is dropped later: their widgets (a text's paragraph, its glyph
+  tiles, an image, through `Drop`), their handlers and their lists wait, and their slots are
+  not taken again, until `Tree::bury(n)` drops those of up to `n` nodes and says whether some
+  are left. A frame that takes thousands of rows out then costs what taking them out of the
+  tree costs, and not what giving their memory back does: the app does that once the frame is
+  shown (10, "App start-up"). `Tree::len` counts no removed node, buried or not; a test
+  harness buries all at the end of each frame.
+- Children of one node that leave together are removed together (`Tree::remove_children`,
+  and the layout tree's): the node's list is gone through once. A keyed list removes the
+  rows that are gone so; removed one by one, each searches the list for itself, in both
+  trees, and a list of n rows that loses most of them costs n * n.
 - If a removed node had focus, focus moves to the nearest focusable ancestor. If it had the
   pointer captured, the capture ends. So does a focus that a layout finds under a box not
   displayed or inert (a pane kept but hidden): to the nearest focusable ancestor that shows,

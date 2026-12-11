@@ -334,6 +334,73 @@ measured by another process.
 Quadra's own numbers by its harness inside the process ("A dashboard that grows") stay
 beside these, as two rows of their own: they time a response, which this does not.
 
+### The benchmark with more apps
+
+The user's request (2026-12-11): the same for github.com/huacnlee/gui-bench, a fork of the
+benchmark that holds the commit measured before and adds apps to it, with everything kept as
+it is wherever it can be: the way of measuring, the method, the apps. The fork's dashboard
+(`apps/shared`), its sizes, its steps and the toolchain it pins are the original's, so
+`bench/dashboard` and the method above stand as they are. `tools/guibench.sh` takes the fork
+from now on (a clone in `.cache/gui-bench-hl` at the commit the script names, a scratch copy
+in `.tmp/gui-bench-hl`) and leaves each app's executable in `.cache/gui-bench-bin`.
+
+**The apps**, built as the fork's `justfile` builds them:
+
+- by cargo, `--release --locked`, with the toolchain the repository pins or the app's own
+  (Rune): zgui, gpui-kit, gpui-kit-fast, freya, vizia, floem, iced, egui, dioxus, slint and
+  rune, and the editions that are a feature of an app: gpui-kit-tuned, iced-tuned,
+  dioxus-skia. An edition is built into the same output folder as its app and copied out,
+  not into a folder of its own: the same binary for a third of the disk;
+- tauri: its page by npm first (the binary embeds it), then cargo; the web view is the
+  system's. A build for Windows asks for the app's icon as an `.ico` file, which the app
+  does not have: the scratch copy gains one that holds the app's own picture as it is;
+- mygo: by Go with the flags of the app's `build.sh`, for Windows;
+- nsh-rs: the app's manifest names its platform crate for Linux and for macOS. The scratch
+  copy gains the one for Windows, at the same commit and with the features of the Linux line
+  (the run the benchmark publishes), and the line that uses it: the two changes this port
+  makes to an app's code. Its lock file gains what that crate asks, so this app alone is
+  built without `--locked`, and what it gains is resolved on the day of the build. (And the
+  empty `[workspace]` table the other apps have: the copy is inside this repository's
+  folder);
+- nsh: the TSX app, packaged for Windows by the `nsh` CLI built from NSH's source at the
+  commit the benchmark measured (a clone in `.cache/nsh`), as the benchmark's own was. It has
+  no command line: the scenario and the rows reach it in the environment, as the benchmark's
+  launcher gives them, and the harness gives every app both. The package is a folder: the
+  runner the CLI builds for the app, and the app's code beside it;
+- not ported: lorelei, flutter and qt. Lorelei's app builds and ends as it starts: the
+  framework has no window on Windows yet. The repository has Flutter's runner for Linux and
+  for macOS only, so one for Windows would be this port's, not the benchmark's; neither
+  Flutter's SDK nor Qt's is on this machine.
+
+Registries, caches and output are under `.cache` (cargo's, npm's, Go's); the toolchains are
+outside, as Rust's are (00, Toolchain).
+
+**What the harness does for them**, the same for every app:
+
+- *An app is its processes.* What an interaction costs, the memory and the idle are summed
+  over the process the harness starts and every process that one starts, found again before
+  each probe and while the app comes up: an app that draws in other processes is charged
+  what they do. `processes` in a cell's startup says how many. Such an app is still
+  starting some of them in its first seconds, so the idle is the median of five seconds,
+  one by one, not the mean of three.
+- *Input goes to the window that takes it.* A toolkit may take its input in a child of the
+  app's window (one that fills it, or one some levels down): a pointer message is
+  posted to the topmost child that has the point, in its area and in its shape where it has
+  one, and a key to where the last click went.
+- *A menu in a window of its own.* The benchmark watches for the menu's own surface where an
+  app opens one, holds it open for half a second and closes it with Escape, since nothing in
+  the main window's picture changes. Here the same: where the click opens a new window of
+  the app, the response is seen when that window appears and is gone again after Escape, and
+  the click's cost is the processor used in the half second the menu is open (an app with
+  its menu open may not rest), Escape's the cost until the app rests.
+- *The picture comes back, but for a pixel or two.* An app may not draw the same picture
+  twice to the last pixel, so the state has come back when its region differs from the one
+  before by no more than two pixels' worth of bits.
+- *The executable's size*, as built, beside startup: the benchmark records it.
+- *The benchmark's flags.* An app's flags in the benchmark hold here as there, and the
+  tables say so: NSH's two apps carry `culling`, and the benchmark does not rank their `app`
+  results against the others'.
+
 ## Tooling
 
 - `FrameStats` and pass timings in every build; the frame HUD in debug builds (12).

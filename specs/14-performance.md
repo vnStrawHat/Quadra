@@ -317,8 +317,8 @@ measured by another process.
   between them, and a rest of 150 ms ends a sample before its work, which the next sample
   is charged. The harness counts before each cell how often a second the compositor lets
   through a caller that waits for its next pass (`session`; `DwmFlush`: 60 with the display
-  on here. The compositor's own count of refreshes moves once a second on this system
-  whatever the display does; what the wait reads with the display off is not seen yet); under
+  on here, 4 or 5 with it off. The compositor's own count of refreshes moves once a second on
+  this system whatever the display does); under
   30 a second a sample is the processor used in the 2 s after the input and
   until the app rests, less its idle, and a probe takes a third of its samples. Such cells
   say what an interaction costs; the scroll and the live updates in them are of a
@@ -377,10 +377,10 @@ outside, as Rust's are (00, Toolchain).
 
 **The user's decision (2026-12-11): the comparison is of the apps that can be measured and
 verified on a machine left alone**, its screen locked and its display off: zgui, gpui-kit
-with its two editions, dioxus-skia, nsh, nsh-rs, mygo and rune, beside Quadra. Left out,
-beside the three that are not ported: tauri, iced with its edition and freya, then vizia,
-floem, slint, dioxus and egui, whose windows give no picture, or an old one, while the
-display is off, so that nothing says their responses were seen. The script still builds
+with its two editions, nsh, nsh-rs, mygo and rune, beside Quadra. Left out, beside the
+three that are not ported: tauri, iced with its edition and freya, then vizia, floem, slint,
+dioxus and egui, whose windows give no picture, or an old one, while the display is off, so
+that nothing says their responses were seen, and last dioxus-skia. The script still builds
 and measures all of them by name. What the dry runs found of two of them stands for whoever
 measures them: iced takes a posted click only while the real pointer is over its window
 (`--pointer`), and tauri the wheel only while its window is the one under the point on the

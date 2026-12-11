@@ -15,9 +15,10 @@ cd "$(dirname "$0")/.."
 root="$PWD"
 flags=() names=() measure=1
 for arg in "$@"; do case "$arg" in --build) measure= ;; --*) flags+=("$arg") ;; *) names+=("$arg") ;; esac; done
-# Without names: the apps of the comparison. dioxus, egui, floem, freya, iced, iced-tuned, slint,
-# tauri and vizia are built and measured by name only (the user's decision, specs/14).
-[ ${#names[@]} -gt 0 ] || names=(quadra zgui gpui-kit gpui-kit-tuned gpui-kit-fast dioxus-skia nsh nsh-rs mygo rune)
+# Without names: the apps of the comparison. dioxus, dioxus-skia, egui, floem, freya, iced,
+# iced-tuned, slint, tauri and vizia are built and measured by name only (the user's decision,
+# specs/14).
+[ ${#names[@]} -gt 0 ] || names=(quadra zgui gpui-kit gpui-kit-tuned gpui-kit-fast nsh nsh-rs mygo rune)
 
 clone=.cache/gui-bench-hl copy=.tmp/gui-bench-hl bins=.cache/gui-bench-bin
 commit=5be1e050e71f2b498723e01ef48ee48c0e526ef9

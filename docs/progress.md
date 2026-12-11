@@ -228,8 +228,8 @@ platform crate for Windows), slint, mygo, tauri and rune. Not ported: lorelei (n
 Windows yet), flutter (no runner for Windows in the repository) and qt (no SDK here; to
 fetch one is the user's to allow). The user's decision the same evening: the comparison is
 of the apps that can be measured and verified on a machine left alone (zgui, gpui-kit and
-its two editions, dioxus-skia, nsh, nsh-rs, mygo, rune) and Quadra; tauri, iced, freya,
-vizia, floem, slint, dioxus and egui are left out, and the script still builds them by
+its two editions, nsh, nsh-rs, mygo, rune) and Quadra; tauri, iced, freya, vizia, floem,
+slint, dioxus, egui and last dioxus-skia are left out, and the script still builds them by
 name. The harness sums an app over the processes it starts,
 posts input to the child window that takes it, sees a menu that opens in a window of its
 own by that window, lets a picture come back but for a pixel or two, takes the idle as a
@@ -237,10 +237,12 @@ median, and records the executable's size. The whole of it ran once in its quick
 (every app at 30 rows, 2026-12-11 in the evening, the display off and the screen locked):
 all nineteen start and are measured, and the wheel, the live switch, the list and the
 largest size were tried once on each. That an input was taken is seen in the pictures of
-eleven of them; the others give no picture, or an old one, while the display is off. Not
-done: the run itself, which wants the display on and the screen not locked (pictures that
-verify, a compositor that refreshes, a wheel that reaches every app); its tables go to
-docs/benchmarks.md.
+eleven of them; the others give no picture, or an old one, while the display is off. The
+run of those eight and Quadra: 2026-12-11 from 22:04 to 00:43, 54 cells, the display off and
+the screen locked; its tables and their reading are in docs/benchmarks.md, 2026-12-11. Not
+done: the hover probes (they take the real pointer) and a run with the display on, which
+would verify the cells whose pictures could not be trusted and pace the scroll and the live
+updates by a compositor that refreshes.
 
 ### gui-bench's apps on Windows (2026-12-04)
 

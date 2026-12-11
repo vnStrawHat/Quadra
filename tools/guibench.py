@@ -51,27 +51,37 @@ class App:
         self.name, self.scenario, self.rows, self.out = name, scenario, rows, out
         self.idle, self.capped = REST, 0  # ms a second at rest; responses that never rested
         start = time.perf_counter()
-        self.process = subprocess.Popen([exe, "--scenario", scenario, "--rows", str(rows)],
+        # The flags as the benchmark gives them, and as the environment its launcher of a
+        # packaged app turns them into (an app without a command line reads these).
+        env = dict(os.environ, GUI_BENCH_SCENARIO=scenario, GUI_BENCH_ROWS=str(rows))
+        self.process = subprocess.Popen([exe, "--scenario", scenario, "--rows", str(rows)], env=env,
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.handle = self.process._handle
-        self.hwnd = win.window(self.process.pid)
+        # The app is its process and those it starts: their cost and their memory are its.
+        self.family = {self.process.pid: self.process._handle}
+        self.hwnd = win.window(self.family)
         if not self.hwnd:
             self.close()
             raise RuntimeError(f"{name}: no window")
         shown = time.perf_counter() - start
-        ready = self.until_quiet(start, quiet=0.3, limit=20.0)
-        private, working = win.memory(self.handle)
+        ready = self.until_quiet(start, quiet=0.3, limit=20.0, grows=True)
+        private, working = win.memory(win.family(self.family).values())
         # The window is told it is the active one, as a window that was clicked is.
         win.user32.PostMessageW(self.hwnd, 0x0006, 1, 0)  # WM_ACTIVATE
         win.user32.PostMessageW(self.hwnd, 0x0007, 0, 0)  # WM_SETFOCUS
         win.post(self.hwnd, win.MOVE, 0, *PARK)
         self.until_quiet(time.perf_counter(), quiet=0.3)
         # `ready_ms` is None for an app that never rested in 20 s.
-        self.say("startup", window_ms=shown * 1e3, ready_ms=ready, cpu_ms=win.cycles(self.handle) / HZ,
-                 private_mb=private / 2**20, working_mb=working / 2**20, flat=win.flat(win.picture(self.hwnd)))
+        self.say("startup", window_ms=shown * 1e3, ready_ms=ready, cpu_ms=self.cycles() / HZ,
+                 private_mb=private / 2**20, working_mb=working / 2**20, processes=len(self.family),
+                 binary_mb=os.path.getsize(exe) / 2**20,
+                 flat=win.flat(win.picture(self.hwnd)))
+
+    def cycles(self):
+        return win.cycles(self.family.values())
 
     def close(self):
-        self.process.kill()
+        # The whole of it: a process the app started may outlive it.
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(self.process.pid)], capture_output=True)
         self.process.wait()
 
     def say(self, probe, **values):
@@ -79,14 +89,18 @@ class App:
         self.out.write(json.dumps(line) + "\n")
         self.out.flush()
 
-    def until_quiet(self, start, quiet=QUIET, limit=LIMIT):
-        """Waits until the process has been at rest for `quiet` seconds. Returns the ms from
-        `start` to the beginning of that rest, or None when it never rested in `limit`."""
-        allowed = (2 * self.idle * quiet + FLOOR) * HZ
-        seen = [(time.perf_counter(), win.cycles(self.handle))]  # readings of the last `quiet`
+    def until_quiet(self, start, quiet=QUIET, limit=LIMIT, grows=False):
+        """Waits until the app has been at rest for `quiet` seconds. Returns the ms from
+        `start` to the beginning of that rest, or None when it never rested in `limit`.
+        `grows`: the app is coming up, and the processes it starts are looked for meanwhile."""
+        allowed, rounds = (2 * self.idle * quiet + FLOOR) * HZ, 0
+        seen = [(time.perf_counter(), self.cycles())]  # readings of the last `quiet`
         while True:
             time.sleep(0.0005)
-            now, count = time.perf_counter(), win.cycles(self.handle)
+            rounds += 1
+            if grows and rounds % 50 == 1:
+                win.family(self.family)
+            now, count = time.perf_counter(), self.cycles()
             seen.append((now, count))
             while now - seen[1][0] >= quiet:
                 seen.pop(0)
@@ -96,24 +110,26 @@ class App:
                 self.capped += 1
                 return None
 
-    def rest(self, seconds=3.0):
-        """The idle: the processor an app at rest uses, in ms a second."""
-        before = win.cycles(self.handle)
-        time.sleep(seconds)
-        self.idle = (win.cycles(self.handle) - before) / HZ / seconds
+    def rest(self, seconds=5):
+        """The idle: the processor an app at rest uses, in ms a second. The median of some
+        seconds: an app of several processes is still starting some of them in the first."""
+        win.family(self.family)  # whatever it started while it came up
+        marks = [self.cycles()] + [time.sleep(1.0) or self.cycles() for _ in range(seconds)]
+        self.idle = sorted(b - a for a, b in zip(marks, marks[1:]))[seconds // 2] / HZ
         self.say("idle", cpu_ms_per_s=self.idle)
 
-    def cost(self, act):
+    def cost(self, act, held=0.0):
         """What `act` costs the process: the processor ms it used until it was at rest again
         (after WINDOW seconds, where the compositor is slow), less what it uses idle in
-        that time."""
+        that time. `held`: the seconds it is given instead, where what it opens keeps the
+        app from resting."""
         start = time.perf_counter()
-        before = win.cycles(self.handle)
+        before = self.cycles()
         act()
-        time.sleep(WINDOW)
-        self.until_quiet(start, limit=WINDOW + LIMIT)
+        time.sleep(max(WINDOW, held))
+        held or self.until_quiet(start, limit=WINDOW + LIMIT)
         idle = self.idle * (time.perf_counter() - start) if WINDOW else 0.0
-        return max(0.0, (win.cycles(self.handle) - before) / HZ - idle)
+        return max(0.0, (self.cycles() - before) / HZ - idle)
 
     def do(self, act):
         """An input that is not measured, and the app at rest again after it."""
@@ -121,26 +137,28 @@ class App:
         time.sleep(WINDOW / 4)
         self.until_quiet(time.perf_counter())
 
-    def probe(self, name, act, undo, roi, count):
+    def probe(self, name, act, undo, roi, count, look=None, held=0.0):
         """`count` samples of `act` (a third of them where the compositor is slow: a sample
         is long there); `undo` brings the state back between them, and is a sample too
         when it is the same input (a toggle's two ways). Its own costs are `undo_ms`."""
         capped, count = self.capped, count // 3 if WINDOW else count
-        before = win.picture(self.hwnd)
-        self.cost(act)
-        after = win.picture(self.hwnd)
+        win.family(self.family)
+        # What is looked at: the region of the window's picture, None when the picture cannot
+        # be had (see `picture`: the numbers are then not verified), or what `look` gives.
+        look = look or (lambda: (lambda shot: None if win.flat(shot) else win.region(shot, *roi))(win.picture(self.hwnd)))
+        before = look()
+        self.cost(act, held)
+        after = look()
         self.cost(undo)
-        back = win.picture(self.hwnd)
+        back = look()
         if self.capped - capped == 2:
             # An app that does not come to rest has no cost of a response to read.
             return self.say(name, seen=None, capped=2, cpu_ms=[])
-        # Seen: the response shows in its region and the state came back. None when the
-        # window's picture cannot be had (see `picture`): the numbers are then not verified.
-        seen = None if win.flat(before) else (win.region(before, *roi) != win.region(after, *roi)
-                                              and win.region(before, *roi) == win.region(back, *roi))
+        # Seen: the response shows and the state came back.
+        seen = None if before is None else (not win.same(before, after) and win.same(before, back))
         cpu, back = [], []
         while len(cpu) < count:
-            cpu.append(self.cost(act))
+            cpu.append(self.cost(act, held))
             (cpu if undo is act else back).append(self.cost(undo))
         self.say(name, seen=seen, capped=self.capped - capped, cpu_ms=[round(v, 3) for v in cpu],
                  undo_ms=[round(v, 3) for v in back])
@@ -158,6 +176,20 @@ class App:
         self.probe(name, act, act if undo is None else (lambda: win.click(self.hwnd, undo)), roi, 18)
         self.do(lambda: win.post(self.hwnd, win.MOVE, 0, *PARK))
 
+    def menu(self, at, roi):
+        """The menu. Where the click opens it in a window of its own, the response is that
+        window (the main window's picture does not change), it is open for half a second
+        and Escape closes it, as in the benchmark's probe of such a menu."""
+        windows = lambda: len(win.shown(self.family))
+        click, escape, before = (lambda: win.click(self.hwnd, at)), (lambda: win.key(self.hwnd, 0x1B)), windows()
+        self.cost(click)
+        own = windows() > before
+        self.cost(escape if own else click)
+        if not own:
+            return self.toggle("click-menu", at, roi)
+        self.probe("click-menu", click, escape, roi, 18, look=windows, held=0.5)
+        self.do(lambda: win.post(self.hwnd, win.MOVE, 0, *PARK))
+
     def typed(self, name, letter, roi):
         self.do(lambda: win.click(self.hwnd, SEARCH))
         act = lambda: win.key(self.hwnd, ord(letter.upper()))
@@ -168,7 +200,7 @@ class App:
         """A second or two at 144 refreshes a second, `each` run every refresh: the processor
         the app used, in ms a second. With an input, what the app does after the last of
         them is counted too, until it rests, less its idle."""
-        before, start = win.cycles(self.handle), time.perf_counter()
+        before, start = self.cycles(), time.perf_counter()
         for refresh in range(int(seconds * 144)):
             if each:
                 each()
@@ -179,7 +211,7 @@ class App:
             time.sleep(WINDOW)
             self.until_quiet(time.perf_counter())
             after = self.idle * (time.perf_counter() - start - seconds)
-        self.say(name, cpu_ms_per_s=((win.cycles(self.handle) - before) / HZ - after) / seconds)
+        self.say(name, cpu_ms_per_s=((self.cycles() - before) / HZ - after) / seconds)
 
     def scroll(self):
         """The wheel at 9.6 notches a second for a second, a message a refresh, then back:
@@ -202,7 +234,7 @@ def run_app(app):
     app.toggle("click-compare", (1216, 426), (284, 288, 600, 228))
     app.toggle("click-filter", (949, 384), orders(1))
     app.toggle("click-sort", (264 + 848 + 90, 574), orders(0))
-    app.toggle("click-menu", (1148, 32), (1100, 54, 160, 126))
+    app.menu((1148, 32), (1100, 54, 160, 126))
     app.typed("key-search", "z", orders(0))
     app.scroll()
     # No waiting for quiet while the spinner turns: the app does not rest.

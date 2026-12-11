@@ -14,6 +14,10 @@ PROBES = [
 ]
 
 
+# The benchmark's flag on an app whose `app` results it does not rank against the others'.
+FLAGGED = {"nsh": "culling", "nsh-rs": "culling"}
+
+
 def elements(rows):
     return 228 + 11 * rows
 
@@ -37,6 +41,9 @@ def main(path):
     if slow:
         print(f"{slow} of {sum(r['probe'] == 'session' for r in runs)} cells were measured with a slow compositor (the display off):")
         print("a sample is then the processor used in the 2 s after the input and until the app rests, less its idle.\n")
+    flagged = [f"{app} (`{FLAGGED[app]}`)" for app in apps if app in FLAGGED]
+    if flagged:
+        print(f"Flagged by the benchmark, which does not rank their `app` results against the others': {', '.join(flagged)}.\n")
     print("## What an interaction costs the process (processor ms until it rests, the median)\n")
     print("Seen: at how many of the sizes the window's picture showed the response and its way back;")
     print("`–` where the toolkit gives no picture. `!n`: n responses never came to rest.\n")
@@ -68,14 +75,15 @@ def main(path):
     print("## Startup, memory and idle\n")
     small, big = sizes[0], sizes[-1]
     head = ["App", f"Window ms ({small} rows)", "At rest after ms", "Processor ms", f"At rest after ms ({big} rows)",
-            f"Private MB ({small})", f"Private MB ({big})", "KB a row", "Idle processor ms/s"]
+            f"Private MB ({small})", f"Private MB ({big})", "KB a row", "Idle processor ms/s", "Binary MB"]
     body = []
     for app in apps:
         at = lambda rows, key: one(app, "app", rows, "startup", key)
         low, high = at(small, "private_mb"), at(big, "private_mb")
         a_row = None if None in (low, high) or big == small else (high - low) * 1024 / (big - small)
         body.append([app, cell(at(small, "window_ms"), 0), cell(at(small, "ready_ms"), 0), cell(at(small, "cpu_ms"), 0),
-                     cell(at(big, "ready_ms"), 0), cell(low), cell(high), cell(a_row), cell(one(app, "app", small, "idle", "cpu_ms_per_s"), 2)])
+                     cell(at(big, "ready_ms"), 0), cell(low), cell(high), cell(a_row), cell(one(app, "app", small, "idle", "cpu_ms_per_s"), 2),
+                     cell(at(small, "binary_mb"))])
     table(head, body)
 
     if lists:

@@ -226,7 +226,11 @@ floem, iced, iced-tuned, egui, dioxus, dioxus-skia, nsh (packaged by the `nsh` C
 from NSH's source at the commit the benchmark measured), nsh-rs (its copy gains NSH's
 platform crate for Windows), slint, mygo, tauri and rune. Not ported: lorelei (no window on
 Windows yet), flutter (no runner for Windows in the repository) and qt (no SDK here; to
-fetch one is the user's to allow). The harness sums an app over the processes it starts,
+fetch one is the user's to allow). The user's decision the same evening: the comparison is
+of the apps that can be measured and verified on a machine left alone (zgui, gpui-kit and
+its two editions, dioxus-skia, nsh, nsh-rs, mygo, rune) and Quadra; tauri, iced, freya,
+vizia, floem, slint, dioxus and egui are left out, and the script still builds them by
+name. The harness sums an app over the processes it starts,
 posts input to the child window that takes it, sees a menu that opens in a window of its
 own by that window, lets a picture come back but for a pixel or two, takes the idle as a
 median, and records the executable's size. The whole of it ran once in its quick form

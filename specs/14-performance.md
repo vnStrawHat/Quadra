@@ -375,6 +375,17 @@ in `.tmp/gui-bench-hl`) and leaves each app's executable in `.cache/gui-bench-bi
 Registries, caches and output are under `.cache` (cargo's, npm's, Go's); the toolchains are
 outside, as Rust's are (00, Toolchain).
 
+**The user's decision (2026-12-11): the comparison is of the apps that can be measured and
+verified on a machine left alone**, its screen locked and its display off: zgui, gpui-kit
+with its two editions, dioxus-skia, nsh, nsh-rs, mygo and rune, beside Quadra. Left out,
+beside the three that are not ported: tauri, iced with its edition and freya, then vizia,
+floem, slint, dioxus and egui, whose windows give no picture, or an old one, while the
+display is off, so that nothing says their responses were seen. The script still builds
+and measures all of them by name. What the dry runs found of two of them stands for whoever
+measures them: iced takes a posted click only while the real pointer is over its window
+(`--pointer`), and tauri the wheel only while its window is the one under the point on the
+screen (not under a locked screen).
+
 **What the harness does for them**, the same for every app:
 
 - *An app is its processes.* What an interaction costs, the memory and the idle are summed

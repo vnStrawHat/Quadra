@@ -382,9 +382,9 @@ three that are not ported: tauri, iced with its edition and freya, then vizia, f
 dioxus and egui, whose windows give no picture, or an old one, while the display is off, so
 that nothing says their responses were seen, and last dioxus-skia. The script still builds
 and measures all of them by name. What the dry runs found of two of them stands for whoever
-measures them: iced takes a posted click only while the real pointer is over its window
-(`--pointer`), and tauri the wheel only while its window is the one under the point on the
-screen (not under a locked screen).
+measures them: iced took no posted click with the real pointer elsewhere (with the pointer
+over its window, `--pointer`, it was not tried), and tauri no wheel under a locked screen
+(with the screen open it was not tried).
 
 **What the harness does for them**, the same for every app:
 

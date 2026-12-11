@@ -65,7 +65,8 @@ with its two editions (`tuned`, `fast`), NSH's two apps (`nsh`, the TSX app pack
 `nsh` CLI; `nsh-rs`, its Rust API), mygo and rune, and Quadra (`bench/dashboard`).
 
 **The conditions, which bound what the figures say.** `tools/guibench.sh`, 2026-12-11 from
-22:04 to 00:43, one app after another, nothing else running: 54 cells (an app at 30, 300,
+22:04 to 00:43, one app after another, the machine without input from three minutes before
+the first cell: 54 cells (an app at 30, 300,
 1000 and 3000 rows and its list at 10,000 and 1,000,000), every one with the display off and
 the screen locked. The compositor let a waiting caller through 4 or 5 times a second in
 every cell (what that count reads with the display off had not been seen before), so a
@@ -81,12 +82,29 @@ and at all but one cell on the page back to the overview. They were not seen for
 apps on a typed letter (Quadra, gpui-kit-fast and mygo at no size; zgui and gpui-kit with
 its `tuned` edition at some) and on the page of messages (Quadra and nsh-rs at no size, zgui
 and nsh at one size only, gpui-kit-tuned and rune at three of the four), nor on the sort of
-the lists of gpui-kit and its editions. With the display
-on, on 2026-12-04, a typed letter and the page of messages were seen for Quadra at every
-size: a picture taken while the display is off is not to be trusted, which is the limit of
-this run, and those cells' numbers stand unverified. A wheel that did not arrive would read
-as a low scroll; that the wheel moves each of the nine under a locked screen was seen once
-an app in the pictures before the run, not in the run itself.
+the lists of gpui-kit and its editions. For Quadra both were taken apart after the run, on
+this binary and on the one of 2026-12-04 (`dash-D`), which do the same. Each response
+shows; it is the way back that does not compare, and by the 2 s between two pictures of
+this mode, not by the app: after a typed letter and its removal the 20 pixels that differ
+are the caret, one pixel wide, in another half of its blink; and the first picture of the
+overview after the live updates is one update older than the app (a frame comes late with
+the display off), so the four cards' numbers differ when the overview is back, and no
+pixel does when the same probe is run again. With the display on, on 2026-12-04, a sample
+ended in milliseconds and both were seen at every size. The other apps' unseen cells were
+not taken apart, and stand unverified. A wheel that did not arrive would read as a low
+scroll; that the wheel moves each of the nine under a locked screen was seen once an app in
+the pictures before the run, not in the run itself.
+
+**How far a figure repeats.** The evening's quick run had measured the same binaries at 30
+rows under the same conditions three hours before: over the 72 probes the two runs share,
+the two medians differ by a factor of 1.6 at the median and by more than 2.4 for a tenth of
+them (3 at most), the night's run the higher in 62. So an order between two apps that are
+within some two times of each other is not established by this run; a slope over the four
+sizes and a gap of five times are. A probe has three samples each way.
+
+**The menu of NSH's apps** opens in a window of its own and is held open, in this mode for
+the 2 s of a sample and not the benchmark's half second: its cost one way (20 to 25 ms) is
+of 2 s with the menu open.
 
 **The benchmark's flag.** NSH's two apps carry the benchmark's `culling`, and the benchmark
 does not rank their `app` results against the others'. Their memory here is the same at 30
@@ -97,14 +115,19 @@ rows and at 3000 (80 MB), where every other app's grows by 9 to 79 KB a row.
 - *Flat as the app grows* (a slope under 0.1 ms for a thousand elements) on a typed letter,
   the toggle, the menu and the sort, as mygo is, and zgui on two of them; gpui-kit, its
   editions and rune grow by 2 to 15 ms for a thousand on most.
-- *Not first where mygo is*: at 3000 rows a sort costs mygo 2.7 ms and Quadra 10.1, a filter
-  7.5 and 16.9, a page 29 to 33 and 50 to 55; the menu costs both a millisecond or two. On a
-  typed letter and on the search Quadra is level with it or ahead (7.9 against 19.1; 25.1
-  against 25.7).
-- *First* on a second of scrolling (20 to 22 ms a second at every size; the next is zgui at
-  34 to 44) and of the live updates (3 ms a second), on the time to the window (48 ms; the
-  next 113), on the executable (2.5 MB; the others 16 to 43) and on the memory at 3000 rows
-  (127 MB; mygo 133, the others 287 to 365). At 30 rows rune holds less (61 MB against 67).
+- *Beside mygo, not ahead of it*: at 3000 rows a sort reads 2.7 ms for mygo and 10.1 for
+  Quadra, a filter 7.5 and 16.9, a page 29 to 33 and 50 to 55, the menu a millisecond or two
+  for both; a typed letter reads 19.1 and 7.9, the search 25.7 and 25.1. Some 2 ms of each
+  of mygo's figures is its idle taken off (1 ms a second, over the 2 s of a sample; Quadra's
+  idle is none), and with them back every one of these gaps is within what two runs differ
+  by, but for the sort and the typed letter, which are at its edge. Which of the two is
+  cheaper on these is for a run with the display on to say.
+- *Lowest in this run* on a second of scrolling (20 to 22 ms a second at every size; the
+  next is zgui at 34 to 44) and of the live updates (3 ms a second; zgui 6 to 7), both by
+  less than the two times above; on the time to the window (48 ms; the next 113, each
+  measured once a cell); on the executable (2.5 MB; the others 16 to 43) and on the memory at
+  3000 rows (127 MB; mygo 133, the others 287 to 365), which do repeat. At 30 rows rune holds
+  less (61 MB against 67).
 - *The lists*: Quadra's sort of 10,000 rows is the cheapest (2 ms) and its scroll (17 and 12
   ms a second); at a million rows a sort costs it 25 ms one way, where mygo's costs 233,
   rune's 352 and nsh's 3500 (a median of three samples).

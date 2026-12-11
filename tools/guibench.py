@@ -280,14 +280,17 @@ def main(args):
             print(f"{name} {scenario} {rows}: {session}", file=sys.stderr, flush=True)
             try:
                 app = App(name, os.path.abspath(exe), scenario, rows, out)
-                app.say("session", window_s=WINDOW, **session)
+                app.say("session", window_s=WINDOW, covered=win.covered(app.hwnd, app.family), **session)
             except RuntimeError as error:
                 print(error, file=sys.stderr)
                 continue
             try:
                 app.rest()
                 (run_app if scenario == "app" else run_list)(app)
+            except Exception as error:  # a cell that fails is not the run's end
+                print(f"{name} {scenario} {rows}: {error!r}", file=sys.stderr)
             finally:
+                app.say("end", alive=app.process.poll() is None)  # an app that died rests, at no cost
                 app.close()
     win.fine_clock(False)
 

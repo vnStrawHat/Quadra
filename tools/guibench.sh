@@ -127,6 +127,7 @@ for name in "${names[@]}"; do
 	if build "$name"; then apps+=("$name=$exe"); else echo "guibench: $name does not build" >&2; fi
 done
 [ -n "$measure" ] || exit 0
-out=.tmp/bench/guibench.jsonl
-: > "$out"
-python tools/guibench.py "$out" "${apps[@]}" "${flags[@]}" && python tools/guibench_report.py "$out"
+# A run keeps its own file; the last one is also guibench.jsonl.
+out=".tmp/bench/guibench-$(date +%Y%m%d-%H%M).jsonl"
+python tools/guibench.py "$out" "${apps[@]}" "${flags[@]}" && cp "$out" .tmp/bench/guibench.jsonl &&
+	python tools/guibench_report.py "$out"

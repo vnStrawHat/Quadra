@@ -215,6 +215,29 @@ measured by the benchmark's own harness, which is of Linux. What the numbers fou
 fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
 what a glide and the hover of a row cost as the app grows.
 
+### The benchmark with more apps (2026-12-11)
+
+The user's request: the same for github.com/huacnlee/gui-bench, the fork that adds apps to
+the benchmark, with the way of measuring, the method and the apps kept wherever they can be
+(specs/14, "The benchmark with more apps"). Done, with the display off: `tools/guibench.sh`
+takes the fork at a commit it names and builds eighteen of its apps and editions for Windows
+beside `bench/dashboard`: zgui, gpui-kit, gpui-kit-tuned, gpui-kit-fast, freya, vizia,
+floem, iced, iced-tuned, egui, dioxus, dioxus-skia, nsh (packaged by the `nsh` CLI built
+from NSH's source at the commit the benchmark measured), nsh-rs (its copy gains NSH's
+platform crate for Windows), slint, mygo, tauri and rune. Not ported: lorelei (no window on
+Windows yet), flutter (no runner for Windows in the repository) and qt (no SDK here; to
+fetch one is the user's to allow). The harness sums an app over the processes it starts,
+posts input to the child window that takes it, sees a menu that opens in a window of its
+own by that window, lets a picture come back but for a pixel or two, takes the idle as a
+median, and records the executable's size. The whole of it ran once in its quick form
+(every app at 30 rows, 2026-12-11 in the evening, the display off and the screen locked):
+all nineteen start and are measured, and the wheel, the live switch, the list and the
+largest size were tried once on each. That an input was taken is seen in the pictures of
+eleven of them; the others give no picture, or an old one, while the display is off. Not
+done: the run itself, which wants the display on and the screen not locked (pictures that
+verify, a compositor that refreshes, a wheel that reaches every app); its tables go to
+docs/benchmarks.md.
+
 ### gui-bench's apps on Windows (2026-12-04)
 
 The user's request for the night: the whole benchmark on Windows with egui, Freya, GPUI,

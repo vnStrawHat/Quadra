@@ -41,6 +41,12 @@ def main(path):
     if slow:
         print(f"{slow} of {sum(r['probe'] == 'session' for r in runs)} cells were measured with a slow compositor (the display off):")
         print("a sample is then the processor used in the 2 s after the input and until the app rests, less its idle.\n")
+    covered = sum(1 for r in runs if r["probe"] == "session" and r.get("covered"))
+    if covered:
+        print(f"{covered} cells were measured under another window (a locked screen): a wheel may not have reached the app.\n")
+    dead = [f"{r['app']} {r['scenario']} {r['rows']}" for r in runs if r["probe"] == "end" and not r["alive"]]
+    if dead:
+        print(f"The app ended before its cell did, whose numbers are then of no app: {', '.join(dead)}.\n")
     flagged = [f"{app} (`{FLAGGED[app]}`)" for app in apps if app in FLAGGED]
     if flagged:
         print(f"Flagged by the benchmark, which does not rank their `app` results against the others': {', '.join(flagged)}.\n")

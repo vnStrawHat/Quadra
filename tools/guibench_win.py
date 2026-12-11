@@ -20,6 +20,9 @@ user32.PrintWindow.argtypes = [w.HWND, w.HDC, w.UINT]
 user32.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
 user32.GetClientRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
 user32.ClientToScreen.argtypes = [w.HWND, ctypes.POINTER(w.POINT)]
+user32.WindowFromPoint.restype = w.HWND
+user32.WindowFromPoint.argtypes = [w.POINT]
+user32.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.UINT]
 user32.GetWindow.restype = w.HWND
 user32.GetWindow.argtypes = [w.HWND, w.UINT]
 user32.GetWindowRgn.argtypes = [w.HWND, w.HANDLE]
@@ -119,12 +122,24 @@ def window(pids, seconds=30.0):
     while time.perf_counter() < end:
         found = shown(pids, 1000)
         if found:
+            # Above the other windows, not made the active one: an app under another window
+            # may draw nothing, and may be sent no wheel (see `covered`).
+            user32.SetWindowPos(found[0], w.HWND(-1), 0, 0, 0, 0, 0x13)
             return found[0]
         time.sleep(0.002)
         rounds += 1
         if rounds % 50 == 0:
             family(pids)  # the window may be a later process's
     return None
+
+
+def covered(hwnd, pids):
+    """True when the window on the screen at the middle of the app's is not the app's (a locked
+    screen's is over everything): a wheel may go to it, whatever window it was posted to."""
+    point, owner = w.POINT(640, 400), w.DWORD()
+    user32.ClientToScreen(hwnd, ctypes.byref(point))
+    user32.GetWindowThreadProcessId(user32.WindowFromPoint(point), ctypes.byref(owner))
+    return owner.value not in pids
 
 
 def client(hwnd):
@@ -235,7 +250,7 @@ def region(shot, x, y, wide, high):
 def same(a, b):
     """True when two looks are equal, or two regions of a picture but for a pixel or two: an
     app may not draw the same picture twice to the last pixel."""
-    return a == b or (isinstance(a, bytes) and len(a) == len(b)
+    return a == b or (isinstance(a, bytes) and isinstance(b, bytes) and len(a) == len(b)
                       and (int.from_bytes(a, "little") ^ int.from_bytes(b, "little")).bit_count() <= 64)
 
 

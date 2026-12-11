@@ -387,6 +387,13 @@ outside, as Rust's are (00, Toolchain).
   app's window (one that fills it, or one some levels down): a pointer message is
   posted to the topmost child that has the point, in its area and in its shape where it has
   one, and a key to where the last click went.
+- *The window is above the others*, without being made the active one: an app under
+  another window may draw nothing. And the wheel may go to the window under the point on the
+  screen, whatever window the message was posted to: under a locked screen, whose window is
+  over everything, it then reaches no app. A cell says whether the window at the middle of
+  the app's was the app's (`covered`), and the tables count the cells where it was not; the
+  system's own word for a locked session did not tell here (the input desktop read
+  `Default` while the screen was locked).
 - *A menu in a window of its own.* The benchmark watches for the menu's own surface where an
   app opens one, holds it open for half a second and closes it with Escape, since nothing in
   the main window's picture changes. Here the same: where the click opens a new window of
@@ -399,7 +406,7 @@ outside, as Rust's are (00, Toolchain).
 - *The executable's size*, as built, beside startup: the benchmark records it.
 - *The benchmark's flags.* An app's flags in the benchmark hold here as there, and the
   tables say so: NSH's two apps carry `culling`, and the benchmark does not rank their `app`
-  results against the others'.
+  results against the others'. (Their memory is the same at 30 rows and at 3000 here too.)
 
 ## Tooling
 

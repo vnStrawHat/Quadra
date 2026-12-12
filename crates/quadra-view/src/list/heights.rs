@@ -54,8 +54,7 @@ impl Heights {
 
     /// Makes the list `count` rows long. Rows that stay keep what was measured of them, and
     /// their sums: a sum covers rows that end at its own, so fewer rows cut the sums, and a
-    /// row more adds one, its height and those of the rows its sum covers besides (the log
-    /// of the count of rows).
+    /// row more adds one, its height and those of the rows its sum covers besides.
     pub fn resize(&mut self, count: usize) {
         match self {
             Heights::Uniform { count: n, .. } => *n = count,
@@ -64,7 +63,14 @@ impl Heights {
                 sums.truncate(count + 1);
                 for k in sums.len()..=count {
                     let height = if own[k - 1] < 0.0 { *estimate } else { own[k - 1] } as f64;
-                    let covered = prefix(sums, k - 1) - prefix(sums, k - (k & k.wrapping_neg()));
+                    // The sums that end at the row before and start no earlier than this
+                    // one does: a step a row on average, where two whole prefixes took the
+                    // log of the count each.
+                    let (mut covered, mut j, first) = (0.0, k - 1, k - (k & k.wrapping_neg()));
+                    while j > first {
+                        covered += sums[j];
+                        j &= j - 1;
+                    }
                     sums.push(height + covered);
                 }
             }

@@ -231,8 +231,9 @@ that says how far the list is scrolled, and what builds a row from its index.
   width) is measured again.
 - Heights are kept a row with running sums in a binary indexed tree: where a row is, which
   row is at an offset, and a new height are each a logarithmic number of steps, four bytes
-  and a sum a row. A row added at the end is as many steps (its sum is its height and the
-  sums its entry covers besides), and fewer rows cut the sums: a list that grows a row at
+  and a sum a row. A row added at the end is a step on average (its sum is its height and the
+  sums its entry covers besides, read from those sums and not as the difference of two
+  prefixes: a list of 100,000 rows is made in 100,000 steps, not 1.7 million), and fewer rows cut the sums: a list that grows a row at
   a time does not count them all again.
 - A box is measured after the layout that follows its getting a row, never before: the size
   it had belongs to the row it held (`Tree::after_layout`, 04).

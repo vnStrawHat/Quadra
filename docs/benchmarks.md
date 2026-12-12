@@ -52,6 +52,93 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-12, the evening — every function timed, in every part (on a844e305)
+
+The afternoon's work (the entry below) looked where the benchmark's dashboard was slow. The
+user asked for the same over the whole framework, with a profiler that counts and times
+functions. This is the method, what it found, what was changed and what is left.
+
+### Method
+
+A scratch copy of the tree (`.tmp/hp`, a git worktree, never committed) in which a script
+marks every function of six lines or more in 18 crates to be counted and timed by the
+profiling crate `hotpath` 0.34: 1,426 functions. Its attributes are procedural macros,
+which the framework does not take (specs/01), so nothing of it is in the tree. The programs
+run were the dashboard's probes without a window, the gallery's pages and Markdown's
+screens drawn to pictures, the bench's seven scenes, and a terminal of 150 x 35 cells fed
+a screen of coloured cells and then lines that scroll. 974 of the functions ran.
+
+What the instrument does to the figures, and how they were read:
+
+- A timed call costs some 30 ns and keeps a record: a function called millions of times
+  fills the memory (a first run of the dashboard at 3,000 rows ended at the machine's
+  limit). So a first run **counts only**, and the functions called most are then left
+  unmarked before a run that times.
+- The time of a function **includes what it calls**, and small functions are inflated by
+  the timer. The counts are the evidence (calls a frame, a line, a node); a time says where
+  to look.
+- Every finding was **measured again without the instrument**, in the shipped build, the
+  build before and the build after run turn about.
+
+### What was found and changed
+
+| Where | What the counts showed | Changed |
+|---|---|---|
+| Text, `Paragraph::wrap` and `Text::paint` | The caret stops, made lazily since 144bc34d, were made for **every** text all the same: breaking the lines asked for the x of each line's start and end, and painting asked for the boxes of an empty selection. 14,374 lists for 14,374 texts shaped | A line's x comes from its tokens, an empty range has no box: 211 lists |
+| Code editor, `Buffer::line_start` | 8.5 calls for every line painted, each a walk down the tree of sums and a look through a piece of 2 KB: 27% of a frame of typing | The buffer keeps the starts of the two lines asked for last |
+| Code editor, the gutter | The line of every cursor found again for every line number | Found once a paint |
+| Lists that measure their rows, `Heights::resize` | Two prefix sums for every row added: 200,115 calls to make the gallery's list of 100,000 rows | The sums a row's entry covers are read directly: a step a row |
+
+The figures, the median of five turns of each build, turn about:
+
+| The bench's scenes without a window, µs a frame | Before | After |
+|---|---:|---:|
+| `editor`, a letter typed in the middle of 100,000 lines | 396 (paint 381) | 241 (paint 228) |
+| `editor-scroll` | 9 | 7 |
+| `grid`, 600 texts changed | 482 (layout 152) | 437 (layout 117) |
+| `document`, `list`, `cells` | 135, 6, 1 | 134, 6, 1 |
+
+| The dashboard at 3,000 rows, the processor alone, ms | Before | After |
+|---|---:|---:|
+| To the messages page | 30.2 | 26.4 |
+| To the overview | 29.7 | 27.9 |
+| A letter typed in the search | 16.9 | 15.5 |
+| A filter | 6.3 | 5.8 |
+| A sort, a hover, a scroll, a live update | 1.2, 0.06, 0.03, 0.004 | the same |
+
+The dashboard's memory at 3,000 rows went from 110.1 to 107.9 MB (13.6 KB a row where it
+was 14.0), and the time to its first full frame at that size from 174 to 145 ms in the one
+run made of each.
+
+### What was looked at and left
+
+- **The code editor paints every line that shows for one letter typed**: 72 lines (the
+  window's and the band around it) at 3.2 µs each, about half of it the tokenizer.
+  The widget is one node, and a node paints whole. Keeping each line's tokens, or its
+  instances, until its text or the state it starts in changes would make a letter cost a
+  line; not done.
+- **The terminal view paints every row for any change**: 212 µs for 150 x 35 cells, 40 ns a
+  cell, whether a screen changed or a letter was echoed. The same answer, by row; not done.
+  (The engine's own work on the same bytes was 175 µs.)
+- **A layer uploads one range** from its first changed instance to its last: the `list`
+  scene writes 9 instances a frame and uploads 382 (55 KB). Two ranges would upload 9.
+- **The first paint of a large vector drawing** is rasterized on the window's thread: 3.9 ms
+  for the largest in Markdown's screens, once.
+- **Hit testing** visits 18 nodes a pointer move in the dashboard: left.
+- **Reading an image's size** costs 0.7 to 2.8 ms a file, on the pool's threads, where it
+  already was.
+- The atlas uploads only the glyphs that are new; the semantic tree is described only when
+  asked for; `Length::resolve`, the function called most everywhere (7 times a node laid
+  out), is a few instructions inlined.
+
+### What no program here runs
+
+The instrument sees only what runs. Not run at all: the Win32 window's own path (messages,
+the swap chain, UI Automation: 42% of `quadra-native-win`'s marked functions ran), the
+shell's services, the updater, a pty. Run once only, as a first frame and not as use: the
+kit's components (the gallery's pictures), charts, the data views, Markdown. A terminal
+with a real window is measured in OneTerm's repository.
+
 ## 2026-12-12, the afternoon — where Quadra was behind in gui-bench, and what was done (on 2a345e1f)
 
 The morning's run (the entry below) left Quadra behind MyGo where rows and pages are made

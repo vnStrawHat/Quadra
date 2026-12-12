@@ -215,6 +215,18 @@ measured by the benchmark's own harness, which is of Linux. What the numbers fou
 fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
 what a glide and the hover of a row cost as the app grows.
 
+### Every function timed, and what that found (2026-12-12)
+
+- **Done and tested**: a paragraph's lines are broken and an unselected text is painted
+  without its caret stops (`quadra-text/src/paragraph/shape.rs`, `token_x`; a debug build
+  holds it to the stop at every line; `tests/paragraph.rs` for the texts where a token
+  starts inside a grapheme); the code buffer keeps the starts of the two lines asked for
+  last (`quadra-code/src/buffer.rs`, asked after every random change in `tests/buffer.rs`);
+  the editor's gutter finds the cursors' lines once; a measured list's new rows take a step
+  each (`quadra-view/src/list/heights.rs`).
+- **Measured**: `docs/benchmarks.md`, 2026-12-12, the evening, with what was found and
+  left: the editor and the terminal paint all their rows for one that changed.
+
 ### The heap, shared styles, and what the benchmark's other apps showed (2026-12-12)
 
 - **Done and tested**: Quadra's heap (`quadra-native-win/src/heap.rs`, declared by the

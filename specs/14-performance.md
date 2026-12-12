@@ -260,7 +260,13 @@ Beside the heap, in the same work:
   shaped words by text, the ink boxes, the sizes that are watched, the keys of a list being
   reconciled. Their keys are the program's own.
 - **A paragraph's caret stops are made when first asked for** (08, "Paragraphs"): text that
-  is only read never asks, and holds one list less (16 bytes a character).
+  is only read never asks, and holds one list less (16 bytes a character). Neither breaking
+  its lines nor painting it without a selection asks: measured by counting calls, every
+  text shaped made its stops while the two did (14,374 of 14,374 in a dashboard of 30
+  rows; 211 after).
+- **A buffer keeps the starts of the two lines asked for last** (13, "Code") until its text
+  changes: painting a line of the editor asked where it and the next one start eight times
+  over, each a walk down the sums and a look through a piece.
 
 ## What a change costs
 

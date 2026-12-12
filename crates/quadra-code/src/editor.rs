@@ -1,12 +1,12 @@
 //! The code editor as a view (specs/13, "Code"; behaviour/18): a scroll view around its
-//! widget, and what edits it (typed text, composition, the commands of its keys, the
-//! clipboard, the pointer, the caret's blink).
+//! widget, and what edits it (typing, composing, keys, the clipboard, the pointer, the blink).
 
 mod edit;
 mod find_bar;
 mod keys;
 mod marks;
 mod paint;
+mod painted;
 mod pointer;
 mod rows;
 mod time;

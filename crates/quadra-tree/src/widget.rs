@@ -132,4 +132,27 @@ impl PaintCx<'_> {
     pub fn push(&mut self, instance: Instance) {
         self.out.push(instance);
     }
+
+    /// Instances painted before, pushed as they are.
+    pub fn extend(&mut self, instances: &[Instance]) {
+        self.out.extend_from_slice(instances);
+    }
+
+    /// How many instances were emitted so far: what [`PaintCx::since`] counts from.
+    pub fn emitted(&self) -> usize {
+        self.out.len()
+    }
+
+    /// Moves the instances emitted since `from` down by `dy` device pixels.
+    pub fn move_since(&mut self, from: usize, dy: f32) {
+        let from = from.min(self.out.len());
+        for instance in &mut self.out[from..] {
+            instance.bounds[1] += dy;
+        }
+    }
+
+    /// The instances emitted since `from`, to keep and push again.
+    pub fn since(&self, from: usize) -> &[Instance] {
+        &self.out[from.min(self.out.len())..]
+    }
 }

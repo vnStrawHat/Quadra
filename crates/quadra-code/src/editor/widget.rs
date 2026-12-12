@@ -23,7 +23,7 @@ use crate::token::Token;
 
 /// The colours of the editor, from roles of the theme.
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(super) struct Colors {
+pub(crate) struct Colors {
     pub text: Color,
     pub cursor: Color,
     pub line: Color,
@@ -95,6 +95,8 @@ pub struct EditorWidget {
     pub(super) rows: Option<Rows>,
     pub(super) tiles: Vec<GlyphTile>,
     pub(super) tokens: Vec<Token>,
+    /// The lines painted last, to copy when they are painted again as they were.
+    pub(super) painted: super::painted::Painted,
 }
 
 impl EditorWidget {
@@ -133,6 +135,7 @@ impl EditorWidget {
             wrap: false,
             rows: None,
             tiles: Vec::new(),
+            painted: Default::default(),
             tokens: Vec::new(),
             kept: None,
         }

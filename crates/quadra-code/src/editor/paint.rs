@@ -9,6 +9,7 @@ use quadra_render::Quad;
 use quadra_text::cell_step;
 use quadra_tree::{PaintCx, paint_glyph};
 
+use super::painted::Look;
 use super::widget::EditorWidget;
 
 /// The rows `first..last` that show, and where things go.
@@ -41,6 +42,16 @@ pub(super) fn paint(w: &mut EditorWidget, cx: &mut PaintCx) {
     let f = Frame { first, last, left: area.x - w.scroll_x, top: rect.y, area };
     let outer = cx.clip;
     cx.clip = outer.then(cx.device(area), 0.0);
+    let (scale, tab) = (cx.scale, w.doc.tab_size as f32);
+    let wrap = if w.wrap { 1.0 } else { 0.0 };
+    w.painted.begin(Look {
+        colors: w.colors,
+        style: w.style.clone(),
+        numbers: [scale, w.cell, w.line_px, tab, f.left, f.top, area.x, area.right(), wrap],
+        clip: cx.clip,
+        outer,
+        epochs: (cx.fonts.glyphs.epoch(), cx.fonts.color_glyphs.epoch()),
+    });
     under(w, cx, &f);
     w.tiles.clear();
     if first < last {
@@ -148,6 +159,17 @@ fn line(w: &mut EditorWidget, cx: &mut PaintCx, f: &Frame, n: usize) {
         composed = head - start..head - start + text.len();
     }
     let rows = w.line_rows(n);
+    // A line that shows whole, with nothing composed in it, is kept as it was painted.
+    let whole = composed.is_empty() && f.first <= rows.start && rows.end <= f.last;
+    if whole
+        && let Some((instances, tiles, widest)) = w.painted.get((n, false), rows.start, &shown, &w.tokens)
+    {
+        cx.extend(instances);
+        w.tiles.extend_from_slice(tiles);
+        w.widest = w.widest.max(widest);
+        return;
+    }
+    let (emitted, tiled) = (cx.emitted(), w.tiles.len());
     let tab = w.doc.tab_size.max(1);
     // Where each row starts in what is shown, and its column.
     let starts: Vec<(usize, usize)> = rows
@@ -211,8 +233,11 @@ fn line(w: &mut EditorWidget, cx: &mut PaintCx, f: &Frame, n: usize) {
         let pen = Point::new(x * scale, baseline(row) - (g.y * scale).round());
         w.tiles.extend(paint_glyph(cx, (g.face, g.id), size * scale, pen, color));
     }
-    if !w.wrap {
-        w.widest = w.widest.max((w.columns(&shown) + 4) as f32 * w.cell);
+    let widest = if w.wrap { 0.0 } else { (w.columns(&shown) + 4) as f32 * w.cell };
+    w.widest = w.widest.max(widest);
+    if whole {
+        let painted = (cx.since(emitted), &w.tiles[tiled..], widest);
+        w.painted.put((n, false), rows.start, &shown, &w.tokens, painted);
     }
     if !composed.is_empty() {
         let x0 = w.columns(&shown[..composed.start]) as f32 * w.cell;
@@ -251,11 +276,18 @@ fn gutter(w: &mut EditorWidget, cx: &mut PaintCx, f: &Frame) {
         if !f.shows(row) {
             continue;
         }
-        let number = (n + 1).to_string();
         let active = w.focused && heads.contains(&n);
-        let color = if active { w.colors.gutter_active } else { w.colors.gutter };
         let top = f.top + row as f32 * w.line_px;
         w.paint_mark(cx, n, top);
+        let state = if active { "active" } else { "" };
+        if let Some((instances, tiles, _)) = w.painted.get((n, true), row, state, &[]) {
+            cx.extend(instances);
+            w.tiles.extend_from_slice(tiles);
+            continue;
+        }
+        let (emitted, tiled) = (cx.emitted(), w.tiles.len());
+        let number = (n + 1).to_string();
+        let color = if active { w.colors.gutter_active } else { w.colors.gutter };
         let baseline = ((top + (w.line_px - ascent - descent) / 2.0 + ascent) * scale).round();
         let word = cx.fonts.text.word(&number, face, size);
         let left = right - word.width;
@@ -263,5 +295,6 @@ fn gutter(w: &mut EditorWidget, cx: &mut PaintCx, f: &Frame) {
             let pen = Point::new((left + g.x) * scale, baseline - (g.y * scale).round());
             w.tiles.extend(paint_glyph(cx, (g.face, g.id), size * scale, pen, color));
         }
+        w.painted.put((n, true), row, state, &[], (cx.since(emitted), &w.tiles[tiled..], 0.0));
     }
 }

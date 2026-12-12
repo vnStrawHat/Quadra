@@ -1516,6 +1516,13 @@ What the editor does is behaviour/18. As built, its buffer and its tokenizers:
   letter typed costs the reading of its line and not of every line that shows, and nothing
   has to say which lines a change left alone (`read` counts the lines read). A test edits
   at random and holds every line's tokens to those of reading the text from its start.
+- **The lines painted last are kept** (`editor/painted.rs`): a line that shows whole is
+  kept with its text, its tokens and its first row, as the instances and tiles it was
+  painted with, and the numbers of the gutter the same way; a line painted again as it was,
+  under the same look (colours, text style, scale, cell, line height, tab size, where the
+  text and its clip are, the atlases' epochs), is copied. A letter typed paints its line
+  and copies the others; a line with a composition in it, or that shows in part, is painted.
+  A test holds what an editor shows after typing to what one mounted with the text shows.
   - The editor asks for colours through the trait `Highlight` (`sync(doc)`, `tokens(buffer,
     line, out)`), which the highlighter is one of: one that parses the whole text into a
     tree (a parser of grammars, kept up by the changes) can be another, mapping what it

@@ -14,6 +14,7 @@ mod drop;
 mod dwrite;
 mod frame;
 mod gpu;
+mod heap;
 mod icon;
 mod image;
 mod ime;
@@ -33,6 +34,7 @@ mod wndproc;
 mod zone;
 
 pub use dwrite::DirectWrite;
+pub use heap::Heap;
 pub use image::WicImages;
 pub use platform::WinPlatform;
 pub use renderer::D3d11Renderer;

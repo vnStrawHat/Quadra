@@ -215,6 +215,16 @@ measured by the benchmark's own harness, which is of Linux. What the numbers fou
 fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
 what a glide and the hover of a row cost as the app grows.
 
+### The heap, shared styles, and what the benchmark's other apps showed (2026-12-12)
+
+- **Done and tested**: Quadra's heap (`quadra-native-win/src/heap.rs`, declared by the
+  facade; specs/14, "The heap"), with its tests in `heap/tests.rs`; layout styles shared
+  (`quadra-layout/src/tree.rs`, `shared`); the fast hasher on the maps of the paths that make
+  and remove rows; a paragraph's caret stops made when first asked for
+  (`quadra-text/src/paragraph/shape.rs`, checked against the old way for every text a debug
+  build shapes).
+- **Measured**: `docs/benchmarks.md`, 2026-12-12.
+
 ### The benchmark with more apps (2026-12-11)
 
 The user's request: the same for github.com/huacnlee/gui-bench, the fork that adds apps to

@@ -75,3 +75,7 @@ pub fn app() -> Result<App> {
     let renderer = D3d11Renderer::starting(&platform);
     Ok(App::with(Rc::new(platform), renderer, Box::new(text)))
 }
+
+/// Every app of Quadra allocates from Quadra's heap (specs/14, "The heap").
+#[global_allocator]
+static HEAP: quadra_native_win::Heap = quadra_native_win::Heap;

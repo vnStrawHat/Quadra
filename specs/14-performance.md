@@ -175,8 +175,74 @@ gate builds and tests in plain release, which builds far faster; `tools/bench.sh
 | Allocation per frame | None in steady state: no view description, recycled rows, reused scratch buffers |
 | Removing nodes | In the frame: the nodes leave the tree and their scopes end. What they held goes back to the allocator after the frame is shown, 8 ms a turn of an idle loop (04, 10): the response to a search that takes 2,990 rows out does not wait for some 220,000 blocks to be returned |
 | Allocation when nodes are made | As few blocks as a node's parts need, each made once at the size it ends with: a page that is made and a list that is filtered are this many requests and, when they leave, this many returns. The list of a box's children is handed to the tree as it is; the layout style that says nothing is one, shared; a text's words are kept once, by its paragraph; a paragraph's glyphs, stops, tokens and lines and a text's tiles are sized before they are filled |
+| The allocator | Quadra's heap: a block from a page of its size alone, a page filled before the next is begun ("The heap") |
 | Memory | Counted glyph tiles and images under budgets; scopes free everything they own |
 | Start-up | Precompiled shaders, software device first, lazy font fallback, embedded assets |
+
+## The heap
+
+An app of Quadra allocates from Quadra's own heap (`quadra_native_win::Heap`, which the
+facade `quadra` declares as the global allocator; specs/01, R15 and R16). The reason is
+measured. A row of the dashboard is some hundred blocks, a page of 3,000 rows some 300,000
+made and as many returned when it leaves, and what they cost is less the instructions of an
+allocator than **where its blocks are**: a node's parts are read together by every pass, so
+parts that lie together are a few lines of the cache and parts scattered over 60 MB are a
+miss each.
+
+- **A block of up to 4,096 bytes** comes from a page of 64 KB that holds blocks of one size
+  only (28 sizes: 16 bytes apart up to 128, then four a doubling, so under a quarter of a
+  block is unused). A page is filled before the next one is begun, and a block that is
+  freed is the next one its page hands out. What is made together is then together in
+  memory, and what is dropped together empties whole pages.
+- **An empty page** is spare: the next page any size needs. Sixteen are kept for good; the
+  others are the system's again four seconds after they emptied. What a UI drops it often
+  makes again at once (a filter set and cleared, a page left and come back to), and memory
+  given to the system and taken back is cleared by the system each time; an app that closes
+  something large still gives the memory back, a few seconds later. It is looked at when a
+  page empties and at every 1,024th block freed, so an app that frees nothing at all keeps
+  its spare pages until it does.
+- **A larger block**, or one aligned above 16 bytes, is the system's, as before.
+- **One lock** for every thread, held for a few instructions: the window's thread is the
+  one that allocates. A cache a thread is the answer if an app's other threads ever
+  allocate as much.
+- It is `unsafe` code in the one crate that may hold it, with a test that has threads
+  write, grow, check and free blocks of every size while pages fill, empty and go back.
+- An app that wants another allocator cannot declare one beside the facade's: the facade
+  would get a feature for it when an app asks.
+
+What it gives the dashboard at 3,000 rows, measured from outside as the benchmark does
+(processor ms until the app rests, the median of five turns, the two builds in turns):
+
+| | The system's heap | Quadra's heap |
+|---|---|---|
+| A page, there / back | 62 / 62 | 44 / 43 |
+| A search typed / cleared | 20 / 51 | 12 / 33 |
+| A filter, on / off | 9 / 17 | 7.5 / 14 |
+
+(With the shared styles and the hashers below; the heap alone is some four fifths of
+it.) Memory is what it was within what two runs differ by: no header a block, a page's unused
+end in exchange.
+
+What was tried on the way, each measured the same way:
+
+- **One list of freed blocks a size, for the whole heap**: no faster than the system's heap
+  at all (a page 60 ms). Far fewer instructions, and every block handed out a miss of the
+  cache: the list runs through memory freed long ago, in the order it was freed.
+- **The system's segment heap**, asked for in the manifest: a page 51 ms, and 8 MB more
+  memory at every size. Not taken: it is a trade, and only for an app with a manifest.
+- **Giving empty pages back at once** (beyond a quarter of those in use): a search cleared
+  41 ms where keeping them for seconds gives 33. The system clears what it gives.
+
+Beside the heap, in the same work:
+
+- **Layout styles are shared** (06, "The engine"): the rows of a list say the same nine
+  styles over and over, and now hold the same nine blocks: 2.5 KB a row less, and eleven
+  blocks a row neither made nor returned.
+- **The maps on these paths hash with the fast hasher** (`quadra_prim::FastBuild`): the
+  shaped words by text, the ink boxes, the sizes that are watched, the keys of a list being
+  reconciled. Their keys are the program's own.
+- **A paragraph's caret stops are made when first asked for** (08, "Paragraphs"): text that
+  is only read never asks, and holds one list less (16 bytes a character).
 
 ## What a change costs
 

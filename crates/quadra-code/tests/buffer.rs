@@ -46,6 +46,12 @@ fn changes_at_random_leave_the_text_a_string_would_have() {
             buffer.insert(at, text);
             model.insert_str(at, text);
         }
+        // The lines asked for last are kept, and only until the text changes.
+        let line = rng.below(buffer.line_count());
+        for line in [line, (line + 1).min(buffer.line_count() - 1), line] {
+            let start = if line == 0 { 0 } else { model.match_indices('\n').nth(line - 1).unwrap().0 + 1 };
+            assert_eq!(buffer.line_start(line), start, "line {line} at step {step}");
+        }
         if step % 50 == 0 {
             check(&buffer, &model);
             let start = offset(&mut rng, &model, 0);

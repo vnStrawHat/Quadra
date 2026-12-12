@@ -7,6 +7,7 @@
 mod counts;
 
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::ops::Range;
 
 use counts::Counts;
@@ -27,6 +28,9 @@ impl Chunk {
         Chunk { text: text.to_string(), breaks: breaks(text) }
     }
 }
+
+/// No line's start is known.
+const NO_LINES: [(usize, usize); 2] = [(usize::MAX, 0); 2];
 
 /// The tree of the sums of the pieces.
 fn count(chunks: &[Chunk]) -> Counts {
@@ -54,6 +58,10 @@ pub struct Buffer {
     chunks: Vec<Chunk>,
     /// The bytes and the line breaks of the pieces.
     counts: Counts,
+    /// The two lines whose starts were asked for last, and their starts, until the text
+    /// changes: what paints or measures a line asks where it and the next one start, many
+    /// times over.
+    recent: Cell<[(usize, usize); 2]>,
     /// The file ended its lines with CR LF: the text here has LF alone, and
     /// [`Buffer::file_text`] writes them back.
     pub crlf: bool,
@@ -65,7 +73,7 @@ impl Buffer {
         let mut chunks = Vec::new();
         cut(&if crlf { Cow::Owned(text.replace("\r\n", "\n")) } else { Cow::Borrowed(text) }, &mut chunks);
         let counts = count(&chunks);
-        Buffer { chunks, counts, crlf }
+        Buffer { chunks, counts, recent: Cell::new(NO_LINES), crlf }
     }
 
     pub fn len(&self) -> usize {
@@ -94,10 +102,15 @@ impl Buffer {
         if line == 0 {
             return 0;
         }
+        let recent = self.recent.get();
+        if let Some(&(_, start)) = recent.iter().find(|known| known.0 == line) {
+            return start;
+        }
         // The piece the line break before the line is in, and which of its breaks it is.
         let k = self.counts.within(line - 1, |sum| sum.1);
         let before = self.counts.before(k);
         let at = self.chunks[k].text.match_indices('\n').nth(line - before.1 - 1).map_or(0, |(at, _)| at + 1);
+        self.recent.set([recent[1], (line, before.0 + at)]);
         before.0 + at
     }
 
@@ -180,6 +193,7 @@ impl Buffer {
     /// Puts `text` in place of the pieces `over`, cut again when it is too long for one.
     /// One piece for one adds to the sums; pieces that come or go count them again.
     fn replace(&mut self, over: Range<usize>, text: &str) {
+        self.recent.set(NO_LINES);
         if over.len() == 1 && text.len() <= FULL && (!text.is_empty() || self.chunks.len() == 1) {
             let chunk = &mut self.chunks[over.start];
             let was = (chunk.text.len(), chunk.breaks);
@@ -199,6 +213,7 @@ impl Buffer {
     }
 
     pub fn insert(&mut self, at: usize, text: &str) {
+        self.recent.set(NO_LINES);
         let (k, local) = self.locate(at);
         let chunk = &mut self.chunks[k];
         chunk.text.insert_str(local, text);

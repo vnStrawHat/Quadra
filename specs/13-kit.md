@@ -1422,7 +1422,9 @@ What the editor does is behaviour/18. As built, its buffer and its tokenizers:
   `slice` and `line` find their piece by halving and look through that piece alone; a
   line is lent, not copied, when it is in one piece, which it mostly is. A text has a
   line more than it has line breaks. A file with CR LF is held with LF and written back
-  as it was (`crlf`, `file_text`).
+  as it was (`crlf`, `file_text`). The starts of the two lines asked for last are kept
+  until the text changes: what paints or measures a line asks where it and the next one
+  start many times over, and the second time is a comparison.
   - It is not the piece table of the V tree, whose line starts were one array that every
     change shifted from its line to the end: the bytes and line breaks of the pieces are
     summed in a tree of sums (a Fenwick tree), so a change inside a piece costs the log of

@@ -244,13 +244,15 @@ fn gutter(w: &mut EditorWidget, cx: &mut PaintCx, f: &Frame) {
     if f.first >= f.last {
         return;
     }
+    // The lines the cursors are on, found once and not for every line that shows.
+    let heads: Vec<usize> = w.doc.cursors.iter().map(|c| w.doc.buffer.line_of(c.head)).collect();
     for n in w.row_line(f.first)..=w.row_line(f.last - 1) {
         let row = w.line_rows(n).start;
         if !f.shows(row) {
             continue;
         }
         let number = (n + 1).to_string();
-        let active = w.focused && w.doc.cursors.iter().any(|c| w.doc.buffer.line_of(c.head) == n);
+        let active = w.focused && heads.contains(&n);
         let color = if active { w.colors.gutter_active } else { w.colors.gutter };
         let top = f.top + row as f32 * w.line_px;
         w.paint_mark(cx, n, top);

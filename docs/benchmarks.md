@@ -61,12 +61,12 @@ functions. This is the method, what it found, what was changed and what is left.
 ### Method
 
 A scratch copy of the tree (`.tmp/hp`, a git worktree, never committed) in which a script
-marks every function of six lines or more in 18 crates to be counted and timed by the
+marks every function of six lines or more in 19 crates to be counted and timed by the
 profiling crate `hotpath` 0.34: 1,426 functions. Its attributes are procedural macros,
 which the framework does not take (specs/01), so nothing of it is in the tree. The programs
 run were the dashboard's probes without a window, the gallery's pages and Markdown's
 screens drawn to pictures, the bench's seven scenes, and a terminal of 150 x 35 cells fed
-a screen of coloured cells and then lines that scroll. 974 of the functions ran.
+a screen of coloured cells and then lines that scroll. 1,041 of the functions ran.
 
 What the instrument does to the figures, and how they were read:
 
@@ -77,8 +77,9 @@ What the instrument does to the figures, and how they were read:
 - The time of a function **includes what it calls**, and small functions are inflated by
   the timer. The counts are the evidence (calls a frame, a line, a node); a time says where
   to look.
-- Every finding was **measured again without the instrument**, in the shipped build, the
-  build before and the build after run turn about.
+- Every change was **measured again without the instrument**, in the shipped build, the
+  build before and the build after run turn about. What was only looked at keeps the
+  instrument's figure, and says so.
 
 ### What was found and changed
 
@@ -88,7 +89,7 @@ What the instrument does to the figures, and how they were read:
 | Code editor, `Buffer::line_start` | 8.5 calls for every line painted, each a walk down the tree of sums and a look through a piece of 2 KB: 27% of a frame of typing | The buffer keeps the starts of the two lines asked for last |
 | Code editor, the gutter | The line of every cursor found again for every line number | Found once a paint |
 | Code editor, `Highlighter::tokens` | Every line that shows read by the tokenizer again for one letter typed: 72 lines a frame, half of what was left of the frame | The lines asked for last keep their tokens with their text and the state they started in (2f, below) |
-| Lists that measure their rows, `Heights::resize` | Two prefix sums for every row added: 200,115 calls to make the gallery's list of 100,000 rows | The sums a row's entry covers are read directly: a step a row |
+| Lists that measure their rows, `Heights::resize` | Two prefix sums for every row added: 200,115 calls to make the gallery's list of 100,000 rows | The sums a row's entry covers are read directly: a step a row (counted, not timed) |
 
 The figures, the median of five turns of each build, turn about:
 
@@ -107,9 +108,17 @@ The figures, the median of five turns of each build, turn about:
 | A filter | 6.3 | 5.8 |
 | A sort, a hover, a scroll, a live update | 1.2, 0.06, 0.03, 0.004 | the same |
 
-The dashboard's memory at 3,000 rows went from 110.1 to 107.9 MB (13.6 KB a row where it
-was 14.0), and the time to its first full frame at that size from 174 to 145 ms in the one
-run made of each.
+The dashboard's memory at 3,000 rows went from 110.1 to 107.9 MB: 13.9 KB a row where it
+was 14.4.
+
+From outside, with real windows (`tools/guibench.py`, the two builds turn about, three
+turns, 3,000 rows): the processor's time for the messages page 40.5 to 36.5 ms, for the
+overview 38.9 to 36.7, for the search cleared 39.9 to 38.1; the rest within the turns'
+spread. The session's display was off for this run (4 compositor passes a second, where
+the afternoon's had 33): the two builds are compared with each other here, and these
+figures with no other run's, nor with the other apps'. Where Quadra now stands against
+them on the pages (43 to 44 ms against 35 in the afternoon) wants a run with the display
+on.
 
 ### What was looked at and left
 
@@ -118,13 +127,23 @@ run made of each.
   the line typed in. The widget is one node, and a node paints whole. Keeping each line's
   instances until its text, its colours or its place change would make a letter cost a
   line; not done.
+- **The first paint of a large file reads it from its first line** to the lines that
+  show, on the window's thread: 50,000 lines of Rust take 105 to 112 ms (a release build,
+  no instrument), 78 of them in the tokenizer, which is 38 ns a byte, and 18 in finding the
+  lines. The counts say where a line's time goes: 32 steps, each trying the language's
+  markers in turn, and 22 looks through a set of words, word by word. A faster scanner, or
+  the read done in slices between frames, is the answer; not done. It is the largest thing
+  found and left.
 - **The terminal view paints every row for any change**: 212 µs for 150 x 35 cells, 40 ns a
-  cell, whether a screen changed or a letter was echoed. The same answer, by row; not done.
-  (The engine's own work on the same bytes was 175 µs.)
-- **A layer uploads one range** from its first changed instance to its last: the `list`
-  scene writes 9 instances a frame and uploads 382 (55 KB). Two ranges would upload 9.
-- **The first paint of a large vector drawing** is rasterized on the window's thread: 3.9 ms
-  for the largest in Markdown's screens, once.
+  cell, whether a screen changed or a letter was echoed (the instrumented build, with the
+  harness's text of one width; not measured without). The same answer as the editor's, by
+  row; not done. The engine's own work on the same bytes was 175 µs.
+- **A layer uploads one range**, from its first changed instance to its last
+  (`Dirty::Range`). The `list` scene writes 9 instances a frame and uploads 382 (55 KB),
+  which is what one range over two places far apart gives; that this is the cause was
+  read, not measured.
+- **The first paint of a vector drawing** is rasterized on the window's thread: 3.9 ms on
+  average for the 13 of Markdown's screens (the instrumented build), once each.
 - **Hit testing** visits 18 nodes a pointer move in the dashboard: left.
 - **Reading an image's size** costs 0.7 to 2.8 ms a file, on the pool's threads, where it
   already was.

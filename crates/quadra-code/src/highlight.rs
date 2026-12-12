@@ -39,12 +39,15 @@ pub struct Highlighter {
 }
 
 /// How many lines keep their tokens: more than a window and the band around it show.
+// ponytail: a fixed count; a window that shows more lines than this reads those over it
+// again every paint. Size it by the lines painted last when a screen that tall matters.
 const KEPT: usize = 256;
 
 /// A line as it was read: reading the same text in the same state gives the same again.
 struct Kept {
     tokenizer: Tokenizer,
-    state: u32,
+    /// The state the line started in; `None`: no line is kept here.
+    state: Option<u32>,
     text: String,
     tokens: Vec<Token>,
     end: u32,
@@ -95,14 +98,13 @@ impl Highlighter {
         out.clear();
         let (text, tokenizer) = (buffer.line(line), self.tokenizer);
         if self.kept.is_empty() {
-            let none =
-                || Kept { tokenizer, state: u32::MAX, text: String::new(), tokens: Vec::new(), end: 0 };
+            let none = || Kept { tokenizer, state: None, text: String::new(), tokens: Vec::new(), end: 0 };
             self.kept.resize_with(KEPT, none);
         }
         let kept = &mut self.kept[line % KEPT];
         if tokenizer == Tokenizer::Plain {
-            (kept.state, kept.end) = (u32::MAX, 0); // no tokens, and nothing to keep
-        } else if (kept.tokenizer, kept.state) == (tokenizer, state) && kept.text == *text {
+            (kept.state, kept.end) = (None, 0); // no tokens, and nothing to keep
+        } else if (kept.tokenizer, kept.state) == (tokenizer, Some(state)) && kept.text == *text {
             out.extend_from_slice(&kept.tokens);
         } else {
             let end = tokenizer.tokenize(&text, state, out);
@@ -111,7 +113,7 @@ impl Highlighter {
             kept.text.push_str(&text);
             kept.tokens.clear();
             kept.tokens.extend_from_slice(out);
-            (kept.tokenizer, kept.state, kept.end) = (tokenizer, state, end);
+            (kept.tokenizer, kept.state, kept.end) = (tokenizer, Some(state), end);
         }
         let end = kept.end;
         if self.valid == line && line < buffer.line_count() {

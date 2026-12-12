@@ -2,7 +2,7 @@
 //! the size of the run it is in, on one endless line.
 
 use super::{Kind, Paragraph, PositionedGlyph, Token};
-use crate::grapheme::next_grapheme;
+use crate::grapheme::{next_grapheme, opens};
 use crate::system::TextSystem;
 
 fn separator(b: u8) -> bool {
@@ -114,14 +114,14 @@ impl Paragraph {
 
     /// [`Paragraph::x_at`] of where a line starts or its visible text ends. That is where a
     /// token starts, but in a word broken in itself, and there the token's pen says it
-    /// without the caret stops: before an ASCII character every rule of [`next_grapheme`]
-    /// has a boundary, but after a carriage return and after a joiner.
+    /// without the caret stops, where a cluster is sure to start ([`opens`]).
     pub(super) fn token_x(&self, index: usize) -> f32 {
         let token = self.tokens.get(self.tokens.partition_point(|token| token.start < index));
         let x = match token {
             None if index == self.text.len() => self.tokens.last().map(|token| token.x + token.width),
-            Some(token) if token.start == index && self.text.as_bytes()[index].is_ascii() => {
-                (!self.text[..index].ends_with(['\r', '\u{200D}'])).then_some(token.x)
+            Some(token) if token.start == index => {
+                let (before, from) = self.text.split_at(index);
+                from.chars().next().filter(|&c| opens(before, c)).map(|_| token.x)
             }
             _ => None,
         };

@@ -25,6 +25,13 @@ fn is_regional(c: char) -> bool {
 
 const JOINER: char = '\u{200D}';
 
+/// Whether a cluster starts at `c` whatever the text before it is, but for its last
+/// character: the rules of [`next_grapheme`] that join look at the character itself or at
+/// the one before it (a regional indicator may be the second of a flag: it is not sure).
+pub(crate) fn opens(before: &str, c: char) -> bool {
+    !(is_extend(c) || c == JOINER || is_regional(c) || before.ends_with(['\r', JOINER]))
+}
+
 /// The byte offset of the boundary after the cluster starting at `i`, which must be a
 /// character boundary. Past the end it is the length.
 pub fn next_grapheme(s: &str, i: usize) -> usize {

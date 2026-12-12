@@ -50,7 +50,9 @@ fn a_line_is_as_wide_as_its_caret_stops_say_whatever_starts_or_ends_it() {
     // two are the same; these texts are where they are not: a mark, a joiner or a line feed
     // after a carriage return starts a token inside a grapheme.
     let mut ts = system();
+    let flags = "\u{1F1FB}\u{1F1F3} \u{1F1FB} \u{1F1F3}\u{1F1FB}\n\u{1F1F3} \u{4E2D}\u{6587} \u{FE0F}x";
     let texts = [
+        flags,
         "ab \u{301}cd ef",
         "ab\r\ncd\r ef",
         "a\u{200D} b \u{200D}c",

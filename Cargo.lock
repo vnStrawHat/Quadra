@@ -310,6 +310,7 @@ dependencies = [
  "quadra-native-win",
  "quadra-platform",
  "quadra-render",
+ "quadra-term",
  "quadra-tree",
 ]
 

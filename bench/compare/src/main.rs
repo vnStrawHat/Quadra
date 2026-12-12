@@ -9,11 +9,13 @@
 //!
 //! and the editor's (`editor.rs`): `editor` types a letter and takes it out every frame at
 //! the middle of 100,000 lines of code, `editor-scroll` scrolls them 8 px a frame; and
-//! `cells` (`cells.rs`), what a change costs against the size of the UI.
+//! `cells` (`cells.rs`), what a change costs against the size of the UI; and the terminal's
+//! (`term.rs`): `terminal` scrolls a line of output a frame, `terminal-fire` writes every cell.
 
 mod cells;
 mod editor;
 mod recorder;
+mod term;
 
 use std::rc::Rc;
 
@@ -138,6 +140,8 @@ fn main() -> quadra::Result<()> {
         "editor" => (editor::typing, (800.0, 600.0)),
         "editor-scroll" => (editor::scrolling, (800.0, 600.0)),
         "cells" => (cells::cells, (800.0, 600.0)),
+        "terminal" => (term::scrolling, (800.0, 600.0)),
+        "terminal-fire" => (term::fire, (800.0, 600.0)),
         _ => {
             eprintln!("no scene {scene}");
             std::process::exit(2);

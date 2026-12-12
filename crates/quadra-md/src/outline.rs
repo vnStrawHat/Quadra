@@ -1,8 +1,10 @@
 //! The outline of a document: its headings, with their source lines and their anchors, and
 //! what an app asks of a text beside (the block of a line, the count of words).
 
-use crate::block::{Block, Kind};
-use crate::inline::parse_inline;
+use std::collections::HashMap;
+
+use crate::block::{Block, Kind, Nest};
+use crate::inline::{Span, parse_inline};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Heading {
@@ -13,25 +15,53 @@ pub struct Heading {
     pub line: usize,
     /// Which of the blocks it is.
     pub block: usize,
-    /// As hosts make them: `## Hello, World` is `hello-world`.
+    /// As GitHub makes them: `## Hello, World` is `hello-world`, and the second heading of
+    /// one anchor is `-1`.
     pub anchor: String,
 }
 
 /// The headings of a document, in order.
 pub fn outline(blocks: &[Block]) -> Vec<Heading> {
-    let heading = |(block, of): (usize, &Block)| match &of.kind {
-        Kind::Heading { level, text } => {
-            let text = plain(text);
-            Some(Heading { level: *level, anchor: anchor(&text), text, line: of.line, block })
+    let mut seen = HashMap::<String, usize>::new();
+    let mut heading = |(block, of): (usize, &Block)| match &of.kind {
+        Kind::Heading { level, spans, .. } => {
+            let text = plain_spans(spans);
+            let mut anchor = anchor(&text);
+            let times = seen.entry(anchor.clone()).or_insert(0);
+            if *times > 0 {
+                anchor = format!("{anchor}-{times}");
+            }
+            *times += 1;
+            Some(Heading { level: *level, anchor, text, line: of.line, block })
         }
         _ => None,
     };
-    blocks.iter().enumerate().filter_map(heading).collect()
+    blocks.iter().enumerate().filter_map(&mut heading).collect()
+}
+
+/// The line an anchor of the document leads to: a heading's (`hello-world`), or a
+/// footnote's (`footnote-1`), which are at the end below the last rule.
+pub fn anchored(blocks: &[Block], anchor: &str) -> Option<usize> {
+    if let Some(heading) = outline(blocks).into_iter().find(|heading| heading.anchor == anchor) {
+        return Some(heading.line);
+    }
+    let number = anchor.strip_prefix("footnote-")?.parse::<u64>().ok()?;
+    let top = |block: &&Block| block.nest == Nest::default();
+    let rule = blocks.iter().rposition(|block| top(&block) && block.kind == Kind::Rule)?;
+    let note = |block: &&Block| {
+        top(block) && matches!(block.kind, Kind::Item { number: Some(n), .. } if n == number)
+    };
+    blocks[rule..].iter().find(note).map(|block| block.line)
 }
 
 /// The text of inlines without their marks (math keeps its source).
 pub fn plain(text: &str) -> String {
-    parse_inline(text).into_iter().map(|span| span.text).collect()
+    plain_spans(&parse_inline(text))
+}
+
+/// The text of spans without their marks.
+pub fn plain_spans(spans: &[Span]) -> String {
+    spans.iter().map(|span| span.text.as_str()).collect()
 }
 
 /// A text in lower case, its spaces dashes and its punctuation dropped.

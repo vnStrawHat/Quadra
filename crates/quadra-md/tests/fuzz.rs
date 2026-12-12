@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use quadra_md::{Kind, anchor, block_at, outline, parse, parse_inline, plain, tex, words};
+use quadra_md::{Kind, anchor, block_at, outline, parse, parse_inline, plain, plain_spans, tex, words};
 use quadra_testing::fuzz::{Rng, mutate, run};
 use quadra_text::{FakeBackend, TextSystem};
 
@@ -23,7 +23,7 @@ const CORPUS: [&str; 10] = [
 /// The worst of their kind: nesting, what is never closed, tables without end.
 fn deep(rng: &mut Rng) -> String {
     let n = 200 + rng.below(3000);
-    match rng.below(10) {
+    match rng.below(12) {
         0 => format!("{} q", ">".repeat(n)),
         1 => (0..n / 10).map(|k| format!("{}- item\n", " ".repeat(k * 2))).collect(),
         2 => format!("{}x{}(y)", "[".repeat(n), "]".repeat(rng.below(n))),
@@ -37,6 +37,8 @@ fn deep(rng: &mut Rng) -> String {
         }
         7 => format!("{}x{}", "[".repeat(n), "](u)".repeat(n)),
         8 => format!("{}{}", "[a](".repeat(n), "<https://b".repeat(n)),
+        9 => format!("<div>\n{}{}", "<p align=center><b><a href=x>".repeat(n), "&amp;:+1:a@b.c".repeat(n)),
+        10 => format!("{}x{}", "- > 1. ".repeat(n / 4), "[^n]\n\n[^n]: ".repeat(n / 4)),
         _ => format!("{}{}{}", "`".repeat(n), "$".repeat(n), "<!--".repeat(n / 4)),
     }
 }
@@ -45,8 +47,8 @@ fn check(source: &str) {
     let blocks = parse(source);
     for block in &blocks {
         match &block.kind {
-            Kind::Table { rows, .. } => rows.iter().flatten().for_each(|cell| drop(parse_inline(cell))),
-            _ => drop(block.inline().map(parse_inline)),
+            Kind::Table { rows, .. } => rows.iter().flatten().for_each(|cell| drop(plain_spans(cell))),
+            _ => drop(block.spans().map(plain_spans)),
         }
     }
     let _ = (outline(&blocks), block_at(&blocks, source.len() / 40), words(source), anchor(&plain(source)));
@@ -70,12 +72,32 @@ fn nothing_a_document_can_hold_makes_the_parsers_fail_or_hang() {
 fn a_megabyte_of_what_is_never_closed_is_read_in_the_time_its_length_takes() {
     // Each of these would be searched for from every place to the end, were a search that
     // failed not remembered.
-    for unit in ["[", "[a](", "`a ", "<!-- ", "<https://a ", "[[a](b)", "$a ", "**_"] {
+    for unit in [
+        "[",
+        "[a](",
+        "`a ",
+        "<!-- ",
+        "<https://a ",
+        "[[a](b)",
+        "$a ",
+        "**_",
+        "<a ",
+        "a<b ",
+        ":a",
+        "a@b.",
+        "&#",
+        "<a>x",
+        "<a href=u>x",
+        "<div align=center>x",
+    ] {
         let text = unit.repeat(1_000_000 / unit.len());
         let started = std::time::Instant::now();
-        let spans = parse_inline(&text);
-        assert!(started.elapsed() < Duration::from_secs(2), "{unit:?} took {:?}", started.elapsed());
-        assert!(!spans.is_empty());
+        let (spans, blocks) = (parse_inline(&text), parse(&text));
+        assert!(started.elapsed() < Duration::from_secs(4), "{unit:?} took {:?}", started.elapsed());
+        // A comment says nothing, and a block of HTML is no text of a line.
+        let silent = unit == "<!-- " || unit.starts_with("<div");
+        assert!(!spans.is_empty() || silent, "{unit:?} says nothing");
+        assert!(!blocks.is_empty() || unit == "<!-- ", "{unit:?} has no blocks");
     }
 }
 

@@ -128,23 +128,34 @@ tabs, a breadcrumb toolbar, muted key labels ("Ctrl+Shift+P"), a spotlight palet
 | ctrl-shift-8 / 7 / 9 / q | bulleted / numbered / task list / quote |
 
 ## Markdown
-The kit's Markdown module (`kit/md`) grows to cover what everyday documents use. Each block
-records its source line, which the outline, the scroll sync and the tests use.
-- **Blocks**: ATX headings, paragraphs, bullet, numbered and task lists (`- [ ]`,
-  `- [x]`, shown as checkboxes, read-only), fenced code (highlighted by the fence's language
-  name, alias or extension through `code.tokenizer_for`, specs/18: about 30 languages;
-  attributes like `{.class}` or `title=x` are ignored; tokenized once per build, the span
-  array made once), quotes
-  (nested), rules, pipe tables with alignment (a `\|` in a cell is a `|` of it, in code too; each column from its longest word, up to 160 px, to its longest cell on one line, the room shared evenly: a column of short cells is whole before a long one takes the rest), images, math blocks, Mermaid blocks, YAML
-  front matter (hidden from the preview, shown as a muted block when it is the only content).
-- **Inline**: bold, italic, bold-italic, strikethrough (`~~`), code, links, autolinks
-  (`<https://...>` and bare `https://...`), inline math, hard breaks (two spaces or `\`).
-- **HTML comments** (`<!-- ... -->`, a block of their own or inline) show nothing, as on
-  the common hosts; a comment inside code stays.
-- **Not handled**: other raw HTML (shown as text), setext headings, indented code, reference
-  links, footnotes. They are rare in the documents Folio is for and render as plain text.
-- **Headings** get anchors (lowercased, spaces to `-`, punctuation dropped), as most hosts
-  make them, for `#anchor` links.
+The kit's Markdown module (`quadra-md`) reads a document as GitHub does (specs/13,
+"Markdown"): what shows on GitHub shows here, in the kit's look. Each block records its
+source line, which the outline, the scroll sync and the tests use.
+- **Blocks**: headings (`#` and underlined), paragraphs, bullet, numbered and task lists
+  (`- [ ]`, `- [x]`, shown as checkboxes, read-only; numbers counted from the list's first;
+  a loose list's items as far apart as paragraphs),
+  with anything in their items (paragraphs, code, quotes, lists); fenced and indented code
+  (highlighted by the fence's language name, alias or extension through
+  `code.tokenizer_for`, specs/18: about 30 languages; attributes like `{.class}` or
+  `title=x` are ignored; tokenized once per build, the span array made once); quotes with
+  anything in them, nested; alerts; rules; tables with alignment (a `\|` in a cell is a `|`
+  of it, in code too; each column from its longest word, up to 160 px, to its longest cell
+  on one line, the room shared evenly: a column of short cells is whole before a long one
+  takes the rest); images; math blocks; Mermaid blocks; footnotes; YAML front matter
+  (hidden from the preview, shown as a muted block when it is the only content).
+- **Inline**: bold, italic, bold-italic, strikethrough (`~` or `~~`), code (any number of
+  backticks), links (with titles, by reference, to `#anchor` and to a footnote), autolinks (`<https://...>`,
+  `<a@b.c>`, bare `https://...`, `www.` and e-mail addresses), images, inline math, emoji
+  by name, entities, backslash escapes, hard breaks (two spaces or `\`).
+- **HTML**: the part a README uses (specs/13): line breaks, styles, `<mark>`, `<sup>` and
+  `<sub>`, links, images of the size asked, headings, paragraphs, what is centred, tables
+  (with Markdown in their cells) and `<details>` shown open; other tags show nothing but
+  their text;
+  comments (`<!-- ... -->`, a block of their own or inline) show nothing; a comment inside
+  code stays.
+- **Headings** get anchors as GitHub makes them (lowercased, spaces to `-`, what is
+  neither a letter, a digit, `-` nor `_` dropped, a repeated one numbered), for `#anchor`
+  links.
 
 ## Math (`kit/md/math`)
 TeX math, the subset that notes and technical docs use, laid out as boxes in the TeX way

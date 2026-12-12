@@ -1235,32 +1235,75 @@ What these are and look like is behaviour/19. As built:
 
 What it reads and how it looks is behaviour/21. As built:
 
-- **The parser is plain functions over text**, with no dependency on the framework but the
-  URL detector of `quadra-text`. `parse(source)` gives the blocks, each with the source line
-  it starts on: `Kind::Paragraph`, `Heading { level }`, `Item { number, depth, task }` (a
-  bullet has no number; the depth is half its indent, a tab counting four), `Code { lang }`
-  (the first word after the fence, in lower case), `Quote { depth }`, `Rule`,
-  `Table { align, rows }`, `Math` and `Front`. A kind holds what it has and nothing else.
-  `parse_inline(text)` gives the spans of a block's text: bold, italic, struck, code, math,
-  a link, an image.
-- `outline(blocks)` lists the headings with their anchors (`anchor(text)`: lower case,
-  spaces to `-`, punctuation dropped); `plain(text)` is a text without its marks,
-  `block_at(blocks, line)` the block a source line is in, `words(source)` the count of
-  words.
-- **A document that is not ours costs what its length costs**: a search that failed is not
-  made again from further on (a closing backtick, bracket, comment end), brackets are
-  matched once a text, and links inside the labels of links stop at 16 deep, beyond which a
-  label is plain text. No input makes the parser fail, hang or recurse without bound; the
-  seeded test (12, "Fuzzing") holds it to that with the corpus of the V tree.
+- **What a document says is read as GitHub reads it**: CommonMark with GitHub's
+  extensions (GFM: tables, task lists, strikethrough with one tilde or two, the autolinks of
+  bare `https://`, `www.` and e-mail addresses) and what GitHub adds beside them: footnotes,
+  alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), math (`$..$`,
+  `` $`..`$ ``, `$$..$$`, a fence of `math`), Mermaid (a fence of `mermaid`), emoji by their
+  names (`:tada:`, GitHub's list of names with a character, `md/src/emoji.txt`), a front
+  matter of YAML, and the part of HTML a README uses (below). The reading of CommonMark is
+  `pulldown-cmark` (specs/01, R15), an external standard Quadra gains nothing by writing
+  again; what the crate gives is turned into Quadra's blocks and spans in `quadra-md` alone.
+- `parse(source)` gives the blocks in the order of the document, each with the source line
+  it starts on and where it is (`Nest`: inside how many quotes, under how many items of
+  lists and how many of those are outside its quotes, in which alert, and how many of its
+  quotes start at it): `Kind::Paragraph`, `Heading { level }`, `Item { number, task, loose }`
+  (the first paragraph of an item of a list: its number counted from the list's first as
+  GitHub shows them, a task whether it is done (`- [ ]` with no words is no task: its box
+  shows as written), loose when its list has blank lines between items; an item whose
+  first block is no paragraph has an item of no words before it), `Code { lang }` (the first word of the fence's info,
+  in lower case; a block indented four is code of no language), `Rule`,
+  `Table { align, rows, head }`, `Math`, `Front` and `Alert { kind }` (the title line an alert
+  starts with). The texts are spans, read once with the document: a link by reference finds
+  its definition anywhere in it. A kind holds what it has and nothing else.
+- **Footnotes** are numbered in the order they are first referred to; a reference is its
+  number in brackets, a link to `#footnote-<n>`. Their definitions come after the document,
+  below a rule, each an item of its number; one never referred to is not shown.
+  `anchored(blocks, anchor)` is the line an anchor leads to, a heading's or a footnote's: the
+  app follows a link of `#` there.
+- **HTML**, as GitHub shows it from a README: `<br>` breaks a line; `<b>`, `<strong>`,
+  `<i>`, `<em>`, `<s>`, `<del>`, `<strike>`, `<code>`, `<kbd>` style what they hold; `<a
+  href>` is a link and `<img src alt>` an image, of the `width` and `height` it gives in
+  pixels (the other side follows its shape); `<mark>` is highlighted, and what `<sup>` and
+  `<sub>` hold is raised or lowered where Unicode has the character (digits, signs, some
+  letters), as it is elsewhere; a `<table>` is a table (its first row a head when it is of
+  `<th>`, a column aligned by its first cell's `align`), and what is written in a cell with
+  blank lines around it, Markdown and all, is in the cell, a line for each block; `<h1>`..`<h6>` in a block of HTML are
+  headings, `<p>`, `<div>`, `<details>`, `<summary>` (in bold, and what it summarizes shown
+  open), `<center>`, `<picture>` and the like start a paragraph; entities are their
+  characters; every other tag shows nothing, its text shows, and a comment shows nothing.
+  Scripts, styles and forms are nothing a document shows: what they hold is dropped. What
+  `align="center"` or `<center>` holds is centred: each line between its breaks in the middle
+  of the page (a line longer than the page wraps in a box in the middle).
+- `parse_inline(text)` gives the spans of one text read alone: bold, italic, struck, code,
+  math, a link, an image. `outline(blocks)` lists the headings with their anchors
+  (`anchor(text)`: lower case, spaces to `-`, what is neither a letter, a digit, `-` nor `_`
+  dropped; a second heading of one anchor is `-1`, the next `-2`, as GitHub makes them);
+  `plain(text)` is a text without its marks (`plain_spans` of spans), `emoji_named(name)` an
+  emoji by GitHub's name, `block_at(blocks, line)` the block a source
+  line is in, `words(source)` the count of words.
+- **A document that is not ours costs what its length costs**: the crate reads in a time
+  linear in the text (its own tests and fuzzing), the turning of its events into blocks is
+  one pass with a stack of where it is, and the tags of HTML are read once. Depths past 255
+  are 255. No input makes the parser fail, hang or recurse without bound; the seeded test
+  (12, "Fuzzing") holds it to that with the corpus of the V tree.
 - **`markdown(source)`** shows a document; the source is a property. The blocks are the
   children of one column (a keyed list): a block is known by what it says, and which of
   those that say the same it is, so when the source changes the blocks whose source did
   not change keep their nodes, wherever they now are, and the block being typed in is the
-  one built again. Blocks are 16 px apart, the items of one list 4; that gap is the only
-  thing of a block that changes under it.
+  one built again. Blocks are 16 px apart, an item of a tight list 4 from what is in its
+  list before it; that gap is the only
+  thing of a block that changes under it. Between two blocks of one quote the gap is inside
+  its bar, so that the bar goes on unbroken from its first block to its last.
   - The look is specs/design: body 16 / 1.5; headings 28, 22.4, 19.2, 16, 14 and 13.6 px,
     semibold, the first two over a line; items with a bullet, their number or a box (a task:
-    read, not clicked), 22 px in for each depth; a quote behind a bar; a rule; code in a box
+    read, not clicked), 22 px in for each depth, and what an item holds after its first
+    paragraph 22 px in from its mark; whatever is in a quote behind a bar for each quote it
+    is in, and in an alert behind a bar in the alert's colour (note the colour of
+    information, tip that of success, important the purple of the hues, warning that of a
+    warning, caution that of an error) under its title with its icon; a rule; the images of
+    a paragraph that is only images in a line, as many as there is room for, one in a link
+    following it when clicked with Ctrl held, as the words of a link do; code in a box
     on the tone of the editor, in the code face at 14 px, which scrolls sideways (06),
     coloured by the tokenizer its language names ("Code" below; the front matter as YAML); a
     table as a grid with lines, the head on the tone of the chrome, every other row on the

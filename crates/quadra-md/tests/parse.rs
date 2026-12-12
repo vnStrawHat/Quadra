@@ -1,22 +1,31 @@
 //! The parser of Markdown (specs/13, "Markdown"; behaviour/21): every kind of block with its
 //! source line, and every kind of inline.
 
-use quadra_md::{Align, Block, Kind, Span, anchor, block_at, outline, parse, parse_inline, plain, words};
+use quadra_md::{
+    Align, Block, Kind, Nest, Span, anchor, block_at, outline, parse, parse_inline, plain, plain_spans, words,
+};
 
 /// A word for the kind of a block, and its text.
-fn said(block: &Block) -> (&'static str, &str) {
-    match &block.kind {
-        Kind::Paragraph { text } => ("paragraph", text),
-        Kind::Heading { text, .. } => ("heading", text),
-        Kind::Item { number: None, text, .. } => ("bullet", text),
-        Kind::Item { text, .. } => ("ordered", text),
-        Kind::Code { text, .. } => ("code", text),
-        Kind::Quote { text, .. } => ("quote", text),
-        Kind::Rule => ("rule", ""),
-        Kind::Table { .. } => ("table", ""),
-        Kind::Math { text } => ("math", text),
-        Kind::Front { text } => ("front", text),
-    }
+fn said(block: &Block) -> (&'static str, String) {
+    let (kind, text) = match &block.kind {
+        Kind::Paragraph { spans, .. } if block.nest.quotes > 0 => ("quote", plain_spans(spans)),
+        Kind::Paragraph { spans, .. } => ("paragraph", plain_spans(spans)),
+        Kind::Heading { spans, .. } => ("heading", plain_spans(spans)),
+        Kind::Item { number: None, spans, .. } => ("bullet", plain_spans(spans)),
+        Kind::Item { spans, .. } => ("ordered", plain_spans(spans)),
+        Kind::Code { text, .. } => ("code", text.clone()),
+        Kind::Rule => ("rule", String::new()),
+        Kind::Table { .. } => ("table", String::new()),
+        Kind::Math { text } => ("math", text.clone()),
+        Kind::Front { text } => ("front", text.clone()),
+        Kind::Alert { kind } => ("alert", kind.title().to_string()),
+    };
+    (kind, text)
+}
+
+/// The spans of a text with no style.
+fn words_of(text: &str) -> Vec<Span> {
+    vec![Span { text: text.into(), ..Span::default() }]
 }
 
 fn kinds(blocks: &[Block]) -> Vec<&'static str> {
@@ -34,16 +43,21 @@ fn a_document_is_its_blocks() {
     let expected =
         ["heading", "paragraph", "bullet", "bullet", "bullet", "ordered", "code", "quote", "rule", "table"];
     assert_eq!(kinds(&b), expected);
-    assert_eq!(b[0].kind, Kind::Heading { level: 1, text: "Title".into() });
-    assert_eq!(said(&b[1]).1, "Some *text* continued.");
-    assert_eq!(b[4].kind, Kind::Item { number: None, depth: 1, task: None, text: "nested".into() });
-    assert!(matches!(b[5].kind, Kind::Item { number: Some(1), depth: 0, .. }));
+    assert_eq!(b[0].kind, Kind::Heading { level: 1, spans: words_of("Title"), center: false });
+    assert_eq!(said(&b[1]).1, "Some text continued.");
+    assert_eq!(b[4].kind, Kind::Item { number: None, task: None, loose: false, spans: words_of("nested") });
+    assert_eq!((b[3].nest.items, b[4].nest.items), (0, 1));
+    assert!(matches!(b[5].kind, Kind::Item { number: Some(1), .. }) && b[5].nest.items == 0);
     assert_eq!(b[6].kind, Kind::Code { lang: "v".into(), text: "fn main() {}".into() });
-    assert_eq!(b[7].kind, Kind::Quote { depth: 1, text: "quoted more".into() });
-    let cell = |cells: [&str; 2]| cells.map(String::from).to_vec();
+    assert_eq!(
+        (said(&b[7]).1.as_str(), b[7].nest),
+        ("quoted more", Nest { quotes: 1, opens: 1, ..Nest::default() })
+    );
+    let cell = |cells: [&str; 2]| cells.map(words_of).to_vec();
     let table = Kind::Table {
         align: vec![Align::None, Align::Center],
         rows: vec![cell(["A", "B"]), cell(["1", "2"])],
+        head: true,
     };
     assert_eq!(b[9].kind, table);
     // Each knows the line it starts on.
@@ -54,16 +68,22 @@ fn a_document_is_its_blocks() {
 fn tasks_math_the_front_matter_and_quotes_in_quotes() {
     let source = "---\ntitle: x\n---\n# A\n\n- [ ] open\n- [x] done\n\n$$\n\\frac{a}{b}\n$$\n\n$$ x^2 $$\n```math\ny\n```\n> > deep\n> top\n";
     let b = parse(source);
-    assert_eq!(kinds(&b), ["front", "heading", "bullet", "bullet", "math", "math", "math", "quote", "quote"]);
-    assert_eq!((said(&b[0]).1, b[1].line), ("title: x", 3));
-    assert_eq!(b[2].kind, Kind::Item { number: None, depth: 0, task: Some(false), text: "open".into() });
+    assert_eq!(kinds(&b), ["front", "heading", "bullet", "bullet", "math", "math", "math", "quote"]);
+    assert_eq!((said(&b[0]).1.as_str(), b[1].line), ("title: x", 3));
+    assert_eq!(
+        b[2].kind,
+        Kind::Item { number: None, task: Some(false), loose: false, spans: words_of("open") }
+    );
     assert_eq!(b[2].line, 5);
-    assert_eq!(b[3].kind, Kind::Item { number: None, depth: 0, task: Some(true), text: "done".into() });
-    assert_eq!((said(&b[4]).1, b[4].line), ("\\frac{a}{b}", 8));
-    assert_eq!((said(&b[5]).1, b[5].line), ("x^2", 12));
+    assert_eq!(
+        b[3].kind,
+        Kind::Item { number: None, task: Some(true), loose: false, spans: words_of("done") }
+    );
+    assert_eq!((said(&b[4]).1.as_str(), b[4].line), ("\\frac{a}{b}", 8));
+    assert_eq!((said(&b[5]).1.as_str(), b[5].line), ("x^2", 12));
     assert_eq!(said(&b[6]).1, "y");
-    assert_eq!(b[7].kind, Kind::Quote { depth: 2, text: "deep".into() });
-    assert!(matches!(b[8].kind, Kind::Quote { depth: 1, .. }));
+    // `> top` is lazy: it goes on with the paragraph of the inner quote.
+    assert_eq!((said(&b[7]).1.as_str(), b[7].nest.quotes), ("deep top", 2));
     // A front matter that never ends is not one; a fence that never ends runs to the end.
     assert_eq!(kinds(&parse("---\ntitle: x\n")), ["rule", "paragraph"]);
     assert_eq!(
@@ -78,18 +98,12 @@ fn tables_align_lines_break_and_tabs_nest() {
     assert!(
         matches!(&b[0].kind, Kind::Table { align, .. } if align[..] == [Align::Left, Align::Center, Align::Right])
     );
-    assert_eq!((said(&b[1]).1, b[1].line), ("line one\nline two\nthree four", 4));
-    let depths = |source: &str| -> Vec<usize> {
-        let depth = |block: &Block| match block.kind {
-            Kind::Item { depth, .. } => depth,
-            _ => usize::MAX,
-        };
-        parse(source).iter().map(depth).collect()
-    };
-    assert_eq!(depths("- a\n\t- b\n\t\t- c"), [0, 2, 4]);
-    // A line that is indented goes on with the item; one that is not is a paragraph.
-    assert_eq!(kinds(&parse("- a\n  more\nnot")), ["bullet", "paragraph"]);
-    assert_eq!(said(&parse("- a\n  more\nnot")[0]).1, "a more");
+    assert_eq!((said(&b[1]).1.as_str(), b[1].line), ("line one\nline two\nthree four", 4));
+    let depths = |source: &str| -> Vec<u8> { parse(source).iter().map(|block| block.nest.items).collect() };
+    assert_eq!(depths("- a\n\t- b\n\t\t- c"), [0, 1, 2]);
+    // A line that is not indented goes on with the item's paragraph: it is lazy.
+    assert_eq!(kinds(&parse("- a\n  more\nnot")), ["bullet"]);
+    assert_eq!(said(&parse("- a\n  more\nnot")[0]).1, "a more not");
     // What looks like a block and is not: a hashtag, a number without a space, two dashes.
     assert_eq!(kinds(&parse("#tag\n\n1.5 is a number\n\n--\n\n####### seven")), ["paragraph"; 4]);
 }
@@ -98,10 +112,11 @@ fn tables_align_lines_break_and_tabs_nest() {
 fn comments_show_nothing() {
     let b =
         parse("a\n\n<!-- one\ntwo -->\n<!-- x --> gone\nb <!-- hidden --> c\n\n```\n<!-- kept -->\n```\n");
-    assert_eq!(kinds(&b), ["paragraph", "paragraph", "code"]);
-    assert_eq!(said(&b[1]).1, "b <!-- hidden --> c");
-    assert_eq!(plain(said(&b[1]).1), "b  c");
-    assert_eq!(said(&b[2]).1, "<!-- kept -->");
+    // What follows a comment on its line is HTML that shows.
+    assert_eq!(kinds(&b), ["paragraph", "paragraph", "paragraph", "code"]);
+    assert_eq!(said(&b[1]).1, "gone");
+    assert_eq!(said(&b[2]).1, "b  c");
+    assert_eq!(said(&b[3]).1, "<!-- kept -->");
     assert_eq!(parse_inline("`<!-- x -->`")[0].text, "<!-- x -->");
 }
 
@@ -131,13 +146,14 @@ fn a_text_is_its_spans() {
 
 #[test]
 fn links_in_the_labels_of_links_stop_and_what_is_not_closed_is_text() {
-    // Twenty deep: past sixteen, the label is as written.
+    // A link holds no link: twenty deep, the innermost is one and the rest is as written.
     let deep = format!("{}x{}", "[".repeat(20), "](u)".repeat(20));
     let spans = parse_inline(&deep);
-    assert_eq!(spans.len(), 1);
-    assert_eq!((spans[0].text.as_str(), spans[0].link.as_deref()), ("[[[[x](u)](u)](u)](u)", Some("u")));
+    let links: Vec<_> = spans.iter().filter(|span| span.link.is_some()).collect();
+    assert!(links.len() == 1 && links[0].text == "x" && links[0].link.as_deref() == Some("u"));
+    assert_eq!(plain(&deep), format!("{}x{}", "[".repeat(19), "](u)".repeat(19)));
     // Nothing closes any of these.
-    for open in ["`a", "[a](b", "[a", "<!-- a", "<https://a", "**a", "$a"] {
+    for open in ["`a", "[a](b", "[a", "<https://a", "**a", "$a"] {
         assert_eq!(plain(open).replace("**", ""), open.replace("**", ""), "{open}");
     }
     // Letters that are not ASCII are whole in every span.

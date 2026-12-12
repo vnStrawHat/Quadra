@@ -23,6 +23,7 @@ quadra-render = { path = "../quadra-render" }
 quadra-text = { path = "../quadra-text" }
 quadra-tree = { path = "../quadra-tree" }
 quadra-view = { path = "../quadra-view" }
+pulldown-cmark = { version = "0.13", default-features = false }
 quadra-vector = { path = "../quadra-vector" }
 
 [dev-dependencies]

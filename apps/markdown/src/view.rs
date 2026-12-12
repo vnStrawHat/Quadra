@@ -160,17 +160,15 @@ fn document(m: &Model, files: &Files, tabs: &Tabs) -> Div {
     row().grow(1.0).min_height(0.0).child(outline::outline(m, headings)).child(right)
 }
 
-/// What a link does, Ctrl held: a heading of this document is brought into view, an address
-/// opens with the OS, another document beside this one opens in a tab.
+/// What a link does, Ctrl held: a heading or a footnote of this document is brought into
+/// view, an address opens with the OS, another document beside this one opens in a tab.
 fn follow(m: &Model, files: &Files) -> panes::Follow {
     let (m, files, opener) = (m.clone(), files.clone(), use_context::<Rc<dyn Opener>>());
     let scope = quadra::Scope::current();
     Rc::new(move |target: &str| {
         if let Some(anchor) = target.strip_prefix('#') {
-            let blocks = quadra_md::parse(&m.text.get_untracked());
-            let found = quadra_md::outline(&blocks).into_iter().find(|it| it.anchor == anchor);
-            if let Some(heading) = found {
-                sync::show_heading(&m, heading.line, scope);
+            if let Some(line) = quadra_md::anchored(&quadra_md::parse(&m.text.get_untracked()), anchor) {
+                sync::show_heading(&m, line, scope);
             }
         } else if quadra_text::url_openable(target) {
             if let Some(opener) = &opener {

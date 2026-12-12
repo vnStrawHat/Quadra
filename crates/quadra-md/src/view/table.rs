@@ -9,9 +9,11 @@ use quadra_text::{Paragraph, TextStyle};
 use quadra_tree::{NodeId, Role};
 use quadra_view::{MountCx, View, div, row, scroll_x};
 
-use super::{BODY, OnLink, rich, spans};
+use std::path::PathBuf;
+
+use super::{BODY, OnLink, paragraph};
 use crate::block::Align;
-use crate::outline::plain;
+use crate::inline::Span;
 
 /// How many columns a table has at most: a document that is not ours does not say how wide
 /// the page is.
@@ -24,8 +26,12 @@ const LONG_WORD: f32 = 160.0;
 
 pub struct Table {
     pub align: Vec<Align>,
-    pub rows: Vec<Vec<String>>,
+    pub rows: Vec<Vec<Vec<Span>>>,
+    /// Whether the first row is the head.
+    pub head: bool,
     pub on_link: Option<OnLink>,
+    /// The folder of the document, which the images in cells are read from.
+    pub base: Option<PathBuf>,
 }
 
 impl Table {
@@ -35,7 +41,7 @@ impl Table {
         let mut least = vec![0.0f32; columns];
         let text = &mut fonts.borrow_mut().text;
         for (r, cells) in self.rows.iter().enumerate() {
-            let weight = if r == 0 { size::WEIGHT_STRONG } else { size::WEIGHT_NORMAL };
+            let weight = if r == 0 && self.head { size::WEIGHT_STRONG } else { size::WEIGHT_NORMAL };
             let prose =
                 TextStyle { family: fonts::UI.into(), size: BODY * scale, weight, ..TextStyle::default() };
             // Code in a cell is drawn in the code face, smaller (`view::spans`).
@@ -45,13 +51,11 @@ impl Table {
                     let style = if in_code { code.clone() } else { prose.clone() };
                     Paragraph::new(text, it, style).wrap(text, f32::INFINITY).width
                 };
-                // The parts between backticks are code: each measured in its face.
-                let parts: Vec<(String, bool)> =
-                    cell.split('`').enumerate().map(|(k, part)| (plain(part), k % 2 == 1)).collect();
-                // The longest words by their letters, of which the widest drawn.
-                let mut long: Vec<(&str, bool)> = parts
+                // The longest words by their letters, of which the widest drawn: code in its
+                // face.
+                let mut long: Vec<(&str, bool)> = cell
                     .iter()
-                    .flat_map(|(part, in_code)| part.split_whitespace().map(move |it| (it, *in_code)))
+                    .flat_map(|part| part.text.split_whitespace().map(move |it| (it, part.code || part.math)))
                     .collect();
                 long.sort_by_key(|(it, _)| std::cmp::Reverse(it.chars().count()));
                 *word = long.into_iter().take(4).map(|(it, in_code)| line(it, in_code)).fold(*word, f32::max);
@@ -85,16 +89,17 @@ impl View for Table {
                         _ => Justify::Start,
                     });
                 let cell = match r {
-                    0 => cell.bg(token::CHROME).font_weight(size::WEIGHT_STRONG),
+                    0 if self.head => cell.bg(token::CHROME).font_weight(size::WEIGHT_STRONG),
+                    0 => cell,
                     _ if r % 2 == 0 => cell.bg(token::PANEL).border_top(1.0).border_color(token::LINE_STRONG),
                     _ => cell.border_top(1.0).border_color(token::LINE_STRONG),
                 };
                 // The cells at the frame's corners are rounded inside it: their fill does not
                 // cover its line.
                 let cell = cell.radii(corner(r, c, self.rows.len(), columns));
-                grid = grid.child(match cells.get(c).map(|cell| spans(cell)) {
-                    Some(runs) if !runs.is_empty() => cell.child(rich(runs, &self.on_link)),
-                    _ => cell,
+                grid = grid.child(match cells.get(c).filter(|cell| !cell.is_empty()) {
+                    Some(parts) => cell.child(paragraph(parts, &self.on_link, self.base.as_deref())),
+                    None => cell,
                 });
             }
         }

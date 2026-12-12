@@ -4,14 +4,19 @@
 //! length costs, and never more.
 
 mod block;
+mod html;
 mod inline;
-mod lines;
 pub mod mermaid;
+mod notes;
 mod outline;
+mod parse;
 pub mod tex;
+mod text;
 mod view;
 
-pub use block::{Align, Block, Kind, parse};
+pub use block::{Alert, Align, Block, Kind, Nest};
 pub use inline::{Span, parse_inline};
-pub use outline::{Heading, anchor, block_at, outline, plain, words};
+pub use outline::{Heading, anchor, anchored, block_at, outline, plain, plain_spans, words};
+pub use parse::parse;
+pub use text::emoji_named;
 pub use view::{Find, Markdown, Place, markdown};

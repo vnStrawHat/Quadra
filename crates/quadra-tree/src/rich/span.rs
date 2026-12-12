@@ -21,6 +21,8 @@ pub struct RichSpan {
     pub background: Option<Paint>,
     /// A line through it.
     pub strike: bool,
+    /// A line under it, where it is no link (a link has its own).
+    pub underline: bool,
     /// What a click on it gives: it is a link, and underlined.
     pub link: Option<Rc<str>>,
 }

@@ -324,7 +324,7 @@ locale at the window root; a subtree can provide its own.
   paragraph of spans, each saying what it has otherwise than the text around it:
   `.bold()`, `.weight(..)`, `.italic()`, `.size(px)`, `.family(name)`, `.color(..)` (a
   colour, or a role of the theme), `.background(..)` (a fill behind the span, as high as
-  its line, on every line it is on), `.strike()` (a line through it, in its colour),
+  its line, on every line it is on), `.strike()` (a line through it, in its colour), `.underline()` (a line under it, as a link has),
   `.link(target)`. It wraps as one text does (08); `.ellipsis()` makes it one line whose
   letters are cut as a text's are (its fills, strikes, link lines and boxes are not: it is
   for spans that differ in colour and face). A link is underlined, in its own colour;

@@ -20,6 +20,7 @@ pub struct Span {
     color: Option<Paint>,
     background: Option<Paint>,
     strike: bool,
+    underline: bool,
     link: Option<Rc<str>>,
     inline: Option<Box<dyn InlineBox>>,
 }
@@ -27,7 +28,16 @@ pub struct Span {
 /// A span that is as the text around it, until it says otherwise.
 pub fn span(text: impl Into<String>) -> Span {
     let (text, shaping) = (text.into(), Shaping::default());
-    Span { text, shaping, color: None, background: None, strike: false, link: None, inline: None }
+    Span {
+        text,
+        shaping,
+        color: None,
+        background: None,
+        strike: false,
+        underline: false,
+        link: None,
+        inline: None,
+    }
 }
 
 /// A span that is no text: something drawn in the line, on its baseline, as wide as it
@@ -77,6 +87,12 @@ impl Span {
     /// A line through the span, in its colour.
     pub fn strike(mut self) -> Self {
         self.strike = true;
+        self
+    }
+
+    /// A line under the span, in its colour, as a link has.
+    pub fn underline(mut self) -> Self {
+        self.underline = true;
         self
     }
 
@@ -224,11 +240,11 @@ fn reachable(
 impl View for RichTextView {
     fn mount(self, cx: &mut MountCx) -> NodeId {
         let (mut text, mut spans, mut boxes, mut named) = (String::new(), Vec::new(), Vec::new(), Vec::new());
-        for Span { text: words, shaping, color, background, strike, link, inline } in self.spans {
+        for Span { text: words, shaping, color, background, strike, underline, link, inline } in self.spans {
             text.push_str(&words);
             boxes.extend(inline.map(|inline| (spans.len(), inline)));
             named.extend(link.clone().map(|target| (words, target)));
-            spans.push(RichSpan { end: text.len(), shaping, color, background, strike, link });
+            spans.push(RichSpan { end: text.len(), shaping, color, background, strike, underline, link });
         }
         let rich = RichText::new(text, spans);
         let rich = if self.one_line { rich.one_line() } else { rich };

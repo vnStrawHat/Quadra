@@ -134,6 +134,23 @@ fn a_struck_span_has_a_line_through_it_and_links_can_wait_for_ctrl() {
     assert_eq!((clicked.get_untracked().as_str(), h.tree.cursor()), ("there", Cursor::Pointer));
 }
 
+#[test]
+fn an_underlined_span_has_a_line_under_it_lower_than_one_through_it() {
+    let mut h = Harness::new();
+    h.tree.set_theme(Rc::new(Theme::new(vec![BLUE])));
+    h.mount(|| {
+        let words = rich_text([span("ab ").strike().color(Token(0)), span("cd").underline().color(Token(0))]);
+        column().width(100.0).text_size(10.0).line_height(1.4).child(words)
+    });
+    h.frame();
+    let layer = h.tree.scene().layer(h.tree.scene().roots()[0]);
+    let lines = layer.instances().iter().filter(|i| i.color == BLUE.to_array() && i.bounds[3] == 1.0);
+    let lines: Vec<_> = lines.map(|i| (i.bounds[0], i.bounds[1], i.bounds[2])).collect();
+    // Through "ab ", under "cd": as wide as each, the second lower.
+    assert_eq!(lines.iter().map(|l| (l.0, l.2)).collect::<Vec<_>>(), [(0.0, 18.0), (18.0, 12.0)]);
+    assert!(lines[1].1 > lines[0].1);
+}
+
 /// A box of a line: twice the size of its span wide, a quad from its baseline up.
 struct Mark;
 

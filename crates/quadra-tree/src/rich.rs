@@ -206,6 +206,13 @@ impl Widget for RichText {
                     Rect::new(cx.rect.x + part.x, cx.rect.y + part.y + through(&part), part.width, 1.0);
                 cx.quad(Quad { bounds, background: color(run), ..Quad::default() });
             }
+            for part in
+                paragraph.spans(start..span.end, 0.0).filter(|_| span.underline && span.link.is_none())
+            {
+                let bounds =
+                    Rect::new(cx.rect.x + part.x, cx.rect.y + part.y + under(&part), part.width, 1.0);
+                cx.quad(Quad { bounds, background: color(run), ..Quad::default() });
+            }
             let parts = span
                 .link
                 .iter()

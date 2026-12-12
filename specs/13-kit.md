@@ -1510,8 +1510,12 @@ What the editor does is behaviour/18. As built, its buffer and its tokenizers:
   before `valid`; `sync(doc)` takes the document's `dirty` and lowers `valid` to it, and
   `tokens(buffer, line, out)` reads the stale lines before `line` and then the line. A view
   asks for the lines it shows, so a letter typed deep in a file costs those lines; the
-  lines below them stay stale until they show. A test edits at random and holds every
-  line's tokens to those of reading the text from its start.
+  lines below them stay stale until they show. The tokens of the lines asked for last are
+  kept (256 of them, by the line's number), each with its text and the state it started
+  in: a line asked for again with the same text in the same state is not read again, so a
+  letter typed costs the reading of its line and not of every line that shows, and nothing
+  has to say which lines a change left alone (`read` counts the lines read). A test edits
+  at random and holds every line's tokens to those of reading the text from its start.
   - The editor asks for colours through the trait `Highlight` (`sync(doc)`, `tokens(buffer,
     line, out)`), which the highlighter is one of: one that parses the whole text into a
     tree (a parser of grammars, kept up by the changes) can be another, mapping what it

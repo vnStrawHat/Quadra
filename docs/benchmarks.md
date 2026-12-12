@@ -87,13 +87,14 @@ What the instrument does to the figures, and how they were read:
 | Text, `Paragraph::wrap` and `Text::paint` | The caret stops, made lazily since 144bc34d, were made for **every** text all the same: breaking the lines asked for the x of each line's start and end, and painting asked for the boxes of an empty selection. 14,374 lists for 14,374 texts shaped | A line's x comes from its tokens, an empty range has no box: 211 lists |
 | Code editor, `Buffer::line_start` | 8.5 calls for every line painted, each a walk down the tree of sums and a look through a piece of 2 KB: 27% of a frame of typing | The buffer keeps the starts of the two lines asked for last |
 | Code editor, the gutter | The line of every cursor found again for every line number | Found once a paint |
+| Code editor, `Highlighter::tokens` | Every line that shows read by the tokenizer again for one letter typed: 72 lines a frame, half of what was left of the frame | The lines asked for last keep their tokens with their text and the state they started in (2f, below) |
 | Lists that measure their rows, `Heights::resize` | Two prefix sums for every row added: 200,115 calls to make the gallery's list of 100,000 rows | The sums a row's entry covers are read directly: a step a row |
 
 The figures, the median of five turns of each build, turn about:
 
 | The bench's scenes without a window, µs a frame | Before | After |
 |---|---:|---:|
-| `editor`, a letter typed in the middle of 100,000 lines | 396 (paint 381) | 241 (paint 228) |
+| `editor`, a letter typed in the middle of 100,000 lines | 396 (paint 381) | 162 (paint 149); 241 before the tokens were kept |
 | `editor-scroll` | 9 | 7 |
 | `grid`, 600 texts changed | 482 (layout 152) | 437 (layout 117) |
 | `document`, `list`, `cells` | 135, 6, 1 | 134, 6, 1 |
@@ -112,10 +113,10 @@ run made of each.
 
 ### What was looked at and left
 
-- **The code editor paints every line that shows for one letter typed**: 72 lines (the
-  window's and the band around it) at 3.2 µs each, about half of it the tokenizer.
-  The widget is one node, and a node paints whole. Keeping each line's tokens, or its
-  instances, until its text or the state it starts in changes would make a letter cost a
+- **The code editor still places every line that shows for one letter typed**: 72 lines
+  (the window's and the band around it) at 2.1 µs each, now that the tokenizer reads only
+  the line typed in. The widget is one node, and a node paints whole. Keeping each line's
+  instances until its text, its colours or its place change would make a letter cost a
   line; not done.
 - **The terminal view paints every row for any change**: 212 µs for 150 x 35 cells, 40 ns a
   cell, whether a screen changed or a letter was echoed. The same answer, by row; not done.

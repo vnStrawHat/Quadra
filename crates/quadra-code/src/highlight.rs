@@ -32,11 +32,27 @@ pub struct Highlighter {
     ends: Vec<u32>,
     /// Lines from here on are stale.
     valid: usize,
+    /// The lines whose tokens were asked for last, at their number modulo `KEPT`.
+    kept: Vec<Kept>,
+    /// How many lines the tokenizer read for their tokens.
+    pub read: usize,
+}
+
+/// How many lines keep their tokens: more than a window and the band around it show.
+const KEPT: usize = 256;
+
+/// A line as it was read: reading the same text in the same state gives the same again.
+struct Kept {
+    tokenizer: Tokenizer,
+    state: u32,
+    text: String,
+    tokens: Vec<Token>,
+    end: u32,
 }
 
 impl Highlighter {
     pub fn new(tokenizer: Tokenizer) -> Highlighter {
-        Highlighter { tokenizer, ends: Vec::new(), valid: 0 }
+        Highlighter { tokenizer, ends: Vec::new(), valid: 0, kept: Vec::new(), read: 0 }
     }
 
     /// Takes the first line the document changed since the last look.
@@ -77,7 +93,27 @@ impl Highlighter {
     pub fn tokens(&mut self, buffer: &Buffer, line: usize, out: &mut Vec<Token>) {
         let state = self.start_state(buffer, line);
         out.clear();
-        let end = self.tokenizer.tokenize(&buffer.line(line), state, out);
+        let (text, tokenizer) = (buffer.line(line), self.tokenizer);
+        if self.kept.is_empty() {
+            let none =
+                || Kept { tokenizer, state: u32::MAX, text: String::new(), tokens: Vec::new(), end: 0 };
+            self.kept.resize_with(KEPT, none);
+        }
+        let kept = &mut self.kept[line % KEPT];
+        if tokenizer == Tokenizer::Plain {
+            (kept.state, kept.end) = (u32::MAX, 0); // no tokens, and nothing to keep
+        } else if (kept.tokenizer, kept.state) == (tokenizer, state) && kept.text == *text {
+            out.extend_from_slice(&kept.tokens);
+        } else {
+            let end = tokenizer.tokenize(&text, state, out);
+            self.read += 1;
+            kept.text.clear();
+            kept.text.push_str(&text);
+            kept.tokens.clear();
+            kept.tokens.extend_from_slice(out);
+            (kept.tokenizer, kept.state, kept.end) = (tokenizer, state, end);
+        }
+        let end = kept.end;
         if self.valid == line && line < buffer.line_count() {
             self.ends.push(end);
             self.valid += 1;

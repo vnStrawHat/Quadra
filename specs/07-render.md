@@ -180,7 +180,10 @@ Repainting a layer after a change:
 4. **Different count** (a node that outgrew its room, a new or removed node): the layer's
    vector is rebuilt by copying. Clean subtrees are copied as
    whole ranges without being visited, and their relative ranges stay valid. Only nodes on the
-   dirty paths get new offsets. The layer is uploaded.
+   dirty paths get new offsets. What is uploaded is what differs from the list before at the
+   same place: from the first instance pushed or copied to another place to the last, and
+   to the end when the count changed (a row removed uploads the rows after it, not the
+   layer). The GPU's copy is as long as the list it draws.
 
 So CPU work follows the dirty paths, and an upload is bounded by one layer.
 

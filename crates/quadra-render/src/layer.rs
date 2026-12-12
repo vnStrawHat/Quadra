@@ -148,7 +148,11 @@ impl Layer {
         if markers {
             self.find_breaks();
         }
-        let (start, end) = (at as u32, (at + new.len()) as u32);
+        self.widen(at as u32, (at + new.len()) as u32);
+    }
+
+    /// The instances from `start` to `end` must be uploaded too.
+    fn widen(&mut self, start: u32, end: u32) {
         self.dirty = match self.dirty {
             Dirty::Clean => Dirty::Range { start, end },
             Dirty::Range { start: s, end: e } => Dirty::Range { start: s.min(start), end: e.max(end) },
@@ -167,7 +171,7 @@ impl Layer {
     /// Starts building the next list from the current one.
     pub fn rebuild(&mut self) -> Rebuild<'_> {
         self.spare.clear();
-        Rebuild { layer: self }
+        Rebuild { layer: self, first: usize::MAX, end: 0 }
     }
 }
 
@@ -175,6 +179,10 @@ impl Layer {
 /// one and appending what did. Nothing changes until [`Rebuild::finish`].
 pub struct Rebuild<'a> {
     layer: &'a mut Layer,
+    /// What differs from the current list at the same place: from `first` to `end`. A
+    /// clean subtree copied where it was is the same; what is pushed is not.
+    first: usize,
+    end: usize,
 }
 
 impl Rebuild<'_> {
@@ -194,7 +202,10 @@ impl Rebuild<'_> {
         let Layer { instances, spare, .. } = &mut *self.layer;
         let at = spare.len();
         if !old.is_empty() {
-            spare.extend_from_slice(&instances[old]);
+            spare.extend_from_slice(&instances[old.clone()]);
+            if at != old.start {
+                self.changed(at, old.len());
+            }
         }
         at
     }
@@ -203,7 +214,14 @@ impl Rebuild<'_> {
     pub fn push(&mut self, new: &[Instance]) -> usize {
         let at = self.layer.spare.len();
         self.layer.spare.extend_from_slice(new);
+        self.changed(at, new.len());
         at
+    }
+
+    fn changed(&mut self, at: usize, len: usize) {
+        if len > 0 {
+            (self.first, self.end) = (self.first.min(at), self.end.max(at + len));
+        }
     }
 
     /// Appends the marker of a child layer and returns its index.
@@ -211,11 +229,18 @@ impl Rebuild<'_> {
         self.push(&[Instance::marker(layer)])
     }
 
-    /// Makes what was built the layer's list.
+    /// Makes what was built the layer's list. What is uploaded is what differs from the
+    /// list before at the same place, and all after it when the length changed.
     pub fn finish(self) {
-        let layer = self.layer;
+        let Rebuild { layer, mut first, mut end } = self;
+        let len = layer.spare.len();
+        if len != layer.instances.len() {
+            (first, end) = (first.min(len.min(layer.instances.len())), len);
+        }
         std::mem::swap(&mut layer.instances, &mut layer.spare);
         layer.find_breaks();
-        layer.dirty = Dirty::All;
+        if first < end {
+            layer.widen(first as u32, end as u32);
+        }
     }
 }

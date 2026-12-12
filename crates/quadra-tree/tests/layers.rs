@@ -100,7 +100,7 @@ fn a_change_inside_a_layer_touches_only_that_layer() {
     p.w.tree.remove(p.rows[10]); // the list is rebuilt; the page around it is not touched
     let (stats, drawn) = p.w.frame();
     assert_eq!((stats.layers_rebuilt, drawn.layers_uploaded), (1, 1));
-    assert_eq!(drawn.instances_uploaded, 49);
+    assert_eq!(drawn.instances_uploaded, 39); // the rows after it, which moved up
 }
 
 #[test]

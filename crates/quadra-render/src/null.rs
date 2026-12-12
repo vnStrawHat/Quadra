@@ -67,7 +67,8 @@ impl NullRenderer {
         let (serial, copy) = self.buffers.entry(key).or_default();
         let range = match dirty {
             _ if *serial != layer.serial() => None,
-            Dirty::Clean => return,
+            Dirty::Clean if copy.len() == layer.instances().len() => return,
+            Dirty::Clean => Some(0..0), // a list that only got shorter
             Dirty::Range { start, end } => Some(start as usize..end as usize),
             Dirty::All => None,
         };
@@ -75,8 +76,14 @@ impl NullRenderer {
         self.stats.layers_uploaded += 1;
         match range {
             Some(range) => {
+                // As a GPU buffer: as long as the list it draws, whatever is past it.
+                let all = layer.instances();
+                let range = range.start.min(all.len())..range.end.min(all.len());
                 self.stats.instances_uploaded += range.len() as u32;
-                copy[range.clone()].copy_from_slice(&layer.instances()[range]);
+                copy.truncate(all.len());
+                let had = copy.len();
+                copy.extend_from_slice(&all[had..]);
+                copy[range.clone()].copy_from_slice(&all[range]);
             }
             None => {
                 self.stats.instances_uploaded += layer.instances().len() as u32;

@@ -52,6 +52,51 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-13 — a letter typed in a large document (on b8c66814)
+
+The user's word: a letter typed in Markdown's large document took 109 ms to the preview,
+too much. The `large` scene of `bench/markdown-shots` (9,200 lines, 3,600 blocks), the
+shipped build, each step to its last frame presented, three runs of each build in turn:
+
+| Step | Before | After |
+|---|---:|---:|
+| A letter to the preview | 109–110 ms | 16–18 ms |
+| Open | 108–113 ms | 83–85 ms |
+| Side by side | 102–108 ms | 27 ms |
+| Back to Preview | 92–94 ms | 15–16 ms |
+| Side by side again | 128 ms | 31–38 ms |
+| 920 lines: a letter, side by side | 16, 16 ms | 11, 12 ms |
+
+What a frame visited said where it went: the column of 3,600 blocks was asked seven
+requests a frame, more than its four answers keep, and each was a walk through every block
+(372,843 requests worked out for one letter; 42 after). What changed:
+
+- **A box that reads no height says so** (specs/06, "Requests and answers"): requests that
+  differed only in the height the scroll and the window passed down were one each. Rich text,
+  pictures, drawings, diagrams and formulas now say what their size holds for, as text did.
+- **The only growing item with a maximum** is not measured for its base size: the page's
+  column of text was measured as wide as all its words before it was given its width.
+- **Answers to a layout left come last** when a changed node is asked again: the preview's
+  answers at Preview's width were worked out again first (a test counts 3 measures and 7
+  requests before, 2 and 5 after).
+- **Markdown's blocks are compared by key**, the key hashed with the fast hasher, and a
+  block the last reading had is taken from it; find walks the texts only with a query or
+  marks; the status bar counts in one walk; a block's place is its place in the page.
+
+Where the 17 ms go now (the bench draws with the software device: some 40 % of its busy
+time is that device, which a window's GPU does): the editor's frame some 6 ms; the
+preview's some 8 ms of update, of which reading the whole text again is about 3 (the
+reading is linear in the text: a change reads it all, for references and footnotes may
+reach any block), about 3 ms of layout (placing 3,600 blocks again below the one that
+changed: all of them are mounted, so the panes know where every heading is) and 1.6 of
+draw.
+
+Elsewhere, in turn with the tree before: the gallery's 200 pictures and Markdown's are the
+same; `grid` lays out in 115 µs a frame where it took 109 (600 cells changing every frame
+pay the bookkeeping of what reads the height); `document` asks 168 requests a frame where
+it asked 205; the dashboard at 3,000 rows answers as before or a little faster (filter shown
+9.0 ms, sort 0.9, messages 24.6, search back 26.3, three runs each); OneTerm's tests pass.
+
 ## 2026-12-12, the night — what the evening's counts left, done (on 45a03119)
 
 The evening's entry (below) ended with a list of what the counts found and was left. The

@@ -53,6 +53,11 @@ fn changes_at_random_leave_the_text_a_string_would_have() {
             assert_eq!(buffer.line_start(line), start, "line {line} at step {step}");
         }
         if step % 50 == 0 {
+            let from = rng.below(buffer.line_count());
+            let walked: Vec<String> = buffer.lines_from(from).map(|line| line.into_owned()).collect();
+            let asked: Vec<String> =
+                (from..buffer.line_count()).map(|n| buffer.line(n).into_owned()).collect();
+            assert_eq!(walked, asked, "the lines from {from} at step {step}");
             check(&buffer, &model);
             let start = offset(&mut rng, &model, 0);
             let end = offset(&mut rng, &model, start);

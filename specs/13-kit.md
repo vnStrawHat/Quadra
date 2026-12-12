@@ -1505,10 +1505,12 @@ What the editor does is behaviour/18. As built, its buffer and its tokenizers:
   a line costs what its length costs (Markdown does not search twice for a mark it did not
   find). The seeded test (12, "Fuzzing") holds every tokenizer to both.
 - A tokenizer allocates nothing: tokens go into the caller's vector, and words are compared
-  where they are.
+  where they are: a word is looked for in the space-separated list of its kind, folded to
+  lower case in a buffer on the stack when the language ignores case.
 - **The highlighter** (`Highlighter`) keeps the state each line ends in for the lines
   before `valid`; `sync(doc)` takes the document's `dirty` and lowers `valid` to it, and
-  `tokens(buffer, line, out)` reads the stale lines before `line` and then the line. A view
+  `tokens(buffer, line, out)` reads the stale lines before `line` and then the line; the
+  stale lines are walked piece by piece (`Buffer::lines_from`), not each found again. A view
   asks for the lines it shows, so a letter typed deep in a file costs those lines; the
   lines below them stay stale until they show. The tokens of the lines asked for last are
   kept (256 of them, by the line's number), each with its text and the state it started

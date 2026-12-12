@@ -82,10 +82,10 @@ impl Highlighter {
             return 0; // nothing is open at the end of a line
         }
         let mut out = Vec::new();
-        while self.valid < line {
+        for text in buffer.lines_from(self.valid).take(line.saturating_sub(self.valid)) {
             let state = self.ends.last().copied().unwrap_or(0);
             out.clear();
-            let end = self.tokenizer.tokenize(&buffer.line(self.valid), state, &mut out);
+            let end = self.tokenizer.tokenize(&text, state, &mut out);
             self.ends.push(end);
             self.valid += 1;
         }

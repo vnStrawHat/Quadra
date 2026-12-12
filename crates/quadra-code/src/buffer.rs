@@ -149,6 +149,34 @@ impl Buffer {
         self.slice(self.line_start(line)..self.line_end(line))
     }
 
+    /// The lines from `line` on, in order, as [`Buffer::line`] gives them: one walk along
+    /// the pieces, where asking for each finds it from the top.
+    pub fn lines_from(&self, line: usize) -> impl Iterator<Item = Cow<'_, str>> + '_ {
+        let mut left = self.line_count().saturating_sub(line);
+        let (mut k, mut local) = if left > 0 { self.locate(self.line_start(line)) } else { (0, 0) };
+        std::iter::from_fn(move || {
+            left = left.checked_sub(1)?;
+            let rest = &self.chunks[k].text[local..];
+            if let Some(n) = rest.find('\n') {
+                local += n + 1;
+                return Some(Cow::Borrowed(&rest[..n]));
+            }
+            // On into the next pieces, to a line break or the end of the text.
+            let mut out = String::from(rest);
+            while let Some(chunk) = self.chunks.get(k + 1) {
+                (k, local) = (k + 1, 0);
+                if let Some(n) = chunk.text.find('\n') {
+                    out.push_str(&chunk.text[..n]);
+                    local = n + 1;
+                    break;
+                }
+                out.push_str(&chunk.text);
+                local = chunk.text.len();
+            }
+            Some(Cow::Owned(out))
+        })
+    }
+
     /// The bytes from an offset on.
     pub fn bytes(&self, from: usize) -> impl Iterator<Item = u8> + '_ {
         let (k, at) = self.locate(from);

@@ -108,15 +108,28 @@ impl<'a> Lex<'a> {
         }
     }
 
-    /// Whether `s[a..b]` is one of the words of `set` (words with a space between them),
-    /// compared in place; with `fold`, whatever its case (the set is in lower case).
+    /// Whether `s[a..b]` is one of the words of `set` (words with a space between them); with
+    /// `fold`, whatever its case (the set is in lower case). The word is looked for in the
+    /// set as a whole, by the search of the standard library, and holds where a space or an
+    /// end is on each side of it.
     pub fn word_in(&self, set: &str, a: usize, b: usize, fold: bool) -> bool {
-        let word = &self.s[a..b];
-        let same = |w: &str| {
-            w.len() == word.len()
-                && w.bytes().zip(word).all(|(w, c)| w == if fold { c.to_ascii_lowercase() } else { *c })
+        let mut low = [0u8; 32];
+        let word = match &self.s[a..b] {
+            word if word.is_empty() || word.len() > low.len() => return false,
+            word if fold => {
+                low[..word.len()].copy_from_slice(word);
+                low[..word.len()].make_ascii_lowercase();
+                &low[..word.len()]
+            }
+            word => word,
         };
-        set.split(' ').any(same)
+        // Bytes of a word cut from a line on ASCII; one that is no text is in no set.
+        let Ok(word) = std::str::from_utf8(word) else { return false };
+        let bytes = set.as_bytes();
+        set.match_indices(word).any(|(at, _)| {
+            let end = at + word.len();
+            (at == 0 || bytes[at - 1] == b' ') && (end == bytes.len() || bytes[end] == b' ')
+        })
     }
 
     /// Whether `m` is where it is; with `fold`, whatever the case of the line.

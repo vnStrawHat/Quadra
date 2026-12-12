@@ -59,12 +59,19 @@ impl Entry {
     }
 }
 
+/// An entry as it is kept: its numbers, without the three flags `Answers::flags` holds (a
+/// size fixed on each axis, any height). Every node has `SLOTS` of them.
+#[derive(Clone, Copy, Debug, Default)]
+struct Kept([f32; 8]);
+
 /// What a node told its parent: its cached results and its last perform (the request at which
 /// it placed its children). A node that gives the same answers leaves its parent's layout as
 /// it was.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Answers {
-    cache: [Entry; SLOTS],
+    cache: [Kept; SLOTS],
+    /// Three bits an entry: `kw` and `kh` are there, `span.any_h`.
+    flags: u16,
     valid: u8,
     /// Entries a measure asked for. One only a perform asked for is forgotten when the node
     /// is performed at another request: the parent that placed it there has moved on.
@@ -84,6 +91,22 @@ impl Answers {
         self.valid & (1 << i) != 0
     }
 
+    fn get(&self, i: usize) -> Entry {
+        let ([kw, kh, aw, ah, w, h, lo, hi], bits) = (self.cache[i].0, self.flags >> (3 * i));
+        let known = |on: u16, v: f32| (bits & on != 0).then_some(v);
+        let req = Request { kw: known(1, kw), kh: known(2, kh), aw, ah };
+        Entry { req, out: Size::new(w, h), span: Span { aw: (lo, hi), any_h: bits & 4 != 0 } }
+    }
+
+    fn set(&mut self, i: usize, e: Entry) {
+        let (r, s) = (e.req, e.span);
+        let numbers = [r.kw.unwrap_or(0.0), r.kh.unwrap_or(0.0), r.aw, r.ah, e.out.width, e.out.height];
+        let [kw, kh, aw, ah, w, h] = numbers;
+        self.cache[i] = Kept([kw, kh, aw, ah, w, h, s.aw.0, s.aw.1]);
+        let bits = u16::from(r.kw.is_some()) | u16::from(r.kh.is_some()) << 1 | u16::from(s.any_h) << 2;
+        self.flags = self.flags & !(7 << (3 * i)) | bits << (3 * i);
+    }
+
     /// True when the node was never asked anything: no answer of any ancestor depends on it.
     pub fn is_empty(&self) -> bool {
         self.valid == 0
@@ -91,27 +114,27 @@ impl Answers {
 
     /// The answer to a measure, if it is known.
     pub fn cached(&mut self, req: &Request) -> Option<Size> {
-        let i = (0..SLOTS).find(|&i| self.has(i) && self.cache[i].answers(req))?;
+        let i = (0..SLOTS).find(|&i| self.has(i) && self.get(i).answers(req))?;
         self.measured |= 1 << i;
-        Some(self.cache[i].out)
+        Some(self.get(i).out)
     }
 
     /// What the known answer to a measure holds for: the entry `cached` answers it from.
     pub fn span(&self, req: &Request) -> Option<Span> {
-        (0..SLOTS).find(|&i| self.has(i) && self.cache[i].answers(req)).map(|i| self.cache[i].span)
+        (0..SLOTS).find(|&i| self.has(i) && self.get(i).answers(req)).map(|i| self.get(i).span)
     }
 
     /// The result of the last perform if it was at this request and nothing measured the node
     /// since: every rect under it still holds.
     pub fn performed(&self, req: &Request) -> Option<Size> {
-        let entry = &self.cache[self.pslot as usize];
+        let entry = self.get(self.pslot as usize);
         (self.done && !self.probed && entry.req == *req).then_some(entry.out)
     }
 
     /// Records a result. A perform's entry is never the one replaced.
     pub fn store(&mut self, req: Request, out: Size, perform: bool, span: Span) {
         self.probed = !perform;
-        let known = (0..SLOTS).find(|&i| self.has(i) && self.cache[i].req == req);
+        let known = (0..SLOTS).find(|&i| self.has(i) && self.get(i).req == req);
         if perform
             && self.done
             && known != Some(self.pslot as usize)
@@ -120,8 +143,7 @@ impl Answers {
             self.valid &= !(1 << self.pslot); // the last perform, which nothing else asked for
         }
         if perform && let Some(i) = known {
-            self.cache[i].out = out;
-            self.cache[i].span = span;
+            self.set(i, Entry { req, out, span });
             self.pslot = i as u8;
             self.done = true;
             return;
@@ -133,7 +155,7 @@ impl Answers {
         if self.has(i) {
             self.lost = true;
         }
-        self.cache[i] = Entry { req, out, span };
+        self.set(i, Entry { req, out, span });
         self.valid |= 1 << i;
         self.measured = if perform { self.measured & !(1 << i) } else { self.measured | 1 << i };
         self.next = (self.next + 1) % SLOTS as u8;
@@ -147,13 +169,11 @@ impl Answers {
     /// for a size first and then, with that size, for more.
     pub fn measures(&self) -> impl Iterator<Item = Entry> + '_ {
         let oldest_first = (0..SLOTS).map(|i| (self.next as usize + i) % SLOTS);
-        oldest_first
-            .filter(|&i| self.has(i) && !(self.done && i == self.pslot as usize))
-            .map(|i| self.cache[i])
+        oldest_first.filter(|&i| self.has(i) && !(self.done && i == self.pslot as usize)).map(|i| self.get(i))
     }
 
     pub fn perform(&self) -> Option<Entry> {
-        self.done.then(|| self.cache[self.pslot as usize])
+        self.done.then(|| self.get(self.pslot as usize))
     }
 }
 
@@ -184,5 +204,34 @@ mod tests {
         assert!(a.lost && a.cached(&req(1.0)).is_some() && a.cached(&req(2.0)).is_none());
         assert_eq!(a.perform().map(|e| e.req), Some(req(1.0)));
         assert_eq!(a.measures().count(), 3);
+    }
+
+    #[test]
+    fn an_entry_is_kept_as_it_was_given() {
+        let mut a = Answers::default();
+        let entries = [
+            Entry {
+                req: Request::new(Some(3.0), None, 9.0, f32::INFINITY),
+                out: Size::new(3.0, 4.0),
+                span: Span::EXACT,
+            },
+            Entry {
+                req: Request::new(None, Some(0.0), 7.5, 2.0),
+                out: Size::ZERO,
+                span: Span { aw: (1.0, 8.0), any_h: true },
+            },
+            Entry {
+                req: Request::new(Some(1.0), Some(2.0), 1.0, 2.0),
+                out: Size::new(1.0, 2.0),
+                span: Span::EXACT,
+            },
+        ];
+        for (i, e) in entries.iter().enumerate() {
+            a.set(i, *e);
+        }
+        a.set(1, entries[1]); // set again over itself
+        for (i, e) in entries.iter().enumerate() {
+            assert_eq!(a.get(i), *e);
+        }
     }
 }

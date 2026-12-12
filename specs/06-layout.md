@@ -48,6 +48,9 @@ min-content, max-content, unbounded); and whether to **measure** (report a size)
   A flex container asks a child for its base size, then its cross size at the final main size,
   then performs it; nested containers repeat that, hence four. Four covers a leaf only when
   requests that differ in available space it ignores are one request ("Measuring leaves").
+  An answer is kept as eight numbers, and what is not a number (a size fixed on an axis or
+  not, any height) as three bits of one field for the four: the answers take 140 bytes of a
+  node of 224, where they took 184 of 272.
 - A node's layout depends only on its own style and its children's answers. So a node whose
   style and whose children's answers did not change leaves its parent's layout as it was.
 

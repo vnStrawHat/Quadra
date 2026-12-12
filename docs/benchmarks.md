@@ -52,6 +52,93 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-12, the night — what the evening left, done (on 45a03119)
+
+The evening's entry (below) ended with a list of what the counts found and was left. The
+user's word after it: every part of Quadra, nothing left with "not done". This is what each
+became, what was tried and not kept, and where Quadra now stands in gui-bench.
+
+### What was left, and what it became
+
+Without a window, the shipped build, the median of three turns of each build, turn about:
+
+| What was left | Changed | Before | After |
+|---|---|---:|---:|
+| The editor placed every line that shows for one letter typed | A line that shows whole is kept with its text, tokens and row as the instances it was painted with, and the gutter's numbers too; painted again as it was, it is copied (`editor/painted.rs`) | `editor` 155 µs a frame (paint 143) | 74 (paint 61) |
+| The first paint of a large file read 50,000 lines in 105 to 112 ms | A word is looked for in its kind's list where it is, folded on the stack; stale lines are walked piece by piece (`Buffer::lines_from`) | 105–112 ms | 24 ms |
+| The terminal painted every row for any change | A row is kept by the engine's id and stamp of its content, with its classes, link and cursor, and copied, or moved when output scrolls; its four faces found once a paint (`quadra-term/src/kept.rs`) | `terminal`, a line a frame: 124 µs (paint 119) | 28 (paint 22) |
+| | | `terminal-fire`, every cell a frame: 615 µs (paint 320) | 558 (paint 258) |
+| A layer uploaded one range from its first change to its last | A rebuild knows what it pushed and what it copied to another place, and uploads that | `list`: 382 instances uploaded a frame for 9 written | 109 |
+| A drawing was rasterized over the whole picture for each shape | A fill sums only the box its edges touch, one coverage serves every shape and is laid over in its box, a stroke visits in each row the pixels near it | 400 shapes at 800 x 600: 763 ms in colour, 212 as a mask | 30, 8 |
+| The start's software device ran threads of its own, and kept 10 MB after the move | No threads for the device of the start (one that stays keeps them); what a device held is released and the device trimmed when the renderer leaves it | dashboard, median of four starts: 233 ms of the processor at 30 rows, 203 in the list, 61.7 and 60.5 MB | 188, 172; 60.5, 59.7 (the trim alone: 72.4 to 62.2 MB) |
+| A layout node was 272 bytes, 184 of them its four answers | Each answer kept as eight numbers, the flags of the four in one field | 272 bytes; dashboard at 3,000 rows 108.1 MB | 224; 106.0 MB; the `grid` scene 464 to 444 µs |
+
+The terminal's scenes (`terminal`, `terminal-fire`) are new in the bench; their "before"
+is this round's tree without these changes. `terminal-fire` keeps rows that change every
+frame only once they are painted again as they are: a first version that kept every row
+cost 2% there. Of what is left of its frame, 274 µs is the engine's (`oneterm-vt`, not
+Quadra's).
+
+### What was tried and not kept
+
+- **Starting on the hardware device alone.** 70 ms less of the processor and 12 MB less,
+  but the window shows nothing until 100 to 180 ms where it shows its first frame at 45:
+  the start keeps both devices (specs/07, "Start-up").
+- **One factory of the system's image codecs a thread**, where a file opened made one: 62 µs
+  to read a size and 29 µs to decode either way. The system keeps the codecs' class; the
+  time is the codec's reading.
+- **A box of a size fixed both ways answering a measure without going into it.** No scene
+  and no probe of the dashboard went through it: nothing measured changed.
+
+### Where Quadra stands in gui-bench
+
+From outside, with real windows (`tools/guibench.py`, every size, the display on and the
+compositor at 33 passes a second, as in the afternoon's run), Quadra at 45a03119 beside the
+afternoon's Quadra (2a345e1f) and mygo, the ranked app nearest to it, from that run; ms of
+the processor until the app rests, at 33k elements (the hover probes, which take the real
+pointer, were not run):
+
+| | Quadra, afternoon | Quadra, now | mygo |
+|---|---:|---:|---:|
+| Type | 2.7 | 2.8 | 5.3 |
+| Toggle | 2.8 | 1.6 | 6.2 |
+| Menu | 2.7 | 1.5 | 3.1 |
+| Sort | 4.7 | 5.8 | 11.0 |
+| Filter, there / back | 9.2 / 15.0 | 10.1 / 15.8 | 8.7 / 17.5 |
+| Search, there / back | 13.9 / 32.3 | 14.4 / 33.2 | 10.2 / 33.7 |
+| Messages, there / back | 42.9 / 41.6 | 37.4 / 39.3 | 35.0 / 41.8 |
+| Overview, there / back | 42.7 / 44.0 | 39.2 / 38.4 | 43.7 / 35.0 |
+| Scroll, ms a second | 32 | 32 | 116 |
+| Live updates, ms a second | 19 | 18 | 17 |
+| Start, processor ms (30 rows) | 237 | 212 | 176 |
+| Window shown, ms (30 rows) | 55 | 59 | 188 |
+| Private MB, 30 / 3,000 rows | 69.3 / 121.7 | 60.3 / 106.3 | 108.3 / 132.9 |
+| The list of 10,000: private MB, scroll ms a second | 67.1, 34 | 59.7, 30 | 106.6, 61 |
+
+### What stays as it is, and why
+
+- **A search that hides most rows** (14.4 against 10.2 at 33k): its frame removes 45,000
+  nodes, 6.8 ms of the update pass in the process, about half of it giving their 180,000
+  blocks back to the heap; layout and paint are nothing. Each block is one the rows need
+  while they show (a node's lists, a text's glyphs, a view's children), counted by call site
+  on a table of 3,000 rows: 60 blocks a row, none of them a copy. The rest of the 14.4 is
+  outside Quadra's passes (the frame's present, the input, the compositor). Removing fewer
+  nodes would be the virtual list, which the benchmark's `app` does not allow.
+- **A filter and a page there and back** are within a tenth of mygo's either way, and the
+  same cost: rows made or removed by the thousand, laid out (a page of messages measures
+  33,000 wrapping texts: 21 ms of layout).
+- **The live updates** (18 against 17): the spinner turns every frame, and a frame's passes
+  are 30 µs; the rest of its 300 µs is the driver's, in drawing three runs and presenting.
+  What would take the frames away is the compositor turning the spinner itself (a visual of
+  DirectComposition with an animation), which Quadra's renderer does not have: a window is
+  one swap chain.
+- **The start's processor** (212 against 176): what is left above mygo is the software
+  device, which shows the window's first frame at 59 ms where mygo shows its window at 188;
+  its threads and its memory were cut (above), and the rest is the price of that frame.
+- **Memory a row** (15.9 KB against mygo's 8.5): Quadra is below mygo at every size all the
+  same (106.3 MB against 132.9 at 3,000 rows); a tree node is 256 bytes, four cache lines,
+  and its fields are read by the passes, which a smaller node would send through pointers.
+
 ## 2026-12-12, the evening — every function timed, in every part (on a844e305)
 
 The afternoon's work (the entry below) looked where the benchmark's dashboard was slow. The

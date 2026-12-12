@@ -215,6 +215,25 @@ measured by the benchmark's own harness, which is of Linux. What the numbers fou
 fixed here: the hit test walks every node (some 4 ms an event at 45,000 nodes), which is
 what a glide and the hover of a row cost as the app grows.
 
+### What the timing left, done (2026-12-12, the night)
+
+- **Done and tested**: a rebuilt layer uploads the range it moved or changed
+  (`quadra-render/src/layer.rs`; `quadra-tree/tests/layers.rs`); the code editor copies the
+  lines and gutter numbers it painted as they were (`quadra-code/src/editor/painted.rs`;
+  `tests/painted.rs` holds an editor typed in to one mounted with its text) and the terminal
+  its rows, moved when output scrolls (`quadra-term/src/kept.rs`; `tests/kept.rs` the same
+  way); the terminal finds its four faces once a paint; a tokenizer looks a word up in its
+  list where it is, and the highlighter walks stale lines piece by piece
+  (`Buffer::lines_from`, checked against `line` after random changes); rasterizing costs
+  what the shapes cover (`quadra-vector/src/raster.rs`, `Bounds`; tests hold fills in turn
+  to fills alone, a slanted stroke to its distances and a drawing in colour to each shape
+  laid over the whole picture); the start's software device has no threads of its own and a
+  device left is trimmed (`quadra-native-win/src/gpu.rs`, `renderer.rs`); a layout node keeps
+  its answers as numbers and bits (`quadra-layout/src/cache.rs`, 224 bytes a node where it
+  was 272). The comparison bench has the terminal's scenes (`terminal`, `terminal-fire`).
+- **Measured**: `docs/benchmarks.md`, 2026-12-12, the night, with what was tried and not
+  kept and what stays as it is, and why.
+
 ### Every function timed, and what that found (2026-12-12)
 
 - **Done and tested**: a paragraph's lines are broken and an unselected text is painted

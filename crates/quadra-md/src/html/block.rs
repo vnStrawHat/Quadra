@@ -72,6 +72,10 @@ impl Grid {
 pub(crate) struct Html {
     centred: Vec<String>,
     grid: Option<Grid>,
+    /// The lists open, the innermost last: the number of its next item, none when it has
+    /// bullets. The item whose words come next, with its number.
+    lists: Vec<Option<u64>>,
+    item: Option<Option<u64>>,
 }
 
 impl Html {
@@ -119,7 +123,11 @@ struct Reading<'o> {
 
 impl Reading<'_> {
     fn push(&mut self, kind: Kind) {
-        let (line, nest) = self.at;
+        let (line, mut nest) = self.at;
+        // In the lists of HTML open: an item is under those around it, the rest under all.
+        let lists = self.html.lists.len().min(255) as u8;
+        let under = if matches!(kind, Kind::Item { .. }) { lists.saturating_sub(1) } else { lists };
+        nest.items = nest.items.saturating_add(under);
         if let Some(block) = self.html.place(Block { line, kind, nest }) {
             self.out.push(block);
         }
@@ -129,10 +137,12 @@ impl Reading<'_> {
     fn flush(&mut self) {
         let (spans, center) = (self.words.take_trimmed(), self.html.centred());
         if !spans.is_empty() {
-            self.push(match self.heading {
-                Some(level) => Kind::Heading { level, spans, center },
-                None => Kind::Paragraph { spans, center },
-            });
+            let kind = match (self.html.item.take(), self.heading) {
+                (Some(number), _) => Kind::Item { number, task: None, loose: false, spans },
+                (None, Some(level)) => Kind::Heading { level, spans, center },
+                (None, None) => Kind::Paragraph { spans, center },
+            };
+            self.push(kind);
         }
     }
 
@@ -148,6 +158,25 @@ impl Reading<'_> {
         }
         if name == "summary" {
             self.words.tag("b", close, "");
+        }
+        let html = &mut *self.html;
+        match (name, close) {
+            ("ul", false) => html.lists.push(None),
+            ("ol", false) => {
+                html.lists.push(Some(attr(attrs, "start").and_then(|s| s.parse().ok()).unwrap_or(1)))
+            }
+            ("ul" | "ol", true) => _ = html.lists.pop(),
+            ("li", false) => {
+                html.item = Some(match html.lists.last_mut() {
+                    Some(Some(next)) => {
+                        let number = *next;
+                        *next = next.saturating_add(1);
+                        Some(number)
+                    }
+                    _ => None,
+                })
+            }
+            _ => {}
         }
     }
 

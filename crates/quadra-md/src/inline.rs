@@ -27,6 +27,8 @@ pub struct Span {
     pub link: Option<String>,
     /// Highlighted (`<mark>`).
     pub mark: bool,
+    /// Underlined (`<ins>`, `<u>`).
+    pub underline: bool,
     /// The source of an image.
     pub image: Option<String>,
     /// The width and the height an image is asked for in pixels (`<img width=..>`), when
@@ -47,6 +49,7 @@ pub(crate) struct Words {
     strike: u32,
     code: u32,
     mark: u32,
+    underline: u32,
     /// Inside `<sup>`, inside `<sub>`.
     up: u32,
     down: u32,
@@ -61,37 +64,33 @@ fn count(n: &mut u32, close: bool) {
     *n = if close { n.saturating_sub(1) } else { n.saturating_add(1) };
 }
 
+/// How a run looks, but for where it leads: two that look the same are one run.
+fn look(span: &Span) -> [bool; 6] {
+    [span.bold, span.italic, span.strike, span.code, span.mark, span.underline]
+}
+
 impl Words {
+    /// How what is read now looks.
+    fn now(&self) -> [bool; 6] {
+        [self.bold, self.italic, self.strike, self.code, self.mark, self.underline].map(|n| n > 0)
+    }
+
     fn styled(&self, text: &str) -> Span {
-        Span {
-            text: text.to_string(),
-            bold: self.bold > 0,
-            italic: self.italic > 0,
-            strike: self.strike > 0,
-            code: self.code > 0,
-            mark: self.mark > 0,
-            link: self.links.last().cloned().flatten().map(|link| link.to_string()),
-            ..Span::default()
-        }
+        let [bold, italic, strike, code, mark, underline] = self.now();
+        let link = self.links.last().cloned().flatten().map(|link| link.to_string());
+        Span { text: text.to_string(), bold, italic, strike, code, mark, underline, link, ..Span::default() }
     }
 
     /// Words in the style of now: onto the last run when it has that style, as most are, so
     /// that no run is made for them.
     fn words(&mut self, text: &str) {
-        let link = self.links.last().and_then(|link| link.as_deref());
+        let (now, link) = (self.now(), self.links.last().and_then(|link| link.as_deref()));
         match self.out.last_mut() {
             _ if text.is_empty() => {}
             Some(last)
                 if !last.math
                     && last.image.is_none()
-                    && (last.bold, last.italic, last.strike, last.code, last.mark)
-                        == (
-                            self.bold > 0,
-                            self.italic > 0,
-                            self.strike > 0,
-                            self.code > 0,
-                            self.mark > 0,
-                        )
+                    && look(last) == now
                     && last.link.as_deref() == link =>
             {
                 last.text.push_str(text)
@@ -107,11 +106,11 @@ impl Words {
         }
         match self.out.last_mut() {
             Some(last)
-                if !span.math && !last.math && last.image.is_none() && span.image.is_none() && {
-                    let (a, b) = (&*last, &span);
-                    (a.bold, a.italic, a.strike, a.code, a.mark, &a.link)
-                        == (b.bold, b.italic, b.strike, b.code, b.mark, &b.link)
-                } =>
+                if !span.math
+                    && !last.math
+                    && last.image.is_none()
+                    && span.image.is_none()
+                    && (look(last), &last.link) == (look(&span), &span.link) =>
             {
                 last.text.push_str(&span.text)
             }
@@ -180,6 +179,7 @@ impl Words {
             "s" | "del" | "strike" => count(&mut self.strike, close),
             "code" | "kbd" | "tt" | "samp" => count(&mut self.code, close),
             "mark" => count(&mut self.mark, close),
+            "ins" | "u" => count(&mut self.underline, close),
             "sup" => count(&mut self.up, close),
             "sub" => count(&mut self.down, close),
             "a" if close => _ = self.links.pop(),
@@ -205,7 +205,7 @@ impl Words {
     /// What the tags of HTML a block left open styled ends with it.
     pub(crate) fn take(&mut self) -> Vec<Span> {
         (self.bold, self.italic, self.strike, self.code, self.image) = (0, 0, 0, 0, None);
-        (self.mark, self.up, self.down) = (0, 0, 0);
+        (self.mark, self.underline, self.up, self.down) = (0, 0, 0, 0);
         self.links.clear();
         std::mem::take(&mut self.out)
     }

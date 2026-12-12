@@ -55,10 +55,13 @@ fn a_task_of_no_words_is_its_box_as_written() {
 
 #[test]
 fn sup_sub_and_mark() {
-    let b = parse("a<sup>2</sup> H<sub>2</sub>O x<sup>n+1</sup> <mark>seen</mark> <sup>word</sup>");
+    let b = parse(
+        "a<sup>2</sup> H<sub>2</sub>O x<sup>n+1</sup> <mark>seen</mark> <sup>word</sup> <ins>new</ins>",
+    );
     let spans = b[0].spans().unwrap();
-    assert_eq!(plain_spans(spans), "a² H₂O xⁿ⁺¹ seen word");
+    assert_eq!(plain_spans(spans), "a² H₂O xⁿ⁺¹ seen word new");
     assert!(spans.iter().any(|span| span.mark && span.text == "seen"));
+    assert!(spans.iter().any(|span| span.underline && span.text == "new"));
 }
 
 #[test]
@@ -87,4 +90,26 @@ fn a_picture_in_a_link_leads_there() {
         .map(|span| span.link.as_deref())
         .collect();
     assert_eq!(links, [Some("https://x.com"), Some("https://y.com")]);
+}
+
+#[test]
+fn lists_of_html_are_lists() {
+    let items = |source: &str| -> Vec<(Option<u64>, u8, String)> {
+        parse(source)
+            .iter()
+            .filter_map(|block| match &block.kind {
+                Kind::Item { number, spans, .. } => Some((*number, block.nest.items, plain_spans(spans))),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(items("<ul><li>a</li><li>b</li></ul>"), [(None, 0, "a".into()), (None, 0, "b".into())]);
+    assert_eq!(
+        items("<ol start=\"3\"><li>a<ul><li>in</li></ul></li><li>b</li></ol>"),
+        [(Some(3), 0, "a".into()), (None, 1, "in".into()), (Some(4), 0, "b".into())]
+    );
+    // In a cell of a table, an item is a line with its mark.
+    let b = parse("<table><tr><td><ul><li>a</li><li>b</li></ul></td></tr></table>");
+    let Kind::Table { rows, .. } = &b[0].kind else { panic!("{:?}", b[0].kind) };
+    assert_eq!(plain_spans(&rows[0][0]), "• a\n• b");
 }

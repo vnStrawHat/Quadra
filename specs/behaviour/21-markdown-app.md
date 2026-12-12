@@ -147,8 +147,8 @@ source line, which the outline, the scroll sync and the tests use.
   backticks), links (with titles, by reference, to `#anchor` and to a footnote), autolinks (`<https://...>`,
   `<a@b.c>`, bare `https://...`, `www.` and e-mail addresses), images, inline math, emoji
   by name, entities, backslash escapes, hard breaks (two spaces or `\`).
-- **HTML**: the part a README uses (specs/13): line breaks, styles, `<mark>`, `<sup>` and
-  `<sub>`, links, images of the size asked, headings, paragraphs, what is centred, tables
+- **HTML**: the part a README uses (specs/13): line breaks, styles, `<mark>`, `<ins>`,
+  `<sup>` and `<sub>`, lists, links, images of the size asked, headings, paragraphs, what is centred, tables
   (with Markdown in their cells) and `<details>` shown open; other tags show nothing but
   their text;
   comments (`<!-- ... -->`, a block of their own or inline) show nothing; a comment inside

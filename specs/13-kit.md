@@ -1264,7 +1264,8 @@ What it reads and how it looks is behaviour/21. As built:
 - **HTML**, as GitHub shows it from a README: `<br>` breaks a line; `<b>`, `<strong>`,
   `<i>`, `<em>`, `<s>`, `<del>`, `<strike>`, `<code>`, `<kbd>` style what they hold; `<a
   href>` is a link and `<img src alt>` an image, of the `width` and `height` it gives in
-  pixels (the other side follows its shape); `<mark>` is highlighted, and what `<sup>` and
+  pixels (the other side follows its shape); `<mark>` is highlighted, `<ins>` and `<u>`
+  underlined, `<ul>`, `<ol>` (from its `start`) and `<li>` are lists, and what `<sup>` and
   `<sub>` hold is raised or lowered where Unicode has the character (digits, signs, some
   letters), as it is elsewhere; a `<table>` is a table (its first row a head when it is of
   `<th>`, a column aligned by its first cell's `align`), and what is written in a cell with
@@ -1272,7 +1273,11 @@ What it reads and how it looks is behaviour/21. As built:
   headings, `<p>`, `<div>`, `<details>`, `<summary>` (in bold, and what it summarizes shown
   open), `<center>`, `<picture>` and the like start a paragraph; entities are their
   characters; every other tag shows nothing, its text shows, and a comment shows nothing.
-  Scripts, styles and forms are nothing a document shows: what they hold is dropped. What
+  Scripts, styles and forms are nothing a document shows: what they hold is dropped.
+- **What is not as on GitHub, by decision**: a bare `www.` address leads to `https://`
+  (GitHub writes `http://`); an emoji GitHub draws as a picture of its own (`:octocat:`)
+  stays its name, for nothing is fetched; an image's `align` does not float it; a soft
+  break is a space, as in a file on GitHub (its comments break the line). What
   `align="center"` or `<center>` holds is centred: each line between its breaks in the middle
   of the page (a line longer than the page wraps in a box in the middle).
 - `parse_inline(text)` gives the spans of one text read alone: bold, italic, struck, code,

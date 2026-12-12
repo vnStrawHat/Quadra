@@ -113,7 +113,7 @@ colours are `token::ANSI`; the filter by pattern is `regex-lite`, admitted in sp
 kit has `diff(old, new)` (`quadra-design/src/diff.rs`, `diff/lines.rs` the line script, `diff/rows.rs` the rows; `.mode(DiffMode::Inline |
 SideBySide)`, `.context(n)` folds; `span(..).background(..)` is the fill behind a span of rich text; `token::DIFF_ADD`, `DIFF_REMOVE`). The
 gallery has 71 of the 73 reference pages, each drawn offscreen and compared (`tools/shots.sh`), and `diff`, which has no reference; left: the editor
-(`quadra-md` has its parser, `parse`, `parse_inline`, `outline`, linear in the text, with the seeded test of `quadra_testing::fuzz`, and its view,
+(`quadra-md` reads a document as GitHub does: `parse` turns `pulldown-cmark`'s events into blocks with their `Nest` and spans in one pass (`parse.rs`, `inline.rs`, `html.rs` for the HTML of READMEs, `notes.rs` for footnotes), `parse_shared` keeps the last reading for a view and its outline, `parse_inline`, `outline`, `anchored`, linear in the text, with the seeded test of `quadra_testing::fuzz`, and its view,
 `markdown(source)`: blocks as a keyed list known by what they say, `view/table.rs` measures columns at mount; `quadra_text::find_urls` is the one URL
 detector; rich text has `.strike()` and `.ctrl_links()`, `scroll_x` is a box that scrolls sideways in a page; `quadra-code` has the tokenizers,
 `tokenizer_for(name).tokenize(line, state, out)`: V, YAML, Markdown and a table of 27 rows, `LangSpec`, read by one scanner, held by a seeded test

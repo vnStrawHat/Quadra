@@ -24,7 +24,7 @@ use quadra_view::{
     Div, Span as Run, View, by_text, column, div, inline, inline_image, rich_text, row, scroll_x, span, text,
 };
 
-use crate::block::{Block, Kind, Nest};
+use crate::block::{Kind, Nest};
 use crate::inline::Span as Part;
 use crate::mermaid::diagram;
 use crate::outline::parse_shared;
@@ -45,31 +45,16 @@ const DEEPEST: usize = 12;
 type OnLink = Rc<dyn Fn(&str)>;
 
 /// A block as the column knows it: by what it says, and which of those that say the same
-/// it is. How far it is from the one before may change under it. It is the `at`th of the
-/// blocks read, which it shares with the others (and with an outline of the same text).
-#[derive(Clone)]
+/// it is. How far it is from the one before may change under it. It holds its own kind, not
+/// the reading it came from: a row kept across changes keeps no old document alive.
+#[derive(Clone, PartialEq)]
 struct Entry {
     key: u64,
     gap: f32,
     /// The room above it inside the bars of the quotes it shares with the block before.
     inside: f32,
-    blocks: Rc<Vec<Block>>,
-    at: usize,
-}
-
-impl Entry {
-    fn block(&self) -> &Block {
-        &self.blocks[self.at]
-    }
-}
-
-impl PartialEq for Entry {
-    fn eq(&self, other: &Entry) -> bool {
-        let same = |a: &Block, b: &Block| a.kind == b.kind && a.nest == b.nest;
-        (self.key, self.gap, self.inside) == (other.key, other.gap, other.inside)
-            && ((Rc::ptr_eq(&self.blocks, &other.blocks) && self.at == other.at)
-                || same(self.block(), other.block()))
-    }
+    kind: Rc<Kind>,
+    nest: Nest,
 }
 
 /// The blocks of a source, and the line each starts on by its key. Blocks are 16 px apart,
@@ -81,8 +66,7 @@ fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
         (HashMap::new(), Vec::<Entry>::new(), false, 0);
     let mut lines = HashMap::new();
     // The front matter says things about the document: it shows when there is nothing else.
-    let shown = |(_, block): &(usize, &Block)| alone || !matches!(block.kind, Kind::Front { .. });
-    for (at, block) in blocks.iter().enumerate().filter(shown) {
+    for block in blocks.iter().filter(|block| alone || !matches!(block.kind, Kind::Front { .. })) {
         // An item of a tight list is 4 after what is in the list before it; what else an item
         // holds, and the items of a loose list, 16.
         let listed = matches!(block.kind, Kind::Item { .. }) || block.nest.items > 0;
@@ -102,7 +86,7 @@ fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
         *nth += 1;
         let key = hasher.finish().wrapping_add(*nth);
         lines.insert(key, block.line);
-        out.push(Entry { key, gap, inside, blocks: blocks.clone(), at });
+        out.push(Entry { key, gap, inside, kind: Rc::new(block.kind.clone()), nest: block.nest });
         listed_before = listed;
     }
     (out, lines)
@@ -152,6 +136,7 @@ fn spans_with(parts: &[Part], shown: &picture::Shown) -> Vec<Run> {
             let run = if part.bold { run.bold() } else { run };
             let run = if part.italic { run.italic() } else { run };
             let run = if part.mark { run.background(token::WARN_TINT) } else { run };
+            let run = if part.underline { run.underline() } else { run };
             let run = if part.strike { run.strike().color(token::TEXT_3) } else { run };
             let code = part.code || part.math;
             if code { run.family(fonts::MONO).color(token::SYNTAX_STRING).size(BODY * 0.875) } else { run }

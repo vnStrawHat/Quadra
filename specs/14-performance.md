@@ -207,8 +207,9 @@ miss each.
   allocate as much.
 - It is `unsafe` code in the one crate that may hold it, with a test that has threads
   write, grow, check and free blocks of every size while pages fill, empty and go back.
-- An app that wants another allocator cannot declare one beside the facade's: the facade
-  would get a feature for it when an app asks.
+- It is the facade's feature `heap`, on by default. A program has one global allocator: an
+  app that declares its own builds `quadra` with `default-features = false`, or it does not
+  link.
 
 What it gives the dashboard at 3,000 rows, measured from outside as the benchmark does
 (processor ms until the app rests, the median of five turns, the two builds in turns):
@@ -245,6 +246,10 @@ Beside the heap, in the same work:
   the nodes made next are side by side in the order they are made, as in an app just
   started, and a pass that walks them reads memory in order. A few nodes that come and go
   every frame sort nothing.
+- **The arrays of nodes grow by a quarter** once they hold 1,024, where a `Vec` doubles
+  (`quadra_prim::slots::push_close`): the nodes of the two trees are 256 and 272 bytes, and
+  45,000 of them kept room for 65,000. An app of 3,000 rows holds 10 MB less, 3.4 KB a row
+  of its 18; making it copies the arrays some times more, once.
 - **A node outside the band that only moved is not walked** (07): a list of 3,000 rows
   that is sorted moves every row, and the paint pass walked the 45,000 nodes under them
   to paint the twenty near what shows; it now walks 3,500, and a sort costs a fifth less.

@@ -28,19 +28,8 @@ impl Slots {
     /// next are then side by side in the order they are made, whatever order the ones before
     /// them left in, and a pass that walks them reads memory in order.
     pub fn take(&mut self) -> Option<u32> {
-        take_low(&mut self.free, &mut self.loose)
+        quadra_prim::slots::take_low(&mut self.free, &mut self.loose)
     }
-}
-
-/// The last of `free`, which is put in falling order first when `loose` of its slots came
-/// free since it last was: an eighth of them at least, so that the sorting is a few steps a
-/// slot freed, and a few that come and go every frame sort nothing.
-pub(crate) fn take_low(free: &mut Vec<u32>, loose: &mut usize) -> Option<u32> {
-    if *loose >= (free.len() / 8).max(256) {
-        free.sort_unstable_by(|a, b| b.cmp(a));
-        *loose = 0;
-    }
-    free.pop()
 }
 
 impl Tree {

@@ -223,7 +223,9 @@ what a glide and the hover of a row cost as the app grows.
   and remove rows; a paragraph's caret stops made when first asked for
   (`quadra-text/src/paragraph/shape.rs`, checked against the old way for every text a debug
   build shapes); the trees take the lowest free slots first after many came free
-  (`quadra-tree/src/structure.rs`, `take_low`; `quadra-layout/src/tree.rs`, `add`).
+  and their arrays grow by a quarter (`quadra-prim/src/slots.rs`); a node outside the band
+  that only moved is not walked by the paint pass (`quadra-view/tests/culling.rs`); the
+  heap is the facade's default feature `heap`.
 - **Measured**: `docs/benchmarks.md`, 2026-12-12.
 
 ### The benchmark with more apps (2026-12-11)

@@ -212,7 +212,7 @@ impl Tree {
             fill: None,
         };
         if index as usize == self.nodes.len() {
-            self.nodes.push(node);
+            quadra_prim::slots::push_close(&mut self.nodes, node);
         } else {
             self.nodes[index as usize] = node;
         }

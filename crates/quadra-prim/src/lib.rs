@@ -8,6 +8,7 @@ mod color;
 mod ease;
 mod geom;
 mod hasher;
+pub mod slots;
 
 pub use affine::Affine;
 pub use color::Color;

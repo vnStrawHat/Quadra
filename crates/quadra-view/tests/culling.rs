@@ -7,7 +7,7 @@ use quadra_layout::Display;
 use quadra_prim::Color;
 use quadra_reactive::signal;
 use quadra_testing::Harness;
-use quadra_view::{column, div, mount_root, row, scroll, show, text};
+use quadra_view::{column, div, each, mount_root, row, scroll, show, text};
 
 const ROWS: u32 = 500;
 
@@ -132,4 +132,26 @@ fn a_layer_shown_again_stands_where_moves_left_it() {
     h.frame();
     hidden.set(false);
     h.frame(); // the harness checks the layer's place against a paint from scratch
+}
+
+#[test]
+fn rows_put_in_another_order_outside_the_band_are_not_walked_and_show_right_when_scrolled_to() {
+    // 500 keyed rows, each a box around a text, are reversed: every row moves, and all but
+    // those near the window are outside the band before and after. What those hold is not
+    // walked; scrolled to, they are painted where they are now.
+    let (y, order) = (signal(0.0f32), signal((0..ROWS).collect::<Vec<u32>>()));
+    let mut h = Harness::new();
+    let line = |n: quadra_reactive::Signal<u32>| {
+        div().height(40.0).child(div().child(text(move || format!("row {}", n.get()))))
+    };
+    mount_root(&mut h.tree, scroll(y, column().child(each(move || order.get(), |n| *n, line))));
+    h.frame();
+    order.set((0..ROWS).rev().collect());
+    let (stats, _) = h.frame(); // the harness compares with a paint from scratch
+    // The 500 rows are looked at, and what the rows that left the band and came into it hold.
+    assert!(stats.nodes_walked < 700, "{stats:?}");
+    for to in [10_000.0, 19_400.0, 0.0] {
+        y.set(to);
+        h.frame();
+    }
 }

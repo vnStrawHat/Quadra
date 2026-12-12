@@ -127,17 +127,11 @@ impl LayoutTree {
             root: None,
         };
         self.live += 1;
-        // After many came free at once the lowest are taken first: the nodes made next are
-        // then side by side in the order they are made, and a layout reads memory in order.
-        if self.loose >= (self.free.len() / 8).max(256) {
-            self.free.sort_unstable_by(|a, b| b.cmp(a));
-            self.loose = 0;
-        }
-        if let Some(index) = self.free.pop() {
+        if let Some(index) = quadra_prim::slots::take_low(&mut self.free, &mut self.loose) {
             self.nodes[index as usize] = node;
             return LayoutId(index);
         }
-        self.nodes.push(node);
+        quadra_prim::slots::push_close(&mut self.nodes, node);
         LayoutId(self.nodes.len() as u32 - 1)
     }
 

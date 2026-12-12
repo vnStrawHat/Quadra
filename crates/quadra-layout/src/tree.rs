@@ -1,5 +1,6 @@
 //! The layout tree: the layout part of every node, kept across frames (specs/06, "The engine").
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use quadra_prim::{Rect, Size};
@@ -7,7 +8,7 @@ use quadra_prim::{Rect, Size};
 use crate::cache::Answers;
 use crate::flex_items::Scratch;
 use crate::incremental::{RootSize, Stats};
-use crate::style::Style;
+use crate::style::{Length, Style};
 
 /// A node of a [`LayoutTree`]. Using one after it was removed panics.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -77,13 +78,22 @@ pub struct LayoutTree {
 }
 
 thread_local! {
-    /// The style that says nothing: many nodes have it (a text, a box around one thing), and
-    /// they share it. A style is replaced and never written to, so sharing one is not seen.
-    static PLAIN: Rc<Style> = Rc::new(Style::default());
+    /// The styles made last, found by a few of their values: the rows of a list say the same
+    /// ones over and over, as most nodes say the style that says nothing, and they share
+    /// them. A style is replaced and never written to, so sharing one is not seen.
+    static RECENT: RefCell<[Option<Rc<Style>>; 64]> = const { RefCell::new([const { None }; 64]) };
 }
 
 fn shared(style: Style) -> Rc<Style> {
-    PLAIN.with(|plain| if **plain == style { plain.clone() } else { Rc::new(style) })
+    let px = |length| if let Length::Px(v) = length { v } else { -1.0 };
+    let values = [style.grow, style.gap_row + style.gap_col, px(style.width), px(style.height)];
+    let values = values.into_iter().chain([style.padding.left, style.padding.top, style.margin.left]);
+    let key = values
+        .fold(style.direction as u32, |key, v| (key.rotate_left(5) ^ v.to_bits()).wrapping_mul(0x9E37_79B9));
+    RECENT.with_borrow_mut(|recent| match &mut recent[(key >> 26) as usize] {
+        Some(known) if **known == style => known.clone(),
+        slot => slot.insert(Rc::new(style)).clone(),
+    })
 }
 
 impl LayoutTree {

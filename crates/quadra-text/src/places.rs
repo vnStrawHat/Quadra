@@ -20,9 +20,10 @@ impl Paragraph {
     /// next line: not a stop of this one.
     fn stops_of(&self, line: &crate::Line) -> &[(usize, f32)] {
         let broken = self.text().as_bytes().get(line.end).is_some_and(|&b| b != b'\n');
-        let from = self.stops.partition_point(|&(at, _)| at < line.start);
-        let to = self.stops.partition_point(|&(at, _)| at + broken as usize <= line.end);
-        &self.stops[from..to]
+        let stops = self.stops();
+        let from = stops.partition_point(|&(at, _)| at < line.start);
+        let to = stops.partition_point(|&(at, _)| at + broken as usize <= line.end);
+        &stops[from..to]
     }
 
     /// The offset of the caret stop of a line nearest an x from the line's start. A line

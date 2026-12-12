@@ -119,8 +119,10 @@ A text node owns a `Paragraph`:
 The paragraph is the one keeper of the text: the node gives its words to it at the first
 measure and reads them there after; words set later wait at the node until the next measure
 shapes them. A paragraph without runs keeps no list of runs, only the face of its style.
-Each of its lists (glyphs, caret stops, tokens, lines) is made once, at the size the text
-gives it (14, "Costs and their answers").
+Each of its lists (glyphs, tokens, lines) is made once, at the size the text gives it (14,
+"Costs and their answers"). The caret stops are made when they are first asked for, from the
+tokens and the glyphs: text that is only read never asks. (A text with a box in it makes
+them when it is shaped: a box has no glyph to find its place by again.)
 
 What a change costs:
 

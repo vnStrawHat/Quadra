@@ -18,7 +18,7 @@ const LONG: usize = 16;
 
 /// By node index, whether a node's children are in a line down its box, as found since
 /// the last layout (`Tree::in_line`).
-pub(crate) type Lines = RefCell<HashMap<u32, bool>>;
+pub(crate) type Lines = RefCell<HashMap<u32, bool, quadra_prim::FastBuild>>;
 
 /// Where a walk is in its layer: the band the layer is painted for, if it culls, and the
 /// layer-space origin of the node's parent.

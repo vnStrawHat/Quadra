@@ -30,7 +30,7 @@ pub struct TextStats {
     pub paragraphs_broken: u32,
 }
 
-type Words = HashMap<(FaceId, u32), HashMap<Box<str>, Rc<Word>>>;
+type Words = HashMap<(FaceId, u32), HashMap<Box<str>, Rc<Word>, FastBuild>, FastBuild>;
 
 /// Shaped words by text, face and size, in two generations: a word used again moves to the
 /// current one, and when that is half the limit the previous one is dropped. So the cache is
@@ -70,7 +70,7 @@ pub struct TextSystem {
     words: WordCache,
     numeric: Numeric,
     /// Where the ink of glyphs is, by face, glyph and size.
-    inks: HashMap<(FaceId, u16, u32), Rect>,
+    inks: HashMap<(FaceId, u16, u32), Rect, FastBuild>,
     /// The fallback families set last.
     fallbacks: Vec<String>,
     pub(crate) stats: TextStats,
@@ -86,9 +86,10 @@ pub struct TextSystem {
 impl TextSystem {
     pub fn new(backend: Box<dyn TextBackend>) -> TextSystem {
         let default_family = Rc::from(backend.default_family());
-        let words = WordCache { current: Words::new(), previous: Words::new(), count: 0, limit: 16_384 };
+        let words =
+            WordCache { current: Words::default(), previous: Words::default(), count: 0, limit: 16_384 };
         let (faces, numeric, stats) = (HashMap::default(), Numeric::default(), TextStats::default());
-        let inks = HashMap::new();
+        let inks = HashMap::default();
         TextSystem {
             backend,
             default_family,
@@ -196,6 +197,11 @@ impl TextSystem {
         if let Some(width) = self.number(token, face, size, &mut glyphs) {
             return Rc::new(Word { glyphs, width });
         }
+        self.kept_word(token, face, size)
+    }
+
+    /// The shaped token that is no number: from the cache or the backend.
+    pub(crate) fn kept_word(&mut self, token: &str, face: FaceId, size: f32) -> Rc<Word> {
         let key = (face, size.to_bits());
         if let Some(word) = self.words.get(key, token) {
             self.stats.word_hits += 1;

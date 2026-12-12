@@ -39,8 +39,7 @@ impl Paragraph {
         // the tokens, which are no more than the separators and a word around each.
         let chars = self.text.chars().count();
         self.glyphs.reserve_exact(chars);
-        self.stops.clear();
-        self.stops.reserve_exact(chars + 1);
+        self.stops = std::cell::OnceCell::new();
         self.tokens.reserve_exact(2 * bytes.iter().filter(|&&b| separator(b)).count() + 1);
         // Where each byte's first glyph starts: clusters need not come in order.
         let mut first_x = std::mem::take(&mut ts.firsts);
@@ -82,7 +81,7 @@ impl Paragraph {
                 let (glyphs, word_width) = match ts.number(token, face, size, &mut composed) {
                     Some(width) => (&composed[..], width),
                     None => {
-                        word = ts.word(token, face, size);
+                        word = ts.kept_word(token, face, size);
                         (&word.glyphs[..], word.width)
                     }
                 };
@@ -101,17 +100,48 @@ impl Paragraph {
             x += width;
             i = end;
         }
-        // A boundary inside a ligature has no glyph of its own: it takes the stop before it.
-        let (mut at, mut last) = (0, 0.0);
-        while at < bytes.len() {
-            if !first_x[at].is_nan() {
-                last = first_x[at];
-            }
-            self.stops.push((at, last));
-            at = next_grapheme(&self.text, at);
+        // A box has no glyph to find its place by again: the stops of a text with one are
+        // made now. (And of every text in a debug build, to hold the two ways to the same.)
+        let boxes = self.shaped.iter().any(|run| run.3.is_some());
+        if boxes || cfg!(debug_assertions) {
+            let now = stops(&self.text, &first_x, x);
+            debug_assert!(boxes || now == self.stops(), "the stops made later are others");
+            _ = self.stops.set(now);
         }
-        self.stops.push((bytes.len(), x));
         ts.firsts = first_x;
         self.bidi = ts.bidi_levels(&self.text);
     }
+
+    /// The caret stops, made from the tokens and the glyphs when nobody asked before.
+    pub(crate) fn stops(&self) -> &[(usize, f32)] {
+        self.stops.get_or_init(|| {
+            // Where each byte's first glyph starts, as shaping had it: a token at its pen,
+            // then each cluster at its first glyph.
+            let mut first_x = vec![f32::NAN; self.text.len()];
+            for token in &self.tokens {
+                first_x[token.start] = token.x;
+                for g in &self.glyphs[token.glyphs.clone()] {
+                    let at = &mut first_x[g.cluster as usize];
+                    *at = if at.is_nan() { g.x } else { *at };
+                }
+            }
+            stops(&self.text, &first_x, self.tokens.last().map_or(0.0, |token| token.x + token.width))
+        })
+    }
+}
+
+/// Every grapheme boundary and its x, and the end of the text at `end`. A boundary inside a
+/// ligature has no glyph of its own: it takes the stop before it.
+fn stops(text: &str, first_x: &[f32], end: f32) -> Vec<(usize, f32)> {
+    let mut stops = Vec::with_capacity(text.chars().count() + 1);
+    let (mut at, mut last) = (0, 0.0);
+    while at < text.len() {
+        if !first_x[at].is_nan() {
+            last = first_x[at];
+        }
+        stops.push((at, last));
+        at = next_grapheme(text, at);
+    }
+    stops.push((text.len(), end));
+    stops
 }

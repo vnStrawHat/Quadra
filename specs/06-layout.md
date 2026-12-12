@@ -28,7 +28,9 @@ changed node and climbs only as far as the change is felt.
 
 `quadra-layout` depends on `quadra-prim` only. It holds the layout part of every node in its
 own dense arena (style, children, answers, rect, content size), indexed by the tree's node
-slot. The tree passes a measurer for leaves when it runs a layout:
+slot. A style is replaced and never written to, so nodes that say the same style share one:
+the engine keeps the styles made last and hands the same one out again (the rows of a list
+say a few styles over and over). The tree passes a measurer for leaves when it runs a layout:
 
 ```rust
 pub trait Measure {

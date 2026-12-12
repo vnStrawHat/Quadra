@@ -93,7 +93,8 @@ fn reconcile<T, K, V>(
     if !tree.is_alive(container) || !owner.is_alive() {
         return;
     }
-    let mut old: HashMap<K, Row<T, K>> = rows.borrow_mut().drain(..).map(|r| (r.key.clone(), r)).collect();
+    let mut old: HashMap<K, Row<T, K>, quadra_prim::FastBuild> =
+        rows.borrow_mut().drain(..).map(|r| (r.key.clone(), r)).collect();
     let mut next = Vec::with_capacity(items.len());
     let mut cx = MountCx::new(tree);
     for (item, key) in items.into_iter().zip(keys) {

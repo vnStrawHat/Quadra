@@ -82,8 +82,8 @@ pub struct Paragraph {
     /// right-to-left character; then `visual` is the glyphs with each line in visual order.
     bidi: Option<(bool, Vec<u8>)>,
     visual: Vec<PositionedGlyph>,
-    /// Caret stops: every grapheme boundary and its x, the end of the text included.
-    pub(crate) stops: Vec<(usize, f32)>,
+    /// Caret stops: every grapheme boundary and its x, the end too; made when first asked for.
+    pub(crate) stops: std::cell::OnceCell<Vec<(usize, f32)>>,
     tokens: Vec<Token>,
     lines: Vec<Line>,
     size: Size,
@@ -117,7 +117,7 @@ impl Paragraph {
             glyphs: Vec::new(),
             bidi: None,
             visual: Vec::new(),
-            stops: Vec::new(),
+            stops: std::cell::OnceCell::new(),
             tokens: Vec::new(),
             lines: Vec::new(),
             size: Size::ZERO,
@@ -167,14 +167,14 @@ impl Paragraph {
 
     /// The x of the caret stop at or before a byte offset, along the endless line.
     pub fn x_at(&self, index: usize) -> f32 {
-        let after = self.stops.partition_point(|&(at, _)| at <= index);
-        self.stops[after.saturating_sub(1)].1
+        let after = self.stops().partition_point(|&(at, _)| at <= index);
+        self.stops()[after.saturating_sub(1)].1
     }
 
     /// The byte offset of the caret stop nearest an x along the endless line: where a click
     /// puts the caret.
     pub fn index_at(&self, x: f32) -> usize {
-        let nearest = self.stops.iter().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs()));
+        let nearest = self.stops().iter().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs()));
         nearest.map_or(0, |&(at, _)| at)
     }
 

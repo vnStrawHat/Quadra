@@ -69,7 +69,7 @@ pub struct Tree {
     /// Layers waiting to be painted, during the paint pass.
     pub(crate) todo: Vec<NodeId>,
     /// By node index: the signal that follows the node's size (`Tree::size_signal`).
-    pub(crate) sizes: HashMap<u32, Signal<Size>>,
+    pub(crate) sizes: HashMap<u32, Signal<Size>, quadra_prim::FastBuild>,
     /// Whether the window is maximized, active, minimized, once something asked.
     pub(crate) state: Option<crate::window::WindowState>,
     /// Counts the changes to what text values hold where: a node's own, or its place.
@@ -131,7 +131,7 @@ impl Tree {
             keys: Keys::default(),
             listening: Listening::default(),
             todo: Vec::new(),
-            sizes: HashMap::new(),
+            sizes: HashMap::default(),
             state: None,
             text_epoch: 1,
             theme: Rc::default(),

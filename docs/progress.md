@@ -222,7 +222,8 @@ what a glide and the hover of a row cost as the app grows.
   (`quadra-layout/src/tree.rs`, `shared`); the fast hasher on the maps of the paths that make
   and remove rows; a paragraph's caret stops made when first asked for
   (`quadra-text/src/paragraph/shape.rs`, checked against the old way for every text a debug
-  build shapes).
+  build shapes); the trees take the lowest free slots first after many came free
+  (`quadra-tree/src/structure.rs`, `take_low`; `quadra-layout/src/tree.rs`, `add`).
 - **Measured**: `docs/benchmarks.md`, 2026-12-12.
 
 ### The benchmark with more apps (2026-12-11)

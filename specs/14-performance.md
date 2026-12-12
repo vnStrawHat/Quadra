@@ -235,6 +235,16 @@ What was tried on the way, each measured the same way:
 
 Beside the heap, in the same work:
 
+- **The lowest free slots are taken first.** The two trees keep their nodes in arrays and
+  hand a removed node's slot to the next node made. Taken in the order they came free,
+  slots scatter what is made together: rows leave a list in no order, a page is buried in
+  another order than it was made, and after a few filters and pages a row's neighbours in
+  the tree were megabytes apart in memory (a page then cost a fifth more, a search cleared
+  a quarter more, than in an app just started). So a tree that had many slots come free
+  (256, and an eighth of those it has free) puts them in order before it takes the next:
+  the nodes made next are side by side in the order they are made, as in an app just
+  started, and a pass that walks them reads memory in order. A few nodes that come and go
+  every frame sort nothing.
 - **Layout styles are shared** (06, "The engine"): the rows of a list say the same nine
   styles over and over, and now hold the same nine blocks: 2.5 KB a row less, and eleven
   blocks a row neither made nor returned.

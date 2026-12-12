@@ -178,7 +178,7 @@ impl Tree {
         let leaf = widget.as_ref().is_some_and(|w| w.is_leaf());
         let layout =
             if leaf { self.layout.insert_leaf(style.layout) } else { self.layout.insert(style.layout) };
-        let index = self.slots.free.pop().unwrap_or(self.nodes.len() as u32);
+        let index = self.slots.take().unwrap_or(self.nodes.len() as u32);
         let generation = self.nodes.get(index as usize).map_or(0, |n| n.generation);
         let node = Node {
             generation,

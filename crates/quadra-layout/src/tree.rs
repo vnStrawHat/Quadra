@@ -68,6 +68,8 @@ pub(crate) struct Saved {
 pub struct LayoutTree {
     pub(crate) nodes: Vec<Node>,
     free: Vec<u32>,
+    /// How many slots came free since `free` was last put in order.
+    loose: usize,
     pub(crate) live: usize,
     pub(crate) saved: Vec<Option<Saved>>,
     pub(crate) scratch: Vec<Scratch>,
@@ -125,6 +127,12 @@ impl LayoutTree {
             root: None,
         };
         self.live += 1;
+        // After many came free at once the lowest are taken first: the nodes made next are
+        // then side by side in the order they are made, and a layout reads memory in order.
+        if self.loose >= (self.free.len() / 8).max(256) {
+            self.free.sort_unstable_by(|a, b| b.cmp(a));
+            self.loose = 0;
+        }
         if let Some(index) = self.free.pop() {
             self.nodes[index as usize] = node;
             return LayoutId(index);
@@ -165,6 +173,7 @@ impl LayoutTree {
             node.pending = NOT_PENDING;
         }
         self.free.push(id.0);
+        self.loose += 1;
         self.live -= 1;
         for child in children {
             self.free_subtree(child);

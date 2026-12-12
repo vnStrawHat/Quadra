@@ -19,6 +19,28 @@ pub(crate) struct Slots {
     dead: Vec<u32>,
     /// How many nodes that is, those under the tops counted.
     pub waiting: usize,
+    /// How many slots came free since `free` was last put in order.
+    loose: usize,
+}
+
+impl Slots {
+    /// A free slot. After many came free at once the lowest are taken first: the nodes made
+    /// next are then side by side in the order they are made, whatever order the ones before
+    /// them left in, and a pass that walks them reads memory in order.
+    pub fn take(&mut self) -> Option<u32> {
+        take_low(&mut self.free, &mut self.loose)
+    }
+}
+
+/// The last of `free`, which is put in falling order first when `loose` of its slots came
+/// free since it last was: an eighth of them at least, so that the sorting is a few steps a
+/// slot freed, and a few that come and go every frame sort nothing.
+pub(crate) fn take_low(free: &mut Vec<u32>, loose: &mut usize) -> Option<u32> {
+    if *loose >= (free.len() / 8).max(256) {
+        free.sort_unstable_by(|a, b| b.cmp(a));
+        *loose = 0;
+    }
+    free.pop()
 }
 
 impl Tree {
@@ -171,6 +193,7 @@ impl Tree {
             self.slots.dead.extend(std::mem::take(&mut node.children).iter().map(|child| child.index));
             self.sizes.remove(&index);
             self.slots.free.push(index);
+            self.slots.loose += 1;
             self.slots.waiting -= 1;
         }
         !self.slots.dead.is_empty()

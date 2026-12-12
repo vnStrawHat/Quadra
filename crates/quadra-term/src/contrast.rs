@@ -66,6 +66,13 @@ pub(crate) struct Contrast {
     last: Option<((u32, u32), Color)>,
 }
 
+impl Contrast {
+    /// The ratio it keeps.
+    pub(crate) fn min(&self) -> f32 {
+        self.min
+    }
+}
+
 /// A pair's key: the bytes of its colours.
 fn key(c: Color) -> u32 {
     let rgb = crate::widget::rgb(c);

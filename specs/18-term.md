@@ -67,8 +67,17 @@ shell's handle.
   one has), written where the size differs, whatever the session's link: what an app shows
   of it (`120 × 32`) follows the window, a split, the font's size.
 - Per row: one quad per run of equal background; a glyph per cell at its column (a wide cell
-  spans two), from the mono face (bold and italic faces for those attributes); underline and
-  strike as quads; inverse swaps, faint is the foreground at 60 %, hidden draws no glyph.
+  spans two), from the mono face (bold and italic faces for those attributes, each of the four
+  found once a paint); underline and strike as quads; inverse swaps, faint is the foreground at
+  60 %, hidden draws no glyph.
+- A row's text is kept as it was painted (`kept.rs`), by the engine's id and stamp of the
+  row's content with the class of each column, the link under the pointer and the cursor's
+  cells, under the same look: painted again as it was it is copied, and on another line of
+  the screen (output that scrolls) moved by its lines, which are whole device pixels. A row
+  seen for the first time is kept at once; one whose content changed, when it is painted
+  again as it is: an animation that changes every row every frame is not copied for
+  nothing. Rows that did not show are forgotten. A test holds what a terminal shows after
+  output that scrolled to what one given the output at once shows.
   Colours: the engine's palette with the theme as its base (`set_theme_colors`): 0-15 from
   `token::ANSI`, default foreground, background and cursor from the theme's roles.
 - Minimum contrast (`TermLook::min_contrast`, a ratio of WCAG 2; 1, the default, is off): a

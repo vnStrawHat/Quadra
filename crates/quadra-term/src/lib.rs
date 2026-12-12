@@ -15,6 +15,7 @@ mod highlight;
 mod images;
 mod ime;
 mod input;
+mod kept;
 mod keys;
 mod line;
 mod link;

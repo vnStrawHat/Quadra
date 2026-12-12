@@ -7,7 +7,7 @@
 use oneterm_vt::{Attrs, Color as VtColor, CursorShape, Pos, SnapshotContent, SnapshotRow, Style};
 use quadra_prim::{Color, Edges, Point, Rect};
 use quadra_render::Quad;
-use quadra_text::FaceId;
+use quadra_text::{FaceId, TextStyle};
 use quadra_tree::{PaintCx, paint_glyph_with};
 
 use crate::highlight::{Highlight, plain};
@@ -37,7 +37,7 @@ fn glyph_color(w: &mut TerminalWidget, style: &Style, c: Option<char>, class: Op
 }
 
 pub(crate) fn paint(w: &mut TerminalWidget, cx: &mut PaintCx) {
-    w.scale = cx.scale;
+    (w.scale, w.faces) = (cx.scale, [None; 4]);
     let background = color(w.palette.background);
     cx.quad(Quad { bounds: cx.rect, background, ..Quad::default() });
     let (left, top) = (cx.rect.x + w.gutter_width() + w.pad.left, cx.rect.y + w.pad.top);
@@ -57,16 +57,19 @@ pub(crate) fn paint(w: &mut TerminalWidget, cx: &mut PaintCx) {
         under(w, cx, row, &rows, (left, top + r as f32 * w.line), r, background);
     }
     crate::images::paint(w, cx, &rows, (left, top)); // over every background, under the text
+    let mut kept = std::mem::take(&mut w.kept);
+    kept.begin(crate::kept::Look::of(w, cx, (left, top)));
     for (r, row) in rows.rows().iter().enumerate() {
-        let y = top + r as f32 * w.line;
         let classes = marks.classes(row.id);
         let sign = tint.as_ref().filter(|(rows, _)| rows.contains(&r)).map(|it| it.1);
         let class = |col: usize| match classes.get(col).copied() {
             Some(c) if c == Highlight::PromptSign as u8 => sign.or(Some(c)),
             it => it,
         };
-        text(w, cx, row, (left, y), cursor, &class);
+        crate::kept::text(&mut kept, (w, cx), row, (left, top, r), cursor, &class);
     }
+    kept.end();
+    w.kept = kept;
     crate::ime::paint(w, cx, &rows, (left, top));
     w.marks = marks;
     w.state = rows;
@@ -146,7 +149,7 @@ type Cell = (oneterm_vt::RowId, u16);
 /// token's glyphs on their cells); then its lines. `class` is a column's class; `cursor` the
 /// cell the block cursor fills now, and the one it is on in either phase of its blink (a token
 /// stops there, so a ligature does not come and go as it blinks).
-fn text(
+pub(crate) fn text(
     w: &mut TerminalWidget,
     cx: &mut PaintCx,
     row: &SnapshotRow,
@@ -219,12 +222,13 @@ fn text(
     }
 }
 
-/// The face of a cell's style: the look's, bold and italic as the style says.
-fn face(w: &TerminalWidget, cx: &mut PaintCx, style: &Style) -> FaceId {
-    let mut face_style = w.style.clone();
-    face_style.weight = if style.attrs.contains(Attrs::BOLD) { 700 } else { face_style.weight };
-    face_style.italic = style.attrs.contains(Attrs::ITALIC);
-    cx.fonts.text.face_for(&face_style)
+/// The face of a cell's style, bold and italic as it says: each of the four found once a paint.
+fn face(w: &mut TerminalWidget, cx: &mut PaintCx, style: &Style) -> FaceId {
+    let (bold, italic) = (style.attrs.contains(Attrs::BOLD), style.attrs.contains(Attrs::ITALIC));
+    *w.faces[usize::from(bold) | usize::from(italic) << 1].get_or_insert_with(|| {
+        let weight = if bold { 700 } else { w.style.weight };
+        cx.fonts.text.face_for(&TextStyle { weight, italic, ..w.style.clone() })
+    })
 }
 
 /// The cells `from..to` shaped as one word, each glyph on the cell its character is in, in

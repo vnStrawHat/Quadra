@@ -69,6 +69,10 @@ pub struct TerminalWidget {
     pub(crate) hovered_at: Option<Option<(usize, usize)>>,
     /// What an input method is composing, and the clause of it being converted (bytes).
     pub(crate) preedit: Option<(String, std::ops::Range<usize>)>,
+    /// The rows' text painted last, to copy when it is painted again as it was.
+    pub(crate) kept: crate::kept::Kept,
+    /// The faces of the four styles, plain, bold, italic, both, as this paint found them.
+    pub(crate) faces: [Option<quadra_text::FaceId>; 4],
 }
 
 pub(crate) fn color(rgb: Rgb) -> Color {
@@ -119,6 +123,8 @@ impl TerminalWidget {
             shape: quadra_platform::Cursor::Text,
             hovered_at: None,
             preedit: None,
+            kept: Default::default(),
+            faces: [None; 4],
         }
     }
 

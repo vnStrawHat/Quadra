@@ -245,10 +245,10 @@ impl Paragraph {
         }
         let (mut widest, mut y): (f32, f32) = (0.0, 0.0);
         for range in &ranges {
-            let origin = self.x_at(range.start);
+            let origin = self.token_x(range.start);
             let visible =
                 bytes[range.clone()].iter().rposition(|b| !matches!(b, b' ' | b'\t')).map_or(0, |n| n + 1);
-            let width = self.x_at(range.start + visible) - origin;
+            let width = self.token_x(range.start + visible) - origin;
             let from = self.glyphs.partition_point(|g| (g.cluster as usize) < range.start);
             let to = self.glyphs.partition_point(|g| (g.cluster as usize) < range.end);
             widest = widest.max(width);

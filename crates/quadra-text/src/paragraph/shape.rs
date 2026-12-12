@@ -112,6 +112,23 @@ impl Paragraph {
         self.bidi = ts.bidi_levels(&self.text);
     }
 
+    /// [`Paragraph::x_at`] of where a line starts or its visible text ends. That is where a
+    /// token starts, but in a word broken in itself, and there the token's pen says it
+    /// without the caret stops: before an ASCII character every rule of [`next_grapheme`]
+    /// has a boundary, but after a carriage return and after a joiner.
+    pub(super) fn token_x(&self, index: usize) -> f32 {
+        let token = self.tokens.get(self.tokens.partition_point(|token| token.start < index));
+        let x = match token {
+            None if index == self.text.len() => self.tokens.last().map(|token| token.x + token.width),
+            Some(token) if token.start == index && self.text.as_bytes()[index].is_ascii() => {
+                (!self.text[..index].ends_with(['\r', '\u{200D}'])).then_some(token.x)
+            }
+            _ => None,
+        };
+        debug_assert!(x.is_none_or(|x| x == self.x_at(index)), "the token's pen is no caret stop");
+        x.unwrap_or_else(|| self.x_at(index))
+    }
+
     /// The caret stops, made from the tokens and the glyphs when nobody asked before.
     pub(crate) fn stops(&self) -> &[(usize, f32)] {
         self.stops.get_or_init(|| {

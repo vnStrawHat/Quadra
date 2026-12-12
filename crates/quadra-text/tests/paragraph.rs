@@ -45,6 +45,29 @@ fn newlines_break_and_a_word_too_wide_breaks_between_graphemes() {
 }
 
 #[test]
+fn a_line_is_as_wide_as_its_caret_stops_say_whatever_starts_or_ends_it() {
+    // A line's start and end are taken from the tokens, without the caret stops, where the
+    // two are the same; these texts are where they are not: a mark, a joiner or a line feed
+    // after a carriage return starts a token inside a grapheme.
+    let mut ts = system();
+    let texts = [
+        "ab \u{301}cd ef",
+        "ab\r\ncd\r ef",
+        "a\u{200D} b \u{200D}c",
+        "\u{111}\u{e3} v\u{1ec1}  nh\u{e0}\n\nabcdefgh",
+    ];
+    for (text, width) in texts.iter().flat_map(|text| [12.0, 30.0, f32::INFINITY].map(|width| (text, width)))
+    {
+        let mut p = Paragraph::new(&mut ts, *text, style());
+        p.wrap(&mut ts, width);
+        for line in p.lines() {
+            let seen = text[line.start..line.end].trim_end_matches([' ', '\t']).len();
+            assert_eq!(line.width, p.x_at(line.start + seen) - p.x_at(line.start), "{text:?} at {width}");
+        }
+    }
+}
+
+#[test]
 fn a_word_measured_to_fit_is_not_broken_by_float_error() {
     let mut ts = system();
     let odd = TextStyle { size: 7.3, ..TextStyle::default() };

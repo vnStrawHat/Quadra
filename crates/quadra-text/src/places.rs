@@ -45,8 +45,9 @@ impl Paragraph {
     /// range that goes on past the end of a line takes `past` more there: the line break
     /// that is in it shows.
     pub fn spans(&self, range: Range<usize>, past: f32) -> impl Iterator<Item = Rect> + '_ {
-        let on = move |line: &&crate::Line| line.start <= range.end && line.end >= range.start;
+        // An empty range has no box: a text nobody selected in asks for no caret stop.
         let (start, end) = (range.start, range.end);
+        let on = move |line: &&crate::Line| start < end && line.start <= end && line.end >= start;
         self.lines().iter().filter(on).filter_map(move |line| {
             let (from, to) = (start.max(line.start), end.min(line.end));
             let more = if end > line.end { past } else { 0.0 };

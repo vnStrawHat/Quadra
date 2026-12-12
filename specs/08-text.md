@@ -121,7 +121,10 @@ measure and reads them there after; words set later wait at the node until the n
 shapes them. A paragraph without runs keeps no list of runs, only the face of its style.
 Each of its lists (glyphs, tokens, lines) is made once, at the size the text gives it (14,
 "Costs and their answers"). The caret stops are made when they are first asked for, from the
-tokens and the glyphs: text that is only read never asks. (A text with a box in it makes
+tokens and the glyphs: text that is only read never asks. Breaking the lines does not ask:
+a line starts and its visible text ends where a token starts, whose pen is the x (only a
+word broken in itself, and a token that starts inside a grapheme, ask). Nor does painting a
+text nothing is selected in: an empty range has no box. (A text with a box in it makes
 them when it is shaped: a box has no glyph to find its place by again.)
 
 What a change costs:

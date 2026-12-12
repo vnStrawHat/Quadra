@@ -52,6 +52,208 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-12, the afternoon — where Quadra was behind in gui-bench, and what was done (on 2a345e1f)
+
+The morning's run (the entry below) left Quadra behind MyGo where rows and pages are made
+and removed: a search 26.7 / 55.7 ms against 8.4 / 31.8, a page 70 against 34 to 43, a
+filter 13.8 against 8.2. The user asked for every such place to be worked on, processor and
+memory, with nothing a user can do traded away. This is what was found, what was changed
+and what is left. The session is the morning's: a remote desktop, 33 compositor passes a
+second, the pointer free (the hover probes ran with the real pointer).
+
+### What was found
+
+- **By thread** (`QueryThreadCycleTime` for every thread of the app around a probe): all of
+  it is the window's thread, Quadra's own work; the driver's threads are 0.4 to 0.7 ms.
+- **By function** (the window's thread suspended a thousand times a second, its stack
+  walked with the debug information of a dist build): the profile is flat. A page of 3,000
+  rows is two fifths layout (a quarter of the page shaping text), a third making the nodes,
+  a seventh dropping the old page; and through all of it some third was the system's heap.
+- **The heap's time was not its instructions.** A heap of a few instructions a block (one
+  list of freed blocks a size) measured no faster than the system's. What a block costs is
+  where it is: a list that runs through blocks freed long ago hands out memory that is out
+  of the cache, in the order it was freed. A heap that fills a page of one size before it
+  begins the next (specs/14, "The heap") took a fifth off a page and two fifths off the
+  rows that leave.
+- **An app got slower as it was used.** The trees hand a removed node's slot to the next
+  node made, in the order the slots came free; rows leave a list in no order, and after a
+  few filters and pages what was made together lay megabytes apart in the trees' arrays.
+  In one process a page cost a fifth more after a round of filters and searches than
+  before it, with either heap. The benchmark's probes run one after another in one
+  process, so its figures had this in them.
+- **A sort walked 18,000 nodes to paint twenty**: every row moves, and what a moved row
+  holds was walked though it is outside the band.
+
+### What was changed
+
+Five commits: Quadra's heap (eb8fc57d); layout styles shared, the fast hasher on the maps
+of these paths, caret stops made when asked for (144bc34d); the lowest free slots first
+(e052f05d); a node outside the band that only moved is not walked (2a345e1f). After the
+run below: the arrays of nodes grow by a quarter (68ae4cbb), and the heap is a feature of
+the facade that an app with an allocator of its own turns off (cbdd385b). Nothing an app
+writes changed, and the dashboard's code is as it was.
+
+### Quadra before and after, with the apps nearest to it
+
+`tools/guibench.sh --pointer quadra mygo nsh-rs nsh`, the four in one run
+(`.tmp/bench/guibench-20261212-1241.jsonl`); "before" is the morning's run of the same
+session. Processor ms until the app rests, the median of 18 samples, at 3,000 rows (33,000
+elements); "there / back" where the two ways differ. NSH's two apps are flagged `culling`
+by the benchmark and are not ranked against the others in this scenario.
+
+| | Quadra before | Quadra | MyGo | NSH Rust (flagged) | NSH TSX (flagged) |
+|---|---|---|---|---|---|
+| Hover, a nav item | 1.2 | 1.2 | 2.7 | 1.7 | 1.8 |
+| Hover, a row | 1.6 | 1.6 | 2.6 | 2.4 | 2.4 |
+| A letter typed | 2.4 | 2.7 | 5.3 | 5.4 | 4.9 |
+| Toggle | 2.5 | 3.0 | 5.7 | 4.0 | 5.2 |
+| Menu | 1.8 | 2.8 | 3.2 | 10.5 | 11.3 |
+| Sort | 7.2 | 4.8 | 10.9 | 12.4 | 18.2 |
+| Filter | 11.3 / 19.4 | 9.2 / 15.0 | 8.7 / 17.5 | 10.9 / 15.2 | 8.7 / 11.8 |
+| Search, typed / cleared | 26.7 / 55.7 | 13.9 / 32.3 | 10.2 / 33.7 | 11.4 / 25.8 | 12.4 / 23.7 |
+| To the messages page (the two probes) | 70.2 | 42.9, 44.0 | 35.0, 35.0 | 24.9, 24.0 | 21.7, 20.5 |
+| To the overview (the two probes) | 72.1 | 41.6, 42.7 | 41.8, 43.7 | 30.0, 28.8 | 30.2, 27.2 |
+| A second of scrolling | 32 to 38 | 30 to 32 | 74 to 116 | 70 to 73 | 71 to 72 |
+| A second of live updates | 19 to 23 | 19 | 16 to 18 | 13 to 14 | 13 to 14 |
+| Window after, ms (30 rows) | 48 | 55 | 188 | 344 | 294 |
+| Startup, processor ms | 237 | 237 | 176 | 150 | 144 |
+| Private MB at 30 rows | 66.9 | 69.3 | 108.3 | 78.7 | 80.0 |
+| Private MB at 3,000 rows | 131 | 121.7 | 132.9 | 77.2 | 80.6 |
+| KB a row | 22.1 | 18.1 | 8.5 | none | none |
+| List of 10,000: private MB | 66.3 | 67.1 | 106.6 | 49.7 | 50.9 |
+| List of 10,000: sort | 2.5 / 2.4 | 3.8 / 3.1 | 4.3 / 2.7 | 14.9 / 14.1 | 42.5 / 16.3 |
+| List of 10,000: a second of scrolling | 34 | 34 | 61 | 70 | 69 |
+| List of 1,000,000: sort | 32.1 / 6.0 | 32.1 / 5.2 | 276.1 / 6.2 | 51.7 / 22.5 | 3880.5 / 80.6 |
+
+The two page probes each go one way and come back the other, so each way is measured
+twice: the table has them by where they go.
+
+**Two runs are not one.** The morning's run had no pointer and this one has; MyGo's own
+sort read 6.9 in the morning and 10.9 here, its filter 8.2 and 11.9, its toggle 3.1 and 5.7.
+So the ranks of this table hold within this run, and "before" is not "after" for the small
+figures: Quadra's toggle reads 2.5 and 3.0, its menu 1.8 and 2.8. Whether the changes cost
+the small interactions anything was measured apart, the baseline's binary and this one's in
+turns by the benchmark's own harness, with the pointer, twice each
+(`.tmp/bench/ab.jsonl`):
+
+| 3,000 rows | Before (two turns) | After (two turns) |
+|---|---|---|
+| Hover, nav / row | 1.3, 1.3 / 1.6, 1.6 | 1.4, 1.4 / 1.7, 1.7 |
+| A letter typed | 2.0, 3.3 | 3.0, 1.9 |
+| Toggle | 3.4, 2.7 | 3.1, 3.0 |
+| Menu | 2.2, 2.7 | 2.8, 2.9 |
+| Sort | 7.4, 7.0 | 5.8, 6.6 |
+| Filter | 17.7, 18.0 | 11.5, 14.2 |
+| Search, typed / cleared | 23.6 / 55.8, 22.7 / 59.7 | 15.5 / 34.7, 15.9 / 35.6 |
+| To the messages page | 60.2, 60.7 | 44.2, 43.7 |
+| To the overview | 61.5, 63.1 | 42.5, 43.7 |
+| A second of live updates | 20.6, 20.5 | 18.6, 17.3 |
+| Private MB | 127.3, 127.1 | 124.1, 124.4 |
+
+The small interactions are what they were, within what two turns differ by. At 10,000 rows
+(110,000 elements) the same turns: a page 201 to 320 ms, then 136 to 225; a search cleared
+265 to 312, then 178 to 193; private memory 300 MB, then 275.
+
+Startup and the memory of a small app differ by some 5 MB and 80 ms between two starts of
+one binary.
+
+**After that run**, the arrays of nodes were made to grow by a quarter where they doubled
+(`quadra_prim::slots::push_close`): 45,000 nodes kept room for 65,000. Private memory at
+3,000 rows, two starts each: 120.1 and 119.3 MB, then 110.2 and 110.0, which is 14 KB a
+row where the table has 18.1; the probes cost what they did.
+
+### The comparison bench, to see the heap on other work
+
+`tools/bench.sh compare 5` on the baseline (6b35875c, built in a scratch worktree) and on
+these commits, one after the other in this session (32 frames a second):
+
+| | Before | After |
+|---|---|---|
+| counter: startup | 60.0 ms | 58.7 ms |
+| counter: idle memory | 39.4 MB | 39.4 MB |
+| list / grid / document: CPU per frame | 0.56 / 1.33 / 0.83 ms | 0.52 / 1.26 / 0.84 ms |
+| list / grid / document: peak memory | 50.8 / 58.8 / 57.9 MB | 51.0 / 58.4 / 57.7 MB |
+
+Nothing lost where little is allocated. The terminal's throughput (`tools/doomfire.sh`) was
+not measured again.
+
+### Hover, the nine apps
+
+The hover probes were not in the morning's run (the pointer was the user's). With the real
+pointer, on the morning's binaries, processor ms a hover at 30 rows and at 3,000 (a nav
+item, then a row):
+
+| App | Nav, 30 | Nav, 3,000 | Row, 30 | Row, 3,000 |
+|---|---|---|---|---|
+| quadra | 1.4 | 1.2 | 1.4 | 1.6 |
+| zgui | 2.2 | 2.2 | 2.2 | 3.5 |
+| gpui-kit | 8.3 | 159.0 | 7.9 | 158.8 |
+| gpui-kit-tuned | 3.0 | 10.6 | 4.5 | 158.6 |
+| gpui-kit-fast | 4.7 | 10.1 | 5.8 | 82.8 |
+| mygo | 2.4 | 2.8 | 2.8 | 2.6 |
+| rune | 11.1 | 48.4 | 2.6 | 12.6 |
+| nsh (flagged) | 1.8 | 1.8 | 2.5 | 2.5 |
+| nsh-rs (flagged) | 1.8 | 1.8 | 2.3 | 2.0 |
+
+### Where Quadra stands against the nine
+
+zgui, GPUI's three and Rune were not measured again: in the morning they cost two to
+twenty times Quadra's figures on every probe that grows with the app, and nothing of
+theirs changed. Against all eight others, at 3,000 rows:
+
+- **First or level**: hover, a letter typed, toggle, menu, sort, filter, scrolling, the
+  time to the window, the size of the executable, memory at 3,000 rows among the ranked
+  apps, the virtual list's sort and scroll, and, against the ranked apps, a search cleared
+  and the way to the overview.
+- **Behind by a third or less**: a search typed (13.9 against MyGo's 10.2, and GPUI's 10.6
+  to 12.5 in the morning, whose way back is 230 and more), and the way to the messages page
+  (43 to 44 against MyGo's 35).
+- **Behind**: a second of live updates (19 ms against 13 to 18), the processor's time to
+  start (237 ms against 144 to 200), memory a row (14 KB against MyGo's 8.5), memory of a
+  small app against Rune (69 MB against 60), and NSH's two apps where the benchmark flags
+  them: pages, a search cleared, memory at 3,000 rows and in the list.
+
+### What is left, and why
+
+- **A search typed** removes 2,990 rows, 45,000 nodes: each is marked gone, its layout node
+  freed, its row's scope ended, in the frame (7 ms), and what it held is dropped after it
+  (some 5 ms more, by the loop's timer). The profile of it has no part above a seventh.
+- **A page** is 33 ms in process, 14 of them making 45,000 nodes, 15 laying them out (text
+  shaped for 18,000 paragraphs among them), 4 painting: the paint pass still walks every
+  new node once, the ones outside the band too. Stopping at a new node outside the band
+  would change when a layer inside one is first painted; not done.
+- **Live updates** are frames that cost microseconds in process. From outside, by thread,
+  at 30 rows: the window's thread 25.7 ms a second and a thread of the driver's 11.3, where
+  MyGo's are 18.0 and 5.7 and NSH's 21.4 and 6.7. The sampler caught the window's thread
+  at work in one sample in a hundred, too few to break it down: of those, nine in ten were
+  under the Direct3D calls of a frame, more than half of them the present. What a frame
+  submits (five draws, 1,155 instances, whatever changed) was not worked on.
+- **The processor's time to start** is the software device that draws the first frames
+  (specs/07, "Start-up"). A build without it, measured: the processor's time 155 to 167 ms
+  where it is 220 to 330, and the window after 133 to 137 ms where it is 48 to 51. Kept as
+  it is: what it buys is seen, what it costs is not, and without it Quadra would still not
+  be the first on this figure.
+- **Memory a row**: 15 nodes of 256 and 272 bytes in the two trees (8 KB of the 14), six
+  texts of 448 with their values and lists. The shared styles took 2.5 KB of 22, the room
+  the arrays kept 3.4, the caret stops some more; the rest is the size of a node, which was
+  not changed: 184 of the layout node's 272 bytes are the four answers it keeps, and fewer
+  of them is another incremental layout.
+- **NSH's figures** on pages and searches are of apps the benchmark flags `culling` and
+  does not rank in this scenario. Quadra builds, lays out and shapes every row, as the
+  benchmark's rules ask of an app that is ranked.
+
+### What was tried and not kept
+
+- One list of freed blocks a size for the whole heap: a page 60 ms, as the system's heap.
+- The system's segment heap, by the manifest: a page 51 ms, and 8 MB more at every size.
+- Empty pages given back to the system at once: a search cleared 41 ms where keeping them
+  four seconds gives 33.
+- The hardware device alone at start: above.
+
+OneTerm was not tested against these commits: its build (`tools/oneterm.sh`) was stopped by
+the machine running short of memory while it linked, with its libraries compiled and no
+error until then.
+
 ## 2026-12-12 — gui-bench with more apps, the nine again with a compositor that refreshes (on e86b1f27)
 
 The night's run below left open what a run with the display on would say. The user opened a

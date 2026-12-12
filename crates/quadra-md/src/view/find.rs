@@ -21,10 +21,14 @@ pub struct Find {
 
 /// Marks the matches after each layout that moved the blocks of `page` (`moved` reads what
 /// says so), and when the query or the current one change.
+/// The match last brought into view, and whether a text holds marks.
+type Shown = (Option<(Query, usize)>, bool);
+
 pub(super) fn follow(cx: &mut MountCx, page: NodeId, f: Find, moved: impl Fn() + 'static) {
     let (size, handle) = (cx.tree.size_signal(page), cx.handle.clone());
-    // What was last brought into view: it is again only when that changes.
-    let shown: Rc<RefCell<Option<(Query, usize)>>> = Rc::default();
+    // What was last brought into view: it is again only when that changes. And whether a
+    // text holds marks: without a query and without marks there is nothing to do.
+    let shown: Rc<RefCell<Shown>> = Rc::default();
     effect(move || {
         size.get();
         moved();
@@ -45,8 +49,12 @@ fn mark(
     query: Option<Query>,
     current: usize,
     count: Signal<usize>,
-    shown: &RefCell<Option<(Query, usize)>>,
+    shown: &RefCell<Shown>,
 ) {
+    if query.is_none() && !shown.borrow().1 {
+        shown.borrow_mut().0 = None;
+        return; // nothing to find, nothing to clear: the texts are not walked
+    }
     let theme = tree.theme().clone();
     let (fill, chosen) = (theme.color(token::EDITOR_FIND), theme.color(token::EDITOR_FIND_CURRENT));
     // ponytail: every text is searched again on each change, a document's few thousand lines
@@ -68,10 +76,11 @@ fn mark(
         count.set(total);
     }
     let now = query.map(|q| (q, current));
-    if *shown.borrow() == now {
+    shown.borrow_mut().1 = total > 0;
+    if shown.borrow().0 == now {
         return;
     }
-    *shown.borrow_mut() = now;
+    shown.borrow_mut().0 = now;
     if let Some((id, range)) = target
         && let Some(rect) = tree.widget_mut::<RichText>(id).and_then(|text| text.rect_of(range))
     {

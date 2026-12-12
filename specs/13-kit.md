@@ -1297,7 +1297,9 @@ What it reads and how it looks is behaviour/21. As built:
   children of one column (a keyed list): a block is known by what it says, and which of
   those that say the same it is, so when the source changes the blocks whose source did
   not change keep their nodes, wherever they now are, and the block being typed in is the
-  one built again. Blocks are 16 px apart, an item of a tight list 4 from what is in its
+  one built again. What it says is hashed into its key, so two blocks of one key are not
+  compared word by word, and a block the last reading had is taken from it, not copied
+  again. Blocks are 16 px apart, an item of a tight list 4 from what is in its
   list before it; that gap is the only
   thing of a block that changes under it. Between two blocks of one quote the gap is inside
   its bar, so that the bar goes on unbroken from its first block to its last.

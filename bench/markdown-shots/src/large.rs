@@ -58,7 +58,14 @@ pub fn large(out: &std::path::Path) -> Result<(), Box<dyn Error>> {
         let app = App::with(Rc::new(platform.clone()), D3d11Renderer::new(true)?, Box::new(words));
         let seen: Presented = Rc::new(Cell::new((0, Instant::now())));
         let told = seen.clone();
-        let app = app.on_presented(move |_| told.set((told.get().0 + 1, Instant::now())));
+        // MD_FRAMES=1: what each frame visited and what its passes took, to see where a step goes.
+        let frames = std::env::var_os("MD_FRAMES").is_some();
+        let app = app.on_presented(move |r| {
+            told.set((told.get().0 + 1, Instant::now()));
+            if frames {
+                eprintln!("frame {:?} {:?} draw {:?}", r.stats, r.passes, r.draw);
+            }
+        });
         let mut app = quadra_design::install(app, &quadra_design::dark())?.keymap(keymap());
         markdown::plain_code(&mut app);
         let built: Rc<RefCell<Option<Model>>> = Rc::default();
@@ -81,6 +88,9 @@ pub fn large(out: &std::path::Path) -> Result<(), Box<dyn Error>> {
         let wheel = settle(&platform, &mut app, &seen, 0);
         let followed = m.preview_y.get_untracked() > y;
         let middle = lines / 2;
+        if frames {
+            eprintln!("-- a letter");
+        }
         m.editor.edit(move |w| {
             let at = w.doc.buffer.line_start(middle);
             w.doc.set_cursor(at, at, false);
@@ -89,6 +99,9 @@ pub fn large(out: &std::path::Path) -> Result<(), Box<dyn Error>> {
         // The preview takes the text 120 ms after the last edit.
         let typed = settle(&platform, &mut app, &seen, 225);
         let shown = m.text.with_untracked(|it| it.lines().nth(middle).is_some_and(|it| it.starts_with('x')));
+        if frames {
+            eprintln!("-- back to Preview");
+        }
         // Back to Preview, and to Side by side again: the panes are kept, only laid out.
         m.layout.set(markdown::PREVIEW);
         let back = settle(&platform, &mut app, &seen, 0);

@@ -3,7 +3,6 @@
 //! view.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -102,13 +101,17 @@ impl Markdown {
 struct Rows(Rc<RefCell<Vec<(NodeId, u64)>>>);
 
 impl Rows {
-    fn places(&self, tree: &Tree, page: NodeId, scrolled: f32, lines: &HashMap<u64, usize>) -> Vec<Place> {
+    fn places(&self, tree: &Tree, page: NodeId, scrolled: f32, lines: &super::Lines) -> Vec<Place> {
         let mut rows = self.0.borrow_mut();
         rows.retain(|(id, _)| tree.is_alive(*id));
         let top = tree.window_rect(page).y - scrolled;
         let place = |&(id, key): &(NodeId, u64)| {
-            let rect = tree.window_rect(id);
-            Some(Place { line: *lines.get(&key)?, top: rect.y - top, height: rect.height })
+            // A row of the page is where the page put it: no walk up to the window for each.
+            let rect = match tree.parent(id) == Some(page) {
+                true => tree.rect(id).translate(0.0, scrolled),
+                false => tree.window_rect(id).translate(0.0, -top),
+            };
+            Some(Place { line: *lines.get(&key)?, top: rect.y, height: rect.height })
         };
         let mut places: Vec<Place> = rows.iter().filter_map(place).collect();
         places.sort_by_key(|place| place.line);
@@ -127,7 +130,13 @@ impl View for Markdown {
             Prop::Value(source) => Box::new(move || source.clone()),
             Prop::Reactive(read) => read,
         };
-        let parsed = memo(move || Rc::new(entries(&read())));
+        // The last entries, whose blocks the next reading takes where it has them too.
+        let kept = RefCell::new(Rc::new((Vec::new(), super::Lines::default())));
+        let parsed = memo(move || {
+            let next = Rc::new(entries(&read(), &kept.borrow().0));
+            *kept.borrow_mut() = next.clone();
+            next
+        });
         let blocks = memo(move || parsed.with(|parsed| parsed.0.clone()));
         let lines = memo(move || parsed.with(|parsed| parsed.1.clone()));
         let rows = Rows::default();

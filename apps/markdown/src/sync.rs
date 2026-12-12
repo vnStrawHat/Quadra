@@ -78,7 +78,7 @@ pub(crate) fn headings(text: Signal<String>) -> Memo<Vec<Heading>> {
 /// headings or their places change, not as the panes scroll.
 pub(crate) fn mapping(m: &Model, headings: Memo<Vec<Heading>>) -> Memo<Vec<(f64, f32)>> {
     let (text, places) = (m.text, m.places);
-    let lines = memo(move || text.with(|text| text.matches('\n').count() + 1));
+    let lines = memo(move || text.with(|text| text.bytes().filter(|&b| b == b'\n').count() + 1));
     let at = memo(move || headings.with(|h| h.iter().map(|it| it.line).collect::<Vec<_>>()));
     memo(move || at.with(|h| places.with(|p| pairs(h, p, lines.get()))))
 }

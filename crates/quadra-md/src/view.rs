@@ -11,12 +11,13 @@ mod select;
 mod table;
 
 use std::collections::HashMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::path::Path;
 use std::rc::Rc;
 
 use quadra_design::{fonts, icon, icons, size, token};
 use quadra_layout::{Align as Across, Justify};
+use quadra_prim::{FastBuild, FastHasher};
 use quadra_reactive::signal;
 use quadra_text::find_urls;
 use quadra_tree::Role;
@@ -44,10 +45,13 @@ const DEEPEST: usize = 12;
 
 type OnLink = Rc<dyn Fn(&str)>;
 
+/// The line each block starts on, by its key.
+type Lines = HashMap<u64, usize, FastBuild>;
+
 /// A block as the column knows it: by what it says, and which of those that say the same
 /// it is. How far it is from the one before may change under it. It holds its own kind, not
 /// the reading it came from: a row kept across changes keeps no old document alive.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 struct Entry {
     key: u64,
     gap: f32,
@@ -57,14 +61,25 @@ struct Entry {
     nest: Nest,
 }
 
+/// Two entries of one key say the same: the key is made of what they say. Only the room
+/// before them is told apart, without comparing their words.
+impl PartialEq for Entry {
+    fn eq(&self, other: &Entry) -> bool {
+        (self.key, self.gap.to_bits(), self.inside.to_bits())
+            == (other.key, other.gap.to_bits(), other.inside.to_bits())
+    }
+}
+
 /// The blocks of a source, and the line each starts on by its key. Blocks are 16 px apart,
-/// an item 4 from what is in its list before it.
-fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
+/// an item 4 from what is in its list before it. A block `before` had too is not copied
+/// again: the key says it is the same.
+fn entries(source: &str, before: &[Entry]) -> (Vec<Entry>, Lines) {
     let blocks = parse_shared(source);
+    let had: HashMap<u64, &Rc<Kind>, FastBuild> = before.iter().map(|e| (e.key, &e.kind)).collect();
     let alone = blocks.len() == 1;
     let (mut seen, mut out, mut listed_before, mut quotes_before) =
-        (HashMap::new(), Vec::<Entry>::new(), false, 0);
-    let mut lines = HashMap::new();
+        (HashMap::<u64, u64, FastBuild>::default(), Vec::<Entry>::new(), false, 0);
+    let mut lines = Lines::default();
     // The front matter says things about the document: it shows when there is nothing else.
     for block in blocks.iter().filter(|block| alone || !matches!(block.kind, Kind::Front { .. })) {
         // An item of a tight list is 4 after what is in the list before it; what else an item
@@ -79,14 +94,15 @@ fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
         let shared = quotes_before.min(block.nest.quotes - block.nest.opens.min(block.nest.quotes));
         let (gap, inside) = if shared > 0 { (0.0, gap) } else { (gap, 0.0) };
         quotes_before = block.nest.quotes;
-        let mut hasher = DefaultHasher::new();
+        let mut hasher = FastHasher::default();
         // The room inside its quotes is drawn behind their bars: it is part of what it is.
         (&block.kind, block.nest, inside.to_bits()).hash(&mut hasher);
         let nth = seen.entry(hasher.finish()).or_insert(0u64);
         *nth += 1;
         let key = hasher.finish().wrapping_add(*nth);
         lines.insert(key, block.line);
-        out.push(Entry { key, gap, inside, kind: Rc::new(block.kind.clone()), nest: block.nest });
+        let kind = had.get(&key).map_or_else(|| Rc::new(block.kind.clone()), |&kind| kind.clone());
+        out.push(Entry { key, gap, inside, kind, nest: block.nest });
         listed_before = listed;
     }
     (out, lines)

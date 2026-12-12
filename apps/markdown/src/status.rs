@@ -13,9 +13,24 @@ const READ: usize = 200;
 /// The words, the characters and the lines of a text: a word is a run without spaces that
 /// holds a letter or a digit; characters leave out line ends.
 pub fn counts(text: &str) -> (usize, usize, usize) {
-    let words = text.split_whitespace().filter(|it| it.chars().any(char::is_alphanumeric)).count();
-    let chars = text.chars().filter(|c| *c != '\n' && *c != '\r').count();
-    (words, chars, text.lines().count().max(1))
+    // One walk over the text, for the status bar reads it again at every change.
+    let (mut words, mut chars, mut ends, mut word, mut named) = (0, 0, 0, false, false);
+    for c in text.chars() {
+        ends += usize::from(c == '\n');
+        chars += usize::from(c != '\n' && c != '\r');
+        let space = if c.is_ascii() { c.is_ascii_whitespace() || c == '\x0b' } else { c.is_whitespace() };
+        if space {
+            words += usize::from(word && named);
+            (word, named) = (false, false);
+        } else {
+            word = true;
+            named |= if c.is_ascii() { c.is_ascii_alphanumeric() } else { c.is_alphanumeric() };
+        }
+    }
+    words += usize::from(word && named);
+    // A last line without its end is a line too.
+    let lines = ends + usize::from(!text.is_empty() && !text.ends_with('\n'));
+    (words, chars, lines.max(1))
 }
 
 /// `1234` as `1,234`.
@@ -71,6 +86,12 @@ mod tests {
     #[test]
     fn marks_are_no_words_and_line_ends_no_characters() {
         assert_eq!(counts("# Notes\n\n- one two\n| a | b |\r\n"), (5, 25, 4));
+        for text in ["", "a", "a\n", "a\nb", "\n\n", " x1 , y \r\nz", "\u{e9}  \u{fc}-", "a\x0bb\x0cc\u{a0}d"]
+        {
+            let words = text.split_whitespace().filter(|it| it.chars().any(char::is_alphanumeric)).count();
+            let chars = text.chars().filter(|c| *c != '\n' && *c != '\r').count();
+            assert_eq!(counts(text), (words, chars, text.lines().count().max(1)), "{text:?}");
+        }
         assert_eq!(grouped(1234567), "1,234,567");
         assert_eq!(some(1, "word"), "1 word");
     }

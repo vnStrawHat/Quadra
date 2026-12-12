@@ -245,6 +245,9 @@ Beside the heap, in the same work:
   the nodes made next are side by side in the order they are made, as in an app just
   started, and a pass that walks them reads memory in order. A few nodes that come and go
   every frame sort nothing.
+- **A node outside the band that only moved is not walked** (07): a list of 3,000 rows
+  that is sorted moves every row, and the paint pass walked the 45,000 nodes under them
+  to paint the twenty near what shows; it now walks 3,500, and a sort costs a fifth less.
 - **Layout styles are shared** (06, "The engine"): the rows of a list say the same nine
   styles over and over, and now hold the same nine blocks: 2.5 KB a row less, and eleven
   blocks a row neither made nor returned.

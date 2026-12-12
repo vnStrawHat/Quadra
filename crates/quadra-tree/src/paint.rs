@@ -87,13 +87,13 @@ impl Painter<'_> {
             return self.collect_marker(id, abs, force);
         }
         let rect = self.layout.rect(self.nodes[i].layout).translate(origin.x, origin.y);
-        // Outside the band nothing is painted, nor anything held: what emitted nothing and
-        // has nothing to paint emits nothing again, and its subtree is not walked.
+        // Outside the band nothing is painted, nor held: what emitted nothing emits nothing
+        // again, and with no flag under it (its own: a row that moved) its subtree is not walked.
         // ponytail: each child of a long column is still looked at (some 25 ns a row: 0.5 ms
         // a band for 20,000); a search among children placed in order if such pages scroll.
         let culled = self.culled || outside(self.band, rect);
         let flipped = std::mem::replace(&mut self.nodes[i].culled, culled) != culled;
-        if culled && flags == 0 && self.nodes[i].len == 0 {
+        if culled && flags & (flag::CHILD | flag::RELIST) == 0 && self.nodes[i].len == 0 {
             return;
         }
         let force = force || flipped || flags & flag::SUBTREE != 0;

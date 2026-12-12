@@ -127,7 +127,10 @@ is so not painted while the holder is outside the band. A new band skips the sub
 node outside it that emitted nothing in the last one and has nothing to paint: of a long
 page only the nodes near the old and the new band are walked, and the rows of a long column
 are looked at once each. A node keeps whether its box was outside the band when last looked
-at: when layout alone changes that (a box grown into the band), what it holds is walked again. Scrolling inside the band is still one constant (and one more for
+at: when layout alone changes that (a box grown into the band), what it holds is walked again.
+The same holds for a node outside the band that only moved or changed itself, with nothing
+under it flagged: it emitted nothing and emits nothing, and what it holds is not walked (the
+rows of a list that is sorted or filtered, all but those near what shows). Scrolling inside the band is still one constant (and one more for
 the thumb of the scrollbar).
 A layer is also turned about its middle by a constant (`Tree::set_layer_turn`): a spinner. When the part that shows leaves the band, the layer
 gets a new band around it and is painted again: once per viewport scrolled, for three

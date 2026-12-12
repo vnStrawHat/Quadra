@@ -76,6 +76,8 @@ pub fn app() -> Result<App> {
     Ok(App::with(Rc::new(platform), renderer, Box::new(text)))
 }
 
-/// Every app of Quadra allocates from Quadra's heap (specs/14, "The heap").
+/// An app of Quadra allocates from Quadra's heap (specs/14, "The heap"), unless it builds
+/// the facade without the feature `heap` to declare an allocator of its own.
+#[cfg(feature = "heap")]
 #[global_allocator]
 static HEAP: quadra_native_win::Heap = quadra_native_win::Heap;

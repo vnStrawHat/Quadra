@@ -53,6 +53,17 @@ min-content, max-content, unbounded); and whether to **measure** (report a size)
   node of 224, where they took 184 of 272.
 - A node's layout depends only on its own style and its children's answers. So a node whose
   style and whose children's answers did not change leaves its parent's layout as it was.
+- **A box that reads no height**: a box of auto height says its answer holds for any
+  available height when its own layout reads none (it does not scroll on that axis, wrap a
+  column into it, or have a minimum or maximum height in percent) and no answer a child gave
+  it read one. Leaves say so themselves ("Measuring leaves"); a box learns it from its
+  children as it asks them. Without that, every ancestor that passes its own available
+  height down (a scroll's viewport, a window) makes requests that differ only there, and a
+  column of thousands of blocks is laid out again for each.
+- **The only growing item** of a flex container with a definite main size, without a
+  minimum on that axis, is not measured for its base size: what its content asks for would
+  grow or shrink to the room left, held to its maximum, as zero does. A page's column of
+  text in a window is its width at once, not first the width of all its words.
 
 This is the idea the V engine was built on, and the part that carries over.
 
@@ -62,7 +73,9 @@ A node flagged `LAYOUT` (a layout style value, its children, or a leaf's content
 forgets its answers. The layout pass then, for each flagged node, deepest first:
 
 1. Asks the node again the requests it had answered, in the order they were asked and the
-   perform last, and stops at the first answer that differs. An answer that held for more
+   perform last, and stops at the first answer that differs. Those its parent asked in its
+   last layout come first; answers to a layout the parent has left (another width, another
+   pane) after, so they are not worked out again when one before already differs. An answer that held for more
    than its request ("Measuring leaves") is the same only if the new one holds for all of
    that too: the parent may have been given it for any of those requests.
 2. **The answers are the same**: stop. Only the node's subtree was laid out, and the node keeps
@@ -114,7 +127,8 @@ because every render built new nodes. Here nodes persist, and a change is a flag
   a leaf deep in a status bar is asked, the four answers are overwritten in one layout, and a
   clock whose text changes every second climbs to the window although its size never
   changes. Saying nothing (the default) keeps the exact request: a leaf that fills its space,
-  or one whose minimum or maximum is a percentage of it, does.
+  or one whose minimum or maximum is a percentage of it, does. A text, rich or plain, an
+  image, a drawing, a diagram and a formula say what they hold for.
 
 ## Scrolling
 

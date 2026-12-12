@@ -52,6 +52,11 @@ pub(crate) struct Entry {
 }
 
 impl Entry {
+    /// Its answer read the available height: one of another height may differ.
+    pub fn reads_h(&self) -> bool {
+        self.req.kh.is_none() && !self.span.any_h
+    }
+
     fn answers(&self, r: &Request) -> bool {
         let (e, span) = (&self.req, &self.span);
         let aw = e.aw == r.aw || (span.aw.0 <= r.aw && r.aw <= span.aw.1);
@@ -78,6 +83,10 @@ pub(crate) struct Answers {
     measured: u8,
     next: u8,
     pslot: u8,
+    /// Entries asked for since the last perform, and those asked for before it: what the
+    /// parent asks now. The others are answers to a layout it has left (another width).
+    asked: u8,
+    current: u8,
     /// Performed: the rects below are that layout's.
     pub done: bool,
     /// Measured since that perform: a leaf may hold the state of the measure (a text wrap).
@@ -112,11 +121,13 @@ impl Answers {
         self.valid == 0
     }
 
-    /// The answer to a measure, if it is known.
-    pub fn cached(&mut self, req: &Request) -> Option<Size> {
-        let i = (0..SLOTS).find(|&i| self.has(i) && self.get(i).answers(req))?;
+    /// The answer to a measure, if it is known, and whether it read the available height.
+    pub fn cached(&mut self, req: &Request) -> Option<(Size, bool)> {
+        let (i, entry) =
+            (0..SLOTS).filter(|&i| self.has(i)).map(|i| (i, self.get(i))).find(|e| e.1.answers(req))?;
         self.measured |= 1 << i;
-        Some(self.get(i).out)
+        self.asked |= 1 << i;
+        Some((entry.out, entry.reads_h()))
     }
 
     /// What the known answer to a measure holds for: the entry `cached` answers it from.
@@ -134,6 +145,12 @@ impl Answers {
     /// Records a result. A perform's entry is never the one replaced.
     pub fn store(&mut self, req: Request, out: Size, perform: bool, span: Span) {
         self.probed = !perform;
+        let mark = |a: &mut Answers, i: usize| {
+            a.asked |= 1 << i;
+            if perform {
+                (a.current, a.asked) = (a.asked, 0);
+            }
+        };
         let known = (0..SLOTS).find(|&i| self.has(i) && self.get(i).req == req);
         if perform
             && self.done
@@ -146,6 +163,7 @@ impl Answers {
             self.set(i, Entry { req, out, span });
             self.pslot = i as u8;
             self.done = true;
+            mark(self, i);
             return;
         }
         if self.done && self.has(self.pslot as usize) && self.next == self.pslot {
@@ -157,19 +175,31 @@ impl Answers {
         }
         self.set(i, Entry { req, out, span });
         self.valid |= 1 << i;
+        self.current &= !(1 << i);
         self.measured = if perform { self.measured & !(1 << i) } else { self.measured | 1 << i };
         self.next = (self.next + 1) % SLOTS as u8;
         if perform {
             self.pslot = i as u8;
             self.done = true;
         }
+        mark(self, i);
     }
 
-    /// The measure answers, without the perform, in the order they were asked: a parent asks
-    /// for a size first and then, with that size, for more.
+    /// The measure answers, without the perform, in the order they were asked (a parent asks
+    /// for a size first and then, with that size, for more): those the parent asks now first,
+    /// then those of a layout it has left, which are not worked out when one before differs.
     pub fn measures(&self) -> impl Iterator<Item = Entry> + '_ {
-        let oldest_first = (0..SLOTS).map(|i| (self.next as usize + i) % SLOTS);
-        oldest_first.filter(|&i| self.has(i) && !(self.done && i == self.pslot as usize)).map(|i| self.get(i))
+        let (now, mut order, mut n) = (self.current | self.asked, [0; SLOTS], 0);
+        for asked_now in [true, false] {
+            for k in 0..SLOTS {
+                let i = (self.next as usize + k) % SLOTS;
+                let measure = self.has(i) && !(self.done && i == self.pslot as usize);
+                if measure && (now & (1 << i) != 0) == asked_now {
+                    (order[n], n) = (i, n + 1);
+                }
+            }
+        }
+        order.into_iter().take(n).map(|i| self.get(i))
     }
 
     pub fn perform(&self) -> Option<Entry> {

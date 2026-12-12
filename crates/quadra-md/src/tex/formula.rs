@@ -2,7 +2,7 @@
 //! around it and paints them in its colour, and the view that mounts it.
 
 use quadra_design::{fonts, token};
-use quadra_layout::Known;
+use quadra_layout::{Holds, Known};
 use quadra_prim::{Color, Point, Rect, Size};
 use quadra_render::{Quad, stroke};
 use quadra_text::TextStyle;
@@ -44,6 +44,10 @@ impl Widget for Formula {
     fn measure(&mut self, cx: &mut MeasureCx, _known: Known, _avail: Size) -> Size {
         let laid = self.lay(cx, self.size);
         Size::new(laid.width, laid.height + laid.depth)
+    }
+
+    fn holds(&self) -> Option<Holds> {
+        Some(Holds { width: (0.0, f32::INFINITY), any_height: true }) // it reads no room
     }
 
     fn paint(&mut self, cx: &mut PaintCx) {

@@ -239,3 +239,23 @@ fn hidden_overflow_clips_but_keeps_the_content_height() {
     assert_eq!(t.rect(para).height, 32.0); // two lines at 200
     assert_eq!(t.rect(rows[9]), rect(0.0, 450.0, 100.0, 50.0));
 }
+
+#[test]
+fn the_only_growing_item_takes_the_room_left_held_to_its_maximum() {
+    let (mut t, mut text) = (LayoutTree::new(), Text::default());
+    // A grows, up to 200, over words 504 wide; B's words are 152 wide and it may shrink.
+    let words = text.leaf(&mut t, 63);
+    let grows =
+        Style { grow: 1.0, min_width: Length::Px(0.0), max_width: Length::Px(200.0), ..Style::default() };
+    let a = node(&mut t, grows, &[words]);
+    let other = text.leaf(&mut t, 19);
+    let b = node(&mut t, Style::default(), &[other]);
+    let root = node(&mut t, Style::default(), &[a, b]);
+    // A takes what B leaves, as it would without a maximum: what its words ask for is not
+    // measured, and does not make B shrink.
+    t.layout(root, fill(300.0, 50.0), &mut text);
+    assert_eq!((t.rect(a).width, t.rect(b).x, t.rect(b).width), (148.0, 148.0, 152.0));
+    // With room to spare it stops at its maximum.
+    t.layout(root, fill(600.0, 50.0), &mut text);
+    assert_eq!((t.rect(a).width, t.rect(b).x), (200.0, 200.0));
+}

@@ -138,8 +138,10 @@ impl LayoutTree {
             basis
         } else if let Some(size) = def_main {
             size
-        } else if sole_grower && cs.shrink > 0.0 && it.min_main == 0.0 && it.max_main.is_none() {
-            0.0 // takes the leftover space: no need to measure its content
+        } else if sole_grower && cs.shrink > 0.0 && it.min_main == 0.0 {
+            // Takes the leftover space, held to its maximum: what its content asks for would
+            // grow or shrink to the same, so it is not measured.
+            0.0
         } else {
             // Content size. An item that will stretch is measured at the stretched cross size,
             // so wrapping text in a column gets the right height.

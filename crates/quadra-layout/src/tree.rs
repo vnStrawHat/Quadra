@@ -74,6 +74,8 @@ pub struct LayoutTree {
     pub(crate) saved: Vec<Option<Saved>>,
     pub(crate) scratch: Vec<Scratch>,
     pub(crate) depth: usize,
+    /// An answer given in the request being worked out read its available height.
+    pub(crate) reads_h: bool,
     pub(crate) stats: Stats,
     /// The nodes whose rect changed since the last `take_changes`.
     changes: Vec<RectChange>,

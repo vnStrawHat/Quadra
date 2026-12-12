@@ -14,7 +14,7 @@ mod seq;
 #[cfg(test)]
 mod tests;
 
-use quadra_layout::Known;
+use quadra_layout::{Holds, Known};
 use quadra_prim::Size;
 use quadra_text::TextStyle;
 use quadra_tree::{GlyphTile, Inherited, MeasureCx, NodeId, PaintCx, Role, Semantics, Style, Theme, Widget};
@@ -121,6 +121,10 @@ impl Widget for Diagram {
         let (chart, base) = (&self.chart, self.style.clone());
         let drawing = self.drawing.get_or_insert_with(|| chart.layout(&mut Measure { ts: cx.text, base }));
         Size::new(drawing.width, drawing.height)
+    }
+
+    fn holds(&self) -> Option<Holds> {
+        Some(Holds { width: (0.0, f32::INFINITY), any_height: true }) // it reads no room
     }
 
     fn paint(&mut self, cx: &mut PaintCx) {

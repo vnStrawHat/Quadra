@@ -4,7 +4,9 @@
 mod common;
 
 use common::{Text, fill, node, px, rect};
-use quadra_layout::{Direction, Display, LayoutId, LayoutTree, Length, RootSize, Style};
+use quadra_layout::{
+    Direction, Display, GridStyle, LayoutId, LayoutTree, Length, Overflow, RootSize, Style, Track,
+};
 use quadra_prim::{Edges, Size};
 
 fn column() -> Style {
@@ -180,7 +182,7 @@ impl Rng {
 
 #[test]
 fn random_changes_always_match_a_layout_from_scratch() {
-    for seed in 1..=6 {
+    for seed in 1..=40 {
         let mut rng = Rng(seed);
         let (mut t, mut text) = (LayoutTree::new(), Text::default());
         let mut boxes = Vec::new();
@@ -190,10 +192,13 @@ fn random_changes_always_match_a_layout_from_scratch() {
             leaves.extend(&kids);
             boxes.push(node(&mut t, Style { direction: Direction::Column, ..Style::default() }, &kids));
         }
-        let root = node(&mut t, Style { direction: Direction::Column, ..Style::default() }, &boxes);
+        // Two groups of four: an answer that reads no height is known as such two levels up.
+        let column = || Style { direction: Direction::Column, ..Style::default() };
+        let groups = [node(&mut t, column(), &boxes[..4]), node(&mut t, column(), &boxes[4..])];
+        let root = node(&mut t, column(), &groups);
         let mut size = (400.0, 600.0);
         for step in 0..250 {
-            let op = rng.below(8);
+            let op = rng.below(11);
             let b = boxes[rng.below(boxes.len())];
             match op {
                 0 if !leaves.is_empty() => {
@@ -229,10 +234,53 @@ fn random_changes_always_match_a_layout_from_scratch() {
                     let display = if rng.below(3) == 0 { Display::None } else { Display::Flex };
                     t.set_style(b, Style { display, ..t.style(b).clone() });
                 }
-                _ => size = (200.0 + rng.below(5) as f32 * 100.0, 600.0),
+                7 => {
+                    // What reads the room's height: a scroll, a limit in percent.
+                    let overflow_y = [Overflow::Visible, Overflow::Scroll][rng.below(2)];
+                    let max_height = [Length::Auto, Length::Pct(40.0), Length::Px(90.0)][rng.below(3)];
+                    let min_height = [Length::Auto, Length::Pct(10.0)][rng.below(2)];
+                    t.set_style(b, Style { overflow_y, max_height, min_height, ..t.style(b).clone() });
+                }
+                9 => {
+                    // A grid: its tracks are sized from what it knows, not from the room.
+                    let columns = [vec![Track::fr(1.0), Track::AUTO], vec![Track::px(60.0), Track::fr(2.0)]];
+                    let rows = [vec![], vec![Track::pct(30.0)], vec![Track::px(20.0), Track::AUTO]];
+                    let (columns, rows) = (columns[rng.below(2)].clone(), rows[rng.below(3)].clone());
+                    let grid = Some(Box::new(GridStyle { columns, rows, ..GridStyle::default() }));
+                    t.set_style(b, Style { display: Display::Grid, grid, ..t.style(b).clone() });
+                }
+                8 => {
+                    let max_width = [Length::Auto, Length::Px(150.0), Length::Pct(60.0)][rng.below(3)];
+                    let grow = rng.below(2) as f32;
+                    t.set_style(
+                        b,
+                        Style { max_width, grow, min_width: Length::Px(0.0), ..t.style(b).clone() },
+                    );
+                }
+                _ => size = (200.0 + rng.below(5) as f32 * 100.0, 60.0 + rng.below(4) as f32 * 150.0),
             }
             t.layout(root, fill(size.0, size.1), &mut text);
             assert_eq!(t.verify(&mut text), None, "seed {seed} step {step} op {op}");
         }
     }
+}
+
+#[test]
+fn an_answer_to_a_layout_left_is_not_worked_out_first() {
+    let (mut t, mut text) = (LayoutTree::new(), Text::default());
+    let words = text.leaf(&mut t, 30);
+    let column = || Style { direction: Direction::Column, ..Style::default() };
+    let boxed = node(&mut t, column(), &[words]);
+    let root = node(&mut t, column(), &[boxed]);
+    t.layout(root, fill(400.0, 300.0), &mut text); // a width the page then leaves
+    t.layout(root, fill(100.0, 300.0), &mut text);
+    t.take_stats();
+    text.chars.insert(words, 60);
+    t.mark_dirty(words);
+    t.layout(root, fill(100.0, 300.0), &mut text);
+    // The words are measured at the width the page has, then placed: not first at the width
+    // it left (in the order they were asked, that was 3 measures and 7 requests).
+    let stats = t.take_stats();
+    assert_eq!((stats.measured, stats.asked), (2, 5));
+    assert_eq!(t.verify(&mut text), None);
 }

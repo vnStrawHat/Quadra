@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use quadra_layout::Known;
+use quadra_layout::{Holds, Known};
 use quadra_platform::Decoded;
 use quadra_prim::{Color, Corners, Rect, Size};
 use quadra_render::{Clip, Kind, Sprite};
@@ -92,12 +92,15 @@ pub struct Picture {
     /// decodes brings pixels of that size.
     shown: Box<dyn FnMut(u32, u32)>,
     told: (u32, u32),
+    /// The available widths the last measure's size holds for; the height it never reads.
+    holds: (f32, f32),
 }
 
 impl Picture {
     pub fn new(fit: Fit, radius: f32, shown: impl FnMut(u32, u32) + 'static) -> Picture {
         let (tiles, shown) = (Vec::new(), Box::new(shown));
-        Picture { natural: None, image: None, fit, radius, tiles, shown, told: (0, 0) }
+        let holds = (0.0, f32::INFINITY);
+        Picture { natural: None, image: None, fit, radius, tiles, shown, told: (0, 0), holds }
     }
 
     /// The size of the image, once its header was read. True when that is news: the node
@@ -139,6 +142,7 @@ impl Widget for Picture {
     /// Its own size where nothing says another, no wider than there is room, and its own
     /// shape where one side is said.
     fn measure(&mut self, _cx: &mut MeasureCx, known: Known, avail: Size) -> Size {
+        self.holds = (0.0, f32::INFINITY);
         let Some(natural) = self.natural.filter(|n| n.width > 0.0 && n.height > 0.0) else {
             return Size::new(known.width.unwrap_or(0.0), known.height.unwrap_or(0.0));
         };
@@ -149,9 +153,15 @@ impl Widget for Picture {
             (None, Some(height)) => Size::new(height / tall, height),
             (None, None) => {
                 let width = natural.width.min(avail.width);
+                // Its own width for any room as wide; the room it was given otherwise.
+                self.holds = if width < natural.width { (width, width) } else { (width, f32::INFINITY) };
                 Size::new(width, width * tall)
             }
         }
+    }
+
+    fn holds(&self) -> Option<Holds> {
+        Some(Holds { width: self.holds, any_height: true })
     }
 
     fn paint(&mut self, cx: &mut PaintCx) {

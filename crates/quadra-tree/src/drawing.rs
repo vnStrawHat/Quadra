@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use quadra_layout::Known;
+use quadra_layout::{Holds, Known};
 use quadra_prim::{Color, Corners, Rect, Size};
 use quadra_render::{Kind, Sprite};
 use quadra_vector::Svg;
@@ -40,6 +40,10 @@ impl Widget for Drawing {
 
     fn measure(&mut self, _cx: &mut MeasureCx, known: Known, _avail: Size) -> Size {
         Size::new(known.width.unwrap_or(DEFAULT_SIDE), known.height.unwrap_or(DEFAULT_SIDE))
+    }
+
+    fn holds(&self) -> Option<Holds> {
+        Some(Holds { width: (0.0, f32::INFINITY), any_height: true }) // it reads no room
     }
 
     fn paint(&mut self, cx: &mut PaintCx) {

@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use quadra_a11y::{Role, Semantics};
-use quadra_layout::Known;
+use quadra_layout::{Holds, Known};
 use quadra_prim::{Color, Corners, Edges, Point, Rect, Size};
 use quadra_render::Quad;
 use quadra_text::{Paragraph, Shaping, TextStyle};
@@ -20,6 +20,7 @@ mod span;
 
 pub use span::{InlineBox, LinkBoxes, RichSpan};
 
+#[derive(Default)]
 pub struct RichText {
     text: String,
     /// In the order of the text; they end where the next starts.
@@ -46,33 +47,15 @@ pub struct RichText {
     marks: marks::Marks,
     /// One line, cut where its box ends with an ellipsis, shaped at measure.
     ellipsis: Option<Option<std::rc::Rc<quadra_text::Word>>>,
+    /// The available widths the last measure's size holds for; the height it never reads.
+    holds: Option<(f32, f32)>,
 }
 
 impl RichText {
     pub fn new(text: impl Into<String>, spans: Vec<RichSpan>) -> RichText {
-        let (text, style, color) = (text.into(), TextStyle::default(), Color::BLACK);
-        let (links, tiles) = (LinkBoxes::default(), Vec::new());
-        let colors = Vec::new(); // the tree gives the theme when the node is added
-        let (boxes, selected, selection) = (Vec::new(), 0..0, Color::TRANSPARENT);
-        let paragraph = None;
-        RichText {
-            text,
-            spans,
-            colors,
-            style,
-            color,
-            scale: 1.0,
-            paragraph,
-            stale: false,
-            links,
-            tiles,
-            boxes,
-            selected,
-            selection,
-            focused: None,
-            marks: marks::Marks::default(),
-            ellipsis: None,
-        }
+        // The colours of its spans come with the theme, when the node is added.
+        let (color, selection) = (Color::BLACK, Color::TRANSPARENT);
+        RichText { text: text.into(), spans, color, scale: 1.0, selection, ..RichText::default() }
     }
 
     /// One line, cut with an ellipsis where its box ends.
@@ -171,11 +154,22 @@ impl Widget for RichText {
             }
         };
         let width = known.width.unwrap_or(avail.width);
-        let Some(dots) = &mut self.ellipsis else { return paragraph.wrap(cx.text, width) };
+        // A known width is the only one read.
+        let any = known.width.map(|_| (0.0, f32::INFINITY));
+        let Some(dots) = &mut self.ellipsis else {
+            let size = paragraph.wrap(cx.text, width);
+            self.holds = any.or(Some(paragraph.kept_widths()));
+            return size;
+        };
         let face = cx.text.face_for(&self.style);
         *dots = Some(cx.text.word("\u{2026}", face, self.style.size));
         let whole = paragraph.wrap(cx.text, f32::INFINITY);
+        self.holds = any.or((whole.width <= width).then_some((whole.width, f32::INFINITY)));
         Size::new(whole.width.min(width), whole.height)
+    }
+
+    fn holds(&self) -> Option<Holds> {
+        self.holds.map(|width| Holds { width, any_height: true })
     }
 
     fn paint(&mut self, cx: &mut PaintCx) {

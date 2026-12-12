@@ -52,7 +52,7 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
-## 2026-12-12, the night — what the evening left, done (on 45a03119)
+## 2026-12-12, the night — what the evening's counts left, done (on 45a03119)
 
 The evening's entry (below) ended with a list of what the counts found and was left. The
 user's word after it: every part of Quadra, nothing left with "not done". This is what each
@@ -115,15 +115,24 @@ pointer, were not run):
 | Private MB, 30 / 3,000 rows | 69.3 / 121.7 | 60.3 / 106.3 | 108.3 / 132.9 |
 | The list of 10,000: private MB, scroll ms a second | 67.1, 34 | 59.7, 30 | 106.6, 61 |
 
+The two runs of Quadra are of two sessions. Where one figure rose (the sort, 4.7 to 5.8;
+the rest at 3,000 rows, 147 to 182 ms), the evening's start (a844e305) and now were run turn
+about, three turns at 3,000 rows (the compositor at 11 passes a second, so the figures are
+higher than above and compared only with each other), the median of the turns' medians:
+the sort 19.0 and 19.8, the rest 145 and 128 ms; the messages page 39.9 / 38.1 and 34.7 /
+35.4 there and back, the overview 38.4 / 39.6 and 34.7 / 35.1, the search 27.0 / 39.7 and
+24.7 / 39.4, a filter 30.8 and 26.8. Nothing rose.
+
 ### What stays as it is, and why
 
-- **A search that hides most rows** (14.4 against 10.2 at 33k): its frame removes 45,000
-  nodes, 6.8 ms of the update pass in the process, about half of it giving their 180,000
-  blocks back to the heap; layout and paint are nothing. Each block is one the rows need
-  while they show (a node's lists, a text's glyphs, a view's children), counted by call site
-  on a table of 3,000 rows: 60 blocks a row, none of them a copy. The rest of the 14.4 is
-  outside Quadra's passes (the frame's present, the input, the compositor). Removing fewer
-  nodes would be the virtual list, which the benchmark's `app` does not allow.
+- **A search that hides most rows** (14.4 against 10.2 at 33k). In the process (the
+  dashboard's probe, no window): the response's frame is 6.5 ms, nearly all of it the
+  update pass taking 45,000 nodes out of the tree, the layout tree and their rows' scopes
+  (145 ns a node: marked dead, their subtrees freed in the layout tree, the scopes ended;
+  layout and paint are nothing); dropping what they held comes after the response, 4.5 ms
+  on the loop's turns. The remaining 3.4 ms of the 14.4 is not in Quadra's passes (the
+  window's message, the present). Each step of the removal is one the node needs; removing
+  fewer nodes would be the virtual list, which the benchmark's `app` does not allow.
 - **A filter and a page there and back** are within a tenth of mygo's either way, and the
   same cost: rows made or removed by the thousand, laid out (a page of messages measures
   33,000 wrapping texts: 21 ms of layout).
@@ -136,8 +145,17 @@ pointer, were not run):
   device, which shows the window's first frame at 59 ms where mygo shows its window at 188;
   its threads and its memory were cut (above), and the rest is the price of that frame.
 - **Memory a row** (15.9 KB against mygo's 8.5): Quadra is below mygo at every size all the
-  same (106.3 MB against 132.9 at 3,000 rows); a tree node is 256 bytes, four cache lines,
-  and its fields are read by the passes, which a smaller node would send through pointers.
+  same (106.3 MB against 132.9 at 3,000 rows). Counted on a table of 3,000 rows of the
+  dashboard's shape (15 nodes, 5 texts a row, with a counting allocator): the two arrays of
+  nodes are 8 KB a row (a tree node 256 bytes, four cache lines of fields the passes read;
+  a layout node 224), the rest 60 blocks a row, each one a row needs while it shows: a
+  view's list of children and each child, a node's children in the tree and in the layout
+  tree, a text's glyphs and tokens (shaped once), its widget. None is a copy.
+- **Hit testing** visits 18 nodes a pointer move: the hover probes cost Quadra 1.2 to 1.6
+  ms, the least of the apps (the afternoon's run).
+- **What no program here runs** (the evening's list: the Win32 window's own path, the
+  shell's services, the updater, a pty; the kit's components, charts, data views and
+  Markdown as use and not as a first frame) was not run in this round either.
 
 ## 2026-12-12, the evening — every function timed, in every part (on a844e305)
 

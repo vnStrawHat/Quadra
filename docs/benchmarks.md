@@ -52,6 +52,218 @@ the scene as its first argument and prints `ready` (the counter's first frame), 
 standard error and a table of the medians to standard output. `tools/bench.sh <scene>..`
 runs scenes without a window instead and prints what a frame did and each pass's time.
 
+## 2026-12-12 — gui-bench with more apps, the nine again with a compositor that refreshes (on e86b1f27)
+
+The night's run below left open what a run with the display on would say. The user opened a
+remote desktop session in the morning and the same nine were measured in it:
+`tools/guibench.sh`, 2026-12-12 from 08:44 to 09:44, one app after another, 54 cells. In
+every one the screen was open (no window over the app's), the compositor let a waiting
+caller through 32 or 33 times a second (a remote session's pace here; 60 with the display
+itself on, 2026-12-04), and a sample ended when the app had rested 150 ms: the probes have
+the benchmark's counts of samples (18, nine each way). The user's terminal was open in the
+session and took input in the run's first minutes (three seconds before one of zgui's
+cells), none after. No response failed to come to rest and no app ended before its cell
+did. The hover probes were left out: they take the real pointer, which was the user's.
+
+**What was verified.** The response and its way back were seen in the window's picture in
+every probe but nine: zgui's page of messages at three sizes (as on 2026-12-04), a typed
+letter of gpui-kit at one size and of gpui-kit-fast at two, the sort of Quadra's list of a
+million rows (as on 2026-12-04) and of rune's two lists. Quadra's typed letter and page of
+messages, unseen in the night, are seen at every size, as the night's entry said they would
+be.
+
+**What the figures say of Quadra**, among the seven apps the benchmark does not flag, at
+3000 rows unless said (NSH's two apps hold the same 80 MB at every size here too):
+
+- *Cheapest* on a typed letter (2.4 ms; zgui and mygo 4.3 and 4.4), the toggle (2.5; mygo
+  3.1, the next 28) and the menu (1.8; mygo 3.0, the next 22), each flat from 30 rows to
+  3000; on a second of scrolling (32 to 38 ms a second; zgui 58 to 97, mygo 76 to 119); on
+  the time to the window (48 ms; the next 128); and on the lists: a sort of 10,000 rows is
+  2.5 ms (the next 5.6) and a second of scrolling 34 ms (the next 57).
+- *Level with mygo* on the sort (7.2 against 6.9) and on the memory (131 MB against 133; the
+  others 287 to 365). At 30 rows rune holds less (60 MB against 67).
+- *Behind mygo* on the filter (13.8 against 8.2), on the two pages (70 and 72 against 34 and
+  43) and on the search, where the gap is the widest: 26.7 ms one way against mygo's 8.4,
+  gpui-kit-tuned's 10.6 and gpui-kit's 12.5, and 55.7 the way back against mygo's 31.8 (the
+  gpui-kit builds pay 232 to 388 on the way back). Quadra's search grows by 0.73 ms for a
+  thousand elements, mygo's by 0.13; its pages by 2.0, mygo's by 0.9 to 1.2.
+- *The live updates* cost Quadra 19 to 23 ms a second and mygo 17; zgui 33 to 38. In the
+  night, with a compositor that let 4 or 5 frames a second through, Quadra's read 3.
+
+So the night's question has its answer: mygo is ahead of Quadra where rows are made and
+taken away (a search, a filter, a page), by 1.7 to 3.2 times at 3000 rows, and Quadra ahead
+of it or level everywhere else. What a search and a page cost Quadra by its own harness is
+in the entries of 2026-12-04; how far a figure of this mode repeats was not measured again
+(one run).
+
+### What an interaction costs the process (processor ms until it rests, the median)
+
+Seen: at how many of the sizes the window's picture showed the response and its way back;
+`–` where the toolkit gives no picture. `!n`: n responses never came to rest.
+
+**Type** (`key-type`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.2 | 2.4 | 1.6 | 2.4 | < 0.01 | 2.4 / 2.3 | 4/4 |
+| zgui | 4.2 | 4.2 | 3.9 | 4.3 | < 0.01 | 4.3 / 4.6 | 4/4 |
+| gpui-kit | 7.9 | 15.2 | 36.4 | 106.2 | 3.04 | 106.2 / 106.7 | 3/4 |
+| gpui-kit-tuned | 7.1 | 14.8 | 36.3 | 106.5 | 3.06 | 106.5 / 106.5 | 4/4 |
+| gpui-kit-fast | 4.7 | 5.7 | 6.3 | 10.2 | 0.16 | 10.2 / 9.3 | 2/4 |
+| nsh | 5.5 | 4.8 | 4.9 | 5.4 | < 0.01 | 5.4 / 3.6 | 4/4 |
+| nsh-rs | 5.1 | 5.2 | 5.4 | 5.3 | < 0.01 | 5.3 / 3.4 | 4/4 |
+| mygo | 3.4 | 3.9 | 2.1 | 4.4 | 0.03 | 4.4 / 4.3 | 4/4 |
+| rune | 4.3 | 9.7 | 17.8 | 54.2 | 1.52 | 54.2 / 54.2 | 4/4 |
+
+**Toggle** (`click-compare`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 3.4 | 3.2 | 3.3 | 2.5 | < 0.01 | 2.5 / 2.5 | 4/4 |
+| zgui | 16.6 | 18.2 | 19.5 | 28.2 | 0.35 | 29.8 / 28.2 | 4/4 |
+| gpui-kit | 8.3 | 24.3 | 58.0 | 161.9 | 4.68 | 161.9 / 161.9 | 4/4 |
+| gpui-kit-tuned | 7.6 | 22.8 | 57.2 | 160.2 | 4.65 | 162.8 / 159.3 | 4/4 |
+| gpui-kit-fast | 7.6 | 13.7 | 30.9 | 82.2 | 2.29 | 82.1 / 82.4 | 4/4 |
+| nsh | 5.0 | 5.0 | 5.0 | 5.2 | < 0.01 | 5.4 / 5.2 | 4/4 |
+| nsh-rs | 4.2 | 4.9 | 4.6 | 5.0 | 0.02 | 4.9 / 5.0 | 4/4 |
+| mygo | 3.2 | 3.6 | 3.2 | 3.1 | < 0.01 | 3.7 / 3.1 | 4/4 |
+| rune | 18.9 | 42.5 | 104.2 | 268.0 | 7.61 | 243.7 / 290.9 | 4/4 |
+
+**Menu** (`click-menu`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.6 | 2.4 | 2.6 | 1.8 | < 0.01 | 1.6 / 1.8 | 4/4 |
+| zgui | 17.9 | 21.0 | 20.9 | 22.5 | 0.10 | 25.4 / 19.9 | 4/4 |
+| gpui-kit | 8.5 | 24.9 | 57.7 | 163.0 | 4.70 | 162.9 / 165.0 | 4/4 |
+| gpui-kit-tuned | 7.1 | 22.5 | 58.0 | 159.3 | 4.64 | 159.9 / 159.3 | 4/4 |
+| gpui-kit-fast | 6.6 | 13.2 | 33.8 | 88.1 | 2.50 | 87.7 / 88.8 | 4/4 |
+| nsh | 10.3 | 10.6 | 10.6 | 11.1 | 0.02 | 11.1 / 4.2 | 4/4 |
+| nsh-rs | 10.6 | 10.3 | 10.1 | 9.9 | < 0.01 | 9.9 / 4.6 | 4/4 |
+| mygo | 3.2 | 2.8 | 3.0 | 3.0 | < 0.01 | 3.0 / 3.0 | 4/4 |
+| rune | 20.0 | 37.0 | 81.7 | 210.9 | 5.85 | 243.8 / 199.5 | 4/4 |
+
+**Sort** (`click-sort`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.8 | 3.4 | 4.8 | 7.2 | 0.13 | 7.1 / 7.5 | 4/4 |
+| zgui | 3.0 | 5.0 | 8.8 | 20.8 | 0.54 | 24.3 / 19.0 | 4/4 |
+| gpui-kit | 7.8 | 23.7 | 58.0 | 169.7 | 4.94 | 169.3 / 169.8 | 4/4 |
+| gpui-kit-tuned | 7.6 | 21.2 | 57.2 | 164.2 | 4.81 | 165.6 / 163.3 | 4/4 |
+| gpui-kit-fast | 7.0 | 12.8 | 33.5 | 93.0 | 2.66 | 95.3 / 91.5 | 4/4 |
+| nsh | 4.1 | 8.0 | 10.5 | 19.0 | 0.42 | 20.9 / 18.6 | 4/4 |
+| nsh-rs | 4.5 | 8.1 | 8.6 | 11.3 | 0.17 | 11.9 / 11.3 | 4/4 |
+| mygo | 3.1 | 3.1 | 5.1 | 6.9 | 0.12 | 8.4 / 6.9 | 4/4 |
+| rune | 18.8 | 36.7 | 80.6 | 212.7 | 5.93 | 214.3 / 211.1 | 4/4 |
+
+**Filter** (`click-filter`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 3.0 | 4.6 | 7.6 | 13.8 | 0.32 | 11.3 / 19.4 | 4/4 |
+| zgui | 16.3 | 19.8 | 27.2 | 52.8 | 1.12 | 49.2 / 171.2 | 4/4 |
+| gpui-kit | 7.7 | 22.0 | 48.1 | 137.7 | 3.95 | 123.3 / 181.7 | 4/4 |
+| gpui-kit-tuned | 8.3 | 21.8 | 50.6 | 134.1 | 3.82 | 121.6 / 185.0 | 4/4 |
+| gpui-kit-fast | 7.4 | 15.5 | 35.0 | 87.0 | 2.42 | 78.1 / 118.4 | 4/4 |
+| nsh | 5.2 | 6.1 | 7.8 | 11.4 | 0.18 | 9.3 / 13.3 | 4/4 |
+| nsh-rs | 5.5 | 6.4 | 9.1 | 13.3 | 0.23 | 9.9 / 14.7 | 4/4 |
+| mygo | 3.4 | 4.1 | 5.5 | 8.2 | 0.14 | 5.7 / 15.5 | 4/4 |
+| rune | 21.9 | 47.0 | 118.5 | 289.9 | 8.18 | 280.9 / 355.8 | 4/4 |
+
+**Search** (`key-search`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 2.2 | 5.5 | 11.6 | 26.7 | 0.73 | 26.7 / 55.7 | 4/4 |
+| zgui | 7.2 | 12.9 | 25.1 | 68.4 | 1.87 | 68.4 / 613.2 | 4/4 |
+| gpui-kit | 7.5 | 7.0 | 8.7 | 12.5 | 0.17 | 12.5 / 387.8 | 4/4 |
+| gpui-kit-tuned | 7.2 | 8.0 | 8.3 | 10.6 | 0.10 | 10.6 / 238.6 | 4/4 |
+| gpui-kit-fast | 7.7 | 9.7 | 17.2 | 45.5 | 1.18 | 45.5 / 232.0 | 4/4 |
+| nsh | 9.7 | 10.1 | 12.0 | 12.5 | 0.08 | 12.5 / 23.3 | 4/4 |
+| nsh-rs | 9.1 | 11.1 | 12.6 | 12.9 | 0.09 | 12.9 / 25.4 | 4/4 |
+| mygo | 4.0 | 4.6 | 7.1 | 8.4 | 0.13 | 8.4 / 31.8 | 4/4 |
+| rune | 5.5 | 9.0 | 16.6 | 43.0 | 1.15 | 43.0 / 230.8 | 4/4 |
+
+**Messages** (`page-messages`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 5.9 | 11.2 | 23.6 | 70.2 | 1.98 | 70.2 / 72.4 | 4/4 |
+| zgui | 17.3 | 54.1 | 153.2 | 409.5 | 12 | 409.5 / 597.3 | 1/4 |
+| gpui-kit | 9.6 | 21.0 | 47.2 | 123.0 | 3.45 | 123.0 / 236.3 | 4/4 |
+| gpui-kit-tuned | 8.9 | 20.9 | 47.0 | 119.2 | 3.35 | 119.2 / 233.5 | 4/4 |
+| gpui-kit-fast | 6.6 | 18.7 | 54.6 | 171.0 | 5.08 | 171.0 / 245.8 | 4/4 |
+| nsh | 13.5 | 13.5 | 17.2 | 21.0 | 0.24 | 21.0 / 27.7 | 4/4 |
+| nsh-rs | 12.4 | 15.5 | 16.1 | 24.2 | 0.34 | 24.2 / 28.9 | 4/4 |
+| mygo | 4.9 | 7.9 | 12.5 | 33.9 | 0.89 | 33.9 / 41.6 | 4/4 |
+| rune | 29.4 | 73.6 | 162.6 | 410.0 | 12 | 410.0 / 532.4 | 4/4 |
+
+**Overview** (`page-overview`)
+
+| App | 558 | 3.5k | 11k | 33k | Slope ms/1k | There / back at 33k | Seen |
+|---|---|---|---|---|---|---|---|
+| quadra | 6.3 | 11.1 | 23.2 | 72.1 | 2.04 | 72.1 / 69.6 | 4/4 |
+| zgui | 16.8 | 54.7 | 191.6 | 605.4 | 18 | 605.4 / 423.9 | 4/4 |
+| gpui-kit | 10.8 | 31.9 | 87.8 | 237.6 | 6.93 | 237.6 / 121.8 | 4/4 |
+| gpui-kit-tuned | 10.0 | 32.0 | 85.6 | 232.8 | 6.79 | 232.8 / 118.6 | 4/4 |
+| gpui-kit-fast | 8.9 | 24.7 | 78.4 | 247.9 | 7.41 | 247.9 / 170.0 | 4/4 |
+| nsh | 20.7 | 21.8 | 23.8 | 28.9 | 0.25 | 28.9 / 21.8 | 4/4 |
+| nsh-rs | 19.7 | 20.3 | 20.7 | 28.9 | 0.29 | 28.9 / 26.6 | 4/4 |
+| mygo | 4.7 | 8.8 | 15.4 | 43.2 | 1.17 | 43.2 / 33.9 | 4/4 |
+| rune | 28.8 | 86.1 | 208.1 | 534.9 | 15 | 534.9 / 411.2 | 4/4 |
+
+### A second of scrolling and of the live updates (processor ms a second)
+
+| App | 558 | 3.5k | 11k | 33k |
+|---|---|---|---|---|
+| quadra, scroll | – | 32 | 34 | 38 |
+| quadra, live | 19 | 20 | 20 | 23 |
+| zgui, scroll | – | 58 | 65 | 97 |
+| zgui, live | 33 | 35 | 35 | 38 |
+| gpui-kit, scroll | – | 675 | 1203 | 1517 |
+| gpui-kit, live | 42 | 147 | 450 | 997 |
+| gpui-kit-tuned, scroll | – | 531 | 1101 | 1211 |
+| gpui-kit-tuned, live | 29 | 33 | 40 | 72 |
+| gpui-kit-fast, scroll | – | 389 | 975 | 1246 |
+| gpui-kit-fast, live | 31 | 37 | 45 | 69 |
+| nsh, scroll | – | 103 | 91 | 86 |
+| nsh, live | 18 | 15 | 15 | 14 |
+| nsh-rs, scroll | – | 86 | 87 | 88 |
+| nsh-rs, live | 14 | 15 | 14 | 14 |
+| mygo, scroll | – | 76 | 86 | 119 |
+| mygo, live | 17 | 17 | 17 | 17 |
+| rune, scroll | – | 151 | 379 | 640 |
+| rune, live | 25 | 96 | 311 | 831 |
+
+### Startup, memory and idle
+
+| App | Window ms (30 rows) | At rest after ms | Processor ms | At rest after ms (3000 rows) | Private MB (30) | Private MB (3000) | KB a row | Idle processor ms/s | Binary MB |
+|---|---|---|---|---|---|---|---|---|---|
+| quadra | 48 | 158 | 237 | 160 | 66.9 | 131.1 | 22.1 | 0.02 | 2.5 |
+| zgui | 2709 | 2709 | 2489 | 2909 | 145.0 | 365.4 | 76.0 | 0.00 | 31.4 |
+| gpui-kit | 296 | 317 | 196 | 633 | 77.9 | 307.6 | 79.2 | 6.53 | 25.5 |
+| gpui-kit-tuned | 261 | 287 | 196 | 637 | 78.0 | 308.3 | 79.4 | 5.72 | 25.5 |
+| gpui-kit-fast | 273 | 295 | 200 | 510 | 82.3 | 287.4 | 70.7 | 0.00 | 29.0 |
+| nsh | 253 | 282 | 137 | 218 | 80.0 | 80.6 | 0.2 | 0.00 | 26.1 |
+| nsh-rs | 308 | 315 | 142 | 185 | 78.7 | 77.5 | -0.4 | 0.00 | 43.1 |
+| mygo | 252 | 331 | 170 | 141 | 107.5 | 133.0 | 8.8 | 0.58 | 16.3 |
+| rune | 128 | 283 | 176 | 642 | 59.6 | 290.1 | 79.5 | 0.00 | 28.8 |
+
+### The virtual list
+
+| App | 10,000 rows: private MB | 10,000 rows: at rest after ms | 10,000 rows: sort ms (there / back) | 10,000 rows: scroll ms/s | 1,000,000 rows: private MB | 1,000,000 rows: at rest after ms | 1,000,000 rows: sort ms (there / back) | 1,000,000 rows: scroll ms/s |
+|---|---|---|---|---|---|---|---|---|
+| quadra | 66.3 | 143 | 2.5 / 2.4 | 34 | 67.4 | 139 | 32.1 / 6.0 | 34 |
+| zgui | 141.2 | 2529 | 10.8 / 10.0 | 57 | 144.9 | 2533 | 36.4 / 10.7 | 130 |
+| gpui-kit | 71.6 | 193 | 7.3 / 8.1 | 99 | 75.5 | 221 | 32.2 / 8.1 | 110 |
+| gpui-kit-tuned | 71.7 | 223 | 6.5 / 6.7 | 97 | 75.4 | 193 | 32.2 / 7.5 | 100 |
+| gpui-kit-fast | 72.8 | 220 | 5.6 / 4.8 | 102 | 76.7 | 221 | 31.5 / 5.9 | 103 |
+| nsh | 50.8 | 155 | 42.1 / 18.0 | 85 | 66.8 | 249 | 3940.4 / 82.5 | 86 |
+| nsh-rs | 49.8 | 155 | 16.1 / 16.3 | 86 | 61.3 | 156 | 51.1 / 23.6 | 82 |
+| mygo | 105.1 | 149 | 7.7 / 3.9 | 67 | 109.8 | 140 | 274.8 / 4.9 | 72 |
+| rune | 61.0 | 188 | 32.4 / 32.3 | 76 | 175.9 | 433 | 416.1 / 405.2 | 78 |
+
 ## 2026-12-11, the night — gui-bench with more apps: nine on this machine (on 6647b077)
 
 The user's request (2026-12-11): the port of gui-bench to Windows taken to

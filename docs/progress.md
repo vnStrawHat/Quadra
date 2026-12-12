@@ -239,10 +239,13 @@ all nineteen start and are measured, and the wheel, the live switch, the list an
 largest size were tried once on each. That an input was taken is seen in the pictures of
 eleven of them; the others give no picture, or an old one, while the display is off. The
 run of those eight and Quadra: 2026-12-11 from 22:04 to 00:43, 54 cells, the display off and
-the screen locked; its tables and their reading are in docs/benchmarks.md, 2026-12-11. Not
-done: the hover probes (they take the real pointer) and a run with the display on, which
-would verify the cells whose pictures could not be trusted and pace the scroll and the live
-updates by a compositor that refreshes.
+the screen locked; and again 2026-12-12 from 08:44 to 09:44 in a remote session the user
+opened, the screen open and the compositor at 33 passes a second, every sample ended by the
+app's rest. The tables and their reading are in docs/benchmarks.md, 2026-12-11 and
+2026-12-12: Quadra is the cheapest or level on a typed letter, the toggle, the menu, the
+sort, a scroll, startup, memory and the lists, and behind mygo on a search, a filter and a
+page, by 1.7 to 3.2 times at 3000 rows. Not done: the hover probes (they take the real
+pointer), and what makes a search and a page cost Quadra more than mygo.
 
 ### gui-bench's apps on Windows (2026-12-04)
 

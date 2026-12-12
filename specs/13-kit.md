@@ -194,7 +194,11 @@ As built so far:
   beside the glyphs (`Fonts::mask`, `TileKey::Mask`); showing it is one instance. The widget
   is `Drawing` in the tree, and `drawing(svg)` the view for any drawing. A drawing with
   colours of its own (art, a logo) is shown in them: rasterized once a size into the colour
-  atlas (`Svg::render_rgba`, `Fonts::image`), the shapes without a colour in the text's. A
+  atlas (`Svg::render_rgba`, `Fonts::image`), the shapes without a colour in the text's.
+  Rasterizing costs what the shapes cover, not the picture's size for each: a fill sums
+  only the box its edges touch (one buffer of sums for all, left at zero), a stroke visits
+  in each row only the pixels near its segment, and the colours are laid over in the box of
+  each shape. A
   button takes
   `.icon(body)` before its label (14 px, 16 in the two larger sizes), `.icon_end(body)`
   one after it, the same size, 4 px from it (a chevron to where the button leads), and

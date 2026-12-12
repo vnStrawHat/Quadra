@@ -167,3 +167,59 @@ fn nothing_a_file_can_hold_makes_reading_or_rendering_fail() {
         check(&made);
     }
 }
+
+#[test]
+fn fills_one_after_another_cover_what_each_covers_alone() {
+    // A fill sums only the box its edges touch, and leaves its sums at zero for the next:
+    // two shapes filled into one coverage, one past each side of it, cover what two fresh
+    // coverages do.
+    let shape = |x: f32, y: f32| {
+        let mut path = Path::new();
+        path.ellipse(x, y, 9.0, 6.0);
+        path
+    };
+    let (left, right) = (shape(2.0, 8.0), shape(27.0, 20.0));
+    let mut both = Coverage::new(30, 30);
+    both.fill(&left.flatten(1.0, Point::ZERO, 0.25));
+    both.fill(&right.flatten(1.0, Point::ZERO, 0.25));
+    let (a, b) = (filled(&left, 30, 30, 0.25), filled(&right, 30, 30, 0.25));
+    let each: Vec<u8> = a.iter().zip(&b).map(|(a, b)| *a.max(b)).collect();
+    assert_eq!(both.to_bytes(), each);
+}
+
+#[test]
+fn a_drawing_of_many_shapes_is_each_laid_over_the_last_where_it_covers() {
+    let svg = Svg::parse(
+        r##"<svg viewBox="0 0 40 40"><rect x="-5" y="2" width="20" height="10" fill="#ff0000"/>
+        <circle cx="30" cy="30" r="12" fill="#0000ff" stroke="#00ff00" stroke-width="3"/>
+        <path d="M5 35 L20 20 L38 38" fill="none" stroke="#000000" stroke-width="2"/></svg>"##,
+    );
+    let pixels = svg.render_rgba(40, 40, Color::BLACK);
+    let at = |x: usize, y: usize| &pixels[(y * 40 + x) * 4..][..4];
+    assert_eq!(at(5, 6), [255, 0, 0, 255]); // inside the rectangle
+    assert_eq!(at(34, 26), [0, 0, 255, 255]); // inside the circle, off the path
+    assert_eq!(at(30, 30), [0, 0, 0, 255]); // on the path, drawn last
+    assert_eq!(at(39, 1), [0, 0, 0, 0]); // outside everything
+    // The circle's edge is under its stroke, and the stroke under the path drawn after it.
+    assert_eq!(at(30, 18)[1], 255);
+    let total: u32 = pixels.chunks_exact(4).map(|p| p[3] as u32).sum();
+    assert!(total > 0);
+}
+
+#[test]
+fn a_slanted_stroke_covers_each_pixel_by_its_distance_to_the_segment() {
+    // A row visits only the pixels near the segment: every pixel still has what its distance
+    // gives it, the far ones nothing.
+    let (a, b, half) = (Point::new(3.2, 2.7), Point::new(27.5, 21.1), 1.75);
+    let mut line = Path::new();
+    line.move_to(a.x, a.y);
+    line.line_to(b.x, b.y);
+    let mut coverage = Coverage::new(32, 24);
+    coverage.stroke(&line.flatten(1.0, Point::ZERO, 0.25), half * 2.0);
+    for (y, x) in (0..24).flat_map(|y| (0..32).map(move |x| (y, x))) {
+        let (px, py, abx, aby) = (x as f32 + 0.5 - a.x, y as f32 + 0.5 - a.y, b.x - a.x, b.y - a.y);
+        let t = ((px * abx + py * aby) / (abx * abx + aby * aby)).clamp(0.0, 1.0);
+        let want = (half + 0.5 - (px - abx * t).hypot(py - aby * t)).clamp(0.0, 1.0);
+        assert!((coverage.at(x, y) - want).abs() < 1e-5, "({x}, {y})");
+    }
+}

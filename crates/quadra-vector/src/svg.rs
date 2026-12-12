@@ -7,7 +7,7 @@ use quadra_prim::{Color, Point};
 
 use crate::data::numbers;
 use crate::path::Path;
-use crate::raster::Coverage;
+use crate::raster::{Bounds, Coverage};
 
 /// A shape of a drawing: its outline and how it is painted.
 #[derive(Clone, Debug, PartialEq)]
@@ -215,19 +215,25 @@ impl Svg {
     /// shapes that have none of their own.
     pub fn render_rgba(&self, width: usize, height: usize, current: Color) -> Vec<u8> {
         let (mut out, (scale, offset)) = (vec![0.0f32; width * height * 4], self.fit(width, height));
+        // One coverage for every paint, each cleared and laid over the picture in the box its
+        // shape can touch.
+        let mut coverage = Coverage::new(width, height);
         for shape in &self.shapes {
             let lines = shape.path.flatten(scale, offset, 0.25);
             for (paint, filled) in [(shape.fill, true), (shape.stroke, false)] {
                 let Some(own) = paint else { continue };
                 let color = if shape.current { current } else { own };
-                let mut coverage = Coverage::new(width, height);
+                let margin = if filled { 2.0 } else { shape.stroke_width * scale / 2.0 + 2.0 };
+                let b = Bounds::of(&lines, margin, (width, height));
+                coverage.clear(b);
                 match filled {
                     true => coverage.fill(&lines),
                     false => coverage.stroke(&lines, shape.stroke_width * scale),
                 }
-                for (i, pixel) in out.chunks_exact_mut(4).enumerate() {
-                    let alpha = coverage.at(i % width, i / width) * color.a;
+                for (x, y) in (b.y.0..b.y.1).flat_map(|y| (b.x.0..b.x.1).map(move |x| (x, y))) {
+                    let alpha = coverage.at(x, y) * color.a;
                     if alpha > 0.0 {
+                        let pixel = &mut out[(y * width + x) * 4..][..4];
                         for (value, over) in pixel.iter_mut().zip([color.r, color.g, color.b, 1.0]) {
                             *value = over * alpha + *value * (1.0 - alpha);
                         }

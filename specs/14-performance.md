@@ -169,7 +169,10 @@ gate builds and tests in plain release, which builds far faster; `tools/bench.sh
 | Layout | Results kept on nodes; boundaries stop propagation; caches skip clean subtrees (06) |
 | Text | Paragraphs kept on nodes; a width change breaks lines without shaping (08) |
 | Emitting instances | Per node, on change; clean subtrees copied or untouched (07) |
-| Uploads | A node's range while its count fits the room it keeps; one layer otherwise |
+| Uploads | A node's range while its count fits the room it keeps; a layer rebuilt uploads what it pushed and what it copied elsewhere, not the span from its first change to its last (07) |
+| Painting an editor's lines | A line that shows whole is kept with its text, tokens and row as the instances it was painted with, the gutter's numbers too; painted again as it was, it is copied (13, "Code") |
+| Painting a terminal's rows | A row is kept by the engine's id and the stamp of its content, with its classes, link and cursor; it is copied, or moved when the output scrolls |
+| Rasterizing a drawing | A fill sums only the box its edges touch; one coverage serves every shape and is laid over in its box; a stroke visits in each row the pixels near it |
 | Draw calls | One per layer run; no split on atlas pages |
 | Scrolling and transform animation | A layer constant |
 | Allocation per frame | None in steady state: no view description, recycled rows, reused scratch buffers |
@@ -177,7 +180,7 @@ gate builds and tests in plain release, which builds far faster; `tools/bench.sh
 | Allocation when nodes are made | As few blocks as a node's parts need, each made once at the size it ends with: a page that is made and a list that is filtered are this many requests and, when they leave, this many returns. The list of a box's children is handed to the tree as it is; the layout style that says nothing is one, shared; a text's words are kept once, by its paragraph; a paragraph's glyphs, stops, tokens and lines and a text's tiles are sized before they are filled |
 | The allocator | Quadra's heap: a block from a page of its size alone, a page filled before the next is begun ("The heap") |
 | Memory | Counted glyph tiles and images under budgets; scopes free everything they own |
-| Start-up | Precompiled shaders, software device first, lazy font fallback, embedded assets |
+| Start-up | Precompiled shaders, software device first (without threads of its own, released and trimmed when the hardware's takes over), lazy font fallback, embedded assets |
 
 ## The heap
 
@@ -267,6 +270,11 @@ Beside the heap, in the same work:
 - **A buffer keeps the starts of the two lines asked for last** (13, "Code") until its text
   changes: painting a line of the editor asked where it and the next one start eight times
   over, each a walk down the sums and a look through a piece.
+- **A layout node keeps its four answers as numbers** (06): eight a answer and their flags
+  in one field, 224 bytes a node where it was 272.
+- **The comparison bench has the terminal's scenes**: `terminal` writes a line of output a
+  frame, `terminal-fire` every cell of the screen in another colour (`bench/compare`). What
+  is left of the second's frame is mostly the engine's (`oneterm-vt`), not Quadra's.
 
 ## What a change costs
 

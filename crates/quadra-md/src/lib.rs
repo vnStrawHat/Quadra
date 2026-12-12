@@ -16,7 +16,7 @@ mod view;
 
 pub use block::{Alert, Align, Block, Kind, Nest};
 pub use inline::{Span, parse_inline};
-pub use outline::{Heading, anchor, anchored, block_at, outline, plain, plain_spans, words};
+pub use outline::{Heading, anchor, anchored, block_at, outline, parse_shared, plain, plain_spans, words};
 pub use parse::parse;
 pub use text::emoji_named;
 pub use view::{Find, Markdown, Place, markdown};

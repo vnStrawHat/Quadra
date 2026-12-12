@@ -167,7 +167,8 @@ fn follow(m: &Model, files: &Files) -> panes::Follow {
     let scope = quadra::Scope::current();
     Rc::new(move |target: &str| {
         if let Some(anchor) = target.strip_prefix('#') {
-            if let Some(line) = quadra_md::anchored(&quadra_md::parse(&m.text.get_untracked()), anchor) {
+            if let Some(line) = quadra_md::anchored(&quadra_md::parse_shared(&m.text.get_untracked()), anchor)
+            {
                 sync::show_heading(&m, line, scope);
             }
         } else if quadra_text::url_openable(target) {

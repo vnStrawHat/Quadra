@@ -39,9 +39,11 @@ pub(super) fn placed(body: Div, nest: Nest, inside: f32) -> Div {
     // The items outside the quotes are in front of their bars; those inside, behind.
     let outer = if quotes > 0 { nest.outer_items.min(nest.items) } else { 0 };
     let indent = |items: u8| usize::from(items).min(DEEPEST) as f32 * 22.0;
-    let mut out = column().padding_left(indent(nest.items - outer)).child(body);
+    // A box is added only where there is something to draw: most blocks are in nothing.
+    let inner = nest.items - outer;
+    let mut out = if inner > 0 { column().padding_left(indent(inner)).child(body) } else { body };
     for k in 0..quotes {
-        if k == opened {
+        if k == opened && inside > 0.0 {
             out = column().padding_top(inside).child(out);
         }
         let bar = match nest.alert {

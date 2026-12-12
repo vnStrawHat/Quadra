@@ -24,11 +24,11 @@ use quadra_view::{
     Div, Span as Run, View, by_text, column, div, inline, inline_image, rich_text, row, scroll_x, span, text,
 };
 
-use crate::block::{Kind, Nest};
+use crate::block::{Block, Kind, Nest};
 use crate::inline::Span as Part;
 use crate::mermaid::diagram;
+use crate::outline::parse_shared;
 use crate::outline::plain_spans;
-use crate::parse::parse;
 use crate::tex::formula;
 use code::code_box;
 pub use doc::{Markdown, Place, markdown};
@@ -45,27 +45,44 @@ const DEEPEST: usize = 12;
 type OnLink = Rc<dyn Fn(&str)>;
 
 /// A block as the column knows it: by what it says, and which of those that say the same
-/// it is. How far it is from the one before may change under it.
-#[derive(Clone, PartialEq)]
+/// it is. How far it is from the one before may change under it. It is the `at`th of the
+/// blocks read, which it shares with the others (and with an outline of the same text).
+#[derive(Clone)]
 struct Entry {
     key: u64,
     gap: f32,
     /// The room above it inside the bars of the quotes it shares with the block before.
     inside: f32,
-    kind: Rc<Kind>,
-    nest: Nest,
+    blocks: Rc<Vec<Block>>,
+    at: usize,
+}
+
+impl Entry {
+    fn block(&self) -> &Block {
+        &self.blocks[self.at]
+    }
+}
+
+impl PartialEq for Entry {
+    fn eq(&self, other: &Entry) -> bool {
+        let same = |a: &Block, b: &Block| a.kind == b.kind && a.nest == b.nest;
+        (self.key, self.gap, self.inside) == (other.key, other.gap, other.inside)
+            && ((Rc::ptr_eq(&self.blocks, &other.blocks) && self.at == other.at)
+                || same(self.block(), other.block()))
+    }
 }
 
 /// The blocks of a source, and the line each starts on by its key. Blocks are 16 px apart,
 /// an item 4 from what is in its list before it.
 fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
-    let blocks = parse(source);
+    let blocks = parse_shared(source);
     let alone = blocks.len() == 1;
     let (mut seen, mut out, mut listed_before, mut quotes_before) =
         (HashMap::new(), Vec::<Entry>::new(), false, 0);
     let mut lines = HashMap::new();
     // The front matter says things about the document: it shows when there is nothing else.
-    for block in blocks.into_iter().filter(|block| alone || !matches!(block.kind, Kind::Front { .. })) {
+    let shown = |(_, block): &(usize, &Block)| alone || !matches!(block.kind, Kind::Front { .. });
+    for (at, block) in blocks.iter().enumerate().filter(shown) {
         // An item of a tight list is 4 after what is in the list before it; what else an item
         // holds, and the items of a loose list, 16.
         let listed = matches!(block.kind, Kind::Item { .. }) || block.nest.items > 0;
@@ -85,7 +102,7 @@ fn entries(source: &str) -> (Vec<Entry>, HashMap<u64, usize>) {
         *nth += 1;
         let key = hasher.finish().wrapping_add(*nth);
         lines.insert(key, block.line);
-        out.push(Entry { key, gap, inside, kind: Rc::new(block.kind), nest: block.nest });
+        out.push(Entry { key, gap, inside, blocks: blocks.clone(), at });
         listed_before = listed;
     }
     (out, lines)
@@ -158,7 +175,9 @@ fn heading(level: u8, parts: &[Part], center: bool, on_link: &Option<OnLink>) ->
     let head = column().role(Role::Heading).label(plain_spans(parts)).padding_top(8.0).line_height(1.25);
     let head = head.text_size(BODY * scale).font_weight(size::WEIGHT_STRONG);
     let head = head.text_color(if level == 6 { token::TEXT_2 } else { token::TEXT });
-    let head = head.child(nest::centred(column().child(rich(spans(parts), on_link)), center));
+    let words = rich(spans(parts), on_link);
+    let head =
+        if center { head.child(nest::centred(column().child(words), true)) } else { head.child(words) };
     match level {
         1 | 2 => head
             .padding_bottom(if level == 1 { 8.0 } else { 4.0 })

@@ -1,7 +1,9 @@
 //! The outline of a document: its headings, with their source lines and their anchors, and
 //! what an app asks of a text beside (the block of a line, the count of words).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::block::{Block, Kind, Nest};
 use crate::inline::{Span, parse_inline};
@@ -18,6 +20,23 @@ pub struct Heading {
     /// As GitHub makes them: `## Hello, World` is `hello-world`, and the second heading of
     /// one anchor is `-1`.
     pub anchor: String,
+}
+
+thread_local! {
+    static LAST: RefCell<Option<(String, Rc<Vec<Block>>)>> = const { RefCell::new(None) };
+}
+
+/// The blocks of a text, read once for all that ask for the same text in turn: a view of a
+/// document and its outline read it after each change. The text read last is kept.
+pub fn parse_shared(source: &str) -> Rc<Vec<Block>> {
+    LAST.with_borrow_mut(|last| match last {
+        Some((text, blocks)) if text == source => blocks.clone(),
+        _ => {
+            let blocks = Rc::new(crate::parse::parse(source));
+            *last = Some((source.to_string(), blocks.clone()));
+            blocks
+        }
+    })
 }
 
 /// The headings of a document, in order.

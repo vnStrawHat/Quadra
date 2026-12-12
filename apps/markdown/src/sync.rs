@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use quadra::{Memo, Scope, Signal, effect, memo, timeout, untrack};
-use quadra_md::{Heading, Place, outline, parse};
+use quadra_md::{Heading, Place, outline, parse_shared};
 
 use crate::model::{Model, SIDE_BY_SIDE};
 
@@ -71,7 +71,7 @@ pub(crate) fn pairs(headings: &[usize], places: &[Place], lines: usize) -> Vec<(
 
 /// The document's headings, read again when the text the preview shows changes.
 pub(crate) fn headings(text: Signal<String>) -> Memo<Vec<Heading>> {
-    memo(move || text.with(|text| outline(&parse(text))))
+    memo(move || text.with(|text| outline(&parse_shared(text))))
 }
 
 /// The pairs of where a line is in the editor and in the preview: made again when the

@@ -261,22 +261,23 @@ pub fn parse(source: &str) -> Vec<Block> {
     let mut r = Reader { starts, ..Reader::default() };
     // The reader may give one text in pieces (at `_`, `&`, `\`): it is read whole.
     for (event, range) in TextMergeWithOffset::new(Parser::new_ext(source, OPTIONS).into_offset_iter()) {
-        let (line, before) = (r.line(range.start), r.out.len());
+        // The line is looked for only where a block starts.
+        let (line, before) = (|r: &Reader| r.line(range.start), r.out.len());
         let verbatim = matches!(r.open, Some((Open::Verbatim, _)));
         match event {
             ref event if is_inline(event) && !verbatim => {
                 if r.open.is_none() {
-                    r.open = Some((Open::Loose, line));
+                    r.open = Some((Open::Loose, line(&r)));
                 }
                 let Reader { words, notes, .. } = &mut r;
                 words.event(event, notes);
             }
-            Event::Start(tag) => r.start(tag, line),
+            Event::Start(tag) => r.start(tag, line(&r)),
             Event::End(tag) => r.end(tag),
             Event::Rule => {
                 r.close_loose();
                 r.starting();
-                r.push(line, Kind::Rule);
+                r.push(line(&r), Kind::Rule);
             }
             Event::TaskListMarker(done) => r.task = Some(done),
             Event::Text(text) | Event::Html(text) if verbatim => r.verbatim.push_str(&text),

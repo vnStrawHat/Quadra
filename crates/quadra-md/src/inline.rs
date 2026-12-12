@@ -5,10 +5,12 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use pulldown_cmark::utils::TextMergeStream;
-use pulldown_cmark::{Event, LinkType, Parser, Tag, TagEnd};
+mod event;
 
-use crate::html::{Piece, attr, entities, pieces};
+pub(crate) use event::is_inline;
+pub use event::parse_inline;
+
+use crate::html::attr;
 use crate::text::{emoji, links, raised};
 
 /// A run of a block's text in one style.
@@ -73,6 +75,31 @@ impl Words {
         }
     }
 
+    /// Words in the style of now: onto the last run when it has that style, as most are, so
+    /// that no run is made for them.
+    fn words(&mut self, text: &str) {
+        let link = self.links.last().and_then(|link| link.as_deref());
+        match self.out.last_mut() {
+            _ if text.is_empty() => {}
+            Some(last)
+                if !last.math
+                    && last.image.is_none()
+                    && (last.bold, last.italic, last.strike, last.code, last.mark)
+                        == (
+                            self.bold > 0,
+                            self.italic > 0,
+                            self.strike > 0,
+                            self.code > 0,
+                            self.mark > 0,
+                        )
+                    && last.link.as_deref() == link =>
+            {
+                last.text.push_str(text)
+            }
+            _ => self.out.push(self.styled(text)),
+        }
+    }
+
     /// A run, joined to the one before when they look the same.
     fn push(&mut self, span: Span) {
         if span.text.is_empty() && span.image.is_none() {
@@ -105,8 +132,10 @@ impl Words {
         };
         let small = (self.up > 0 || self.down > 0).then(|| raised(text, self.up > 0));
         let said = emoji(small.as_deref().unwrap_or(text));
-        if self.code > 0 || self.links.last().is_some_and(Option::is_some) {
-            return self.push(self.styled(&said));
+        // Only what could hold a link is looked through for one.
+        let linkable = said.contains("://") || said.contains("www.") || said.contains('@');
+        if !linkable || self.code > 0 || self.links.last().is_some_and(Option::is_some) {
+            return self.words(&said);
         }
         for (part, link) in links(&said) {
             let span = self.styled(part);
@@ -172,63 +201,6 @@ impl Words {
         }
     }
 
-    fn html(&mut self, html: &str) {
-        for piece in pieces(html) {
-            match piece {
-                Piece::Text(text) => self.text(&entities(text)),
-                Piece::Tag { name, close, attrs } => self.tag(&name, close, attrs),
-                Piece::Nothing => {}
-            }
-        }
-    }
-
-    /// Takes an inline event; false when it is not one.
-    pub(crate) fn event(&mut self, event: &Event<'_>, notes: &mut Notes) -> bool {
-        match event {
-            Event::Text(text) => self.text(text),
-            Event::Code(code) => self.push(Span { code: true, ..self.styled(code) }),
-            // `` $`..`$ `` is GitHub's other way to write a formula in a line.
-            Event::InlineMath(math) | Event::DisplayMath(math) => {
-                let math = math.strip_prefix('`').and_then(|m| m.strip_suffix('`')).unwrap_or(math);
-                self.push(Span { math: true, code: false, ..self.styled(math) })
-            }
-            Event::InlineHtml(html) => self.html(html),
-            Event::SoftBreak => self.text(" "),
-            Event::HardBreak => self.line(),
-            Event::FootnoteReference(label) => {
-                let next = notes.len() as u32 + 1;
-                let number = *notes.entry(label.to_string()).or_insert(next);
-                let span = self.styled(&format!("[{number}]"));
-                self.push(Span { link: Some(format!("#footnote-{number}")), ..span });
-            }
-            Event::Start(Tag::Emphasis) => self.italic += 1,
-            Event::Start(Tag::Strong) => self.bold += 1,
-            Event::Start(Tag::Strikethrough) => self.strike += 1,
-            Event::End(TagEnd::Emphasis) => count(&mut self.italic, true),
-            Event::End(TagEnd::Strong) => count(&mut self.bold, true),
-            Event::End(TagEnd::Strikethrough) => count(&mut self.strike, true),
-            Event::Start(Tag::Link { link_type: LinkType::Email, dest_url, .. }) => {
-                self.links.push(Some(Rc::from(format!("mailto:{dest_url}"))))
-            }
-            Event::Start(Tag::Link { dest_url, .. }) => self.links.push(Some(Rc::from(&**dest_url))),
-            Event::End(TagEnd::Link) => _ = self.links.pop(),
-            Event::Start(Tag::Image { dest_url, .. }) => match &mut self.image {
-                Some((_, _, deeper)) => *deeper += 1,
-                None => self.image = Some((dest_url.to_string(), String::new(), 0)),
-            },
-            Event::End(TagEnd::Image) => match self.image.take() {
-                Some((source, alt, deeper @ 1..)) => self.image = Some((source, alt, deeper - 1)),
-                Some((source, alt, 0)) => {
-                    let span = self.styled(&alt);
-                    self.push(Span { image: Some(source), code: false, ..span });
-                }
-                None => {}
-            },
-            _ => return false,
-        }
-        true
-    }
-
     /// The runs so far, taken.
     /// What the tags of HTML a block left open styled ends with it.
     pub(crate) fn take(&mut self) -> Vec<Span> {
@@ -242,48 +214,12 @@ impl Words {
     pub(crate) fn take_trimmed(&mut self) -> Vec<Span> {
         let mut out = self.take();
         if let Some(first) = out.first_mut().filter(|first| first.image.is_none()) {
-            first.text = first.text.trim_start().to_string();
+            first.text.drain(..first.text.len() - first.text.trim_start().len());
         }
         if let Some(last) = out.last_mut().filter(|last| last.image.is_none()) {
-            last.text = last.text.trim_end().to_string();
+            last.text.truncate(last.text.trim_end().len());
         }
         out.retain(|span| !span.text.is_empty() || span.image.is_some());
         out
     }
-}
-
-/// Whether an event is one of a line's words, not of its blocks.
-pub(crate) fn is_inline(event: &Event<'_>) -> bool {
-    matches!(
-        event,
-        Event::Start(Tag::Emphasis | Tag::Strong | Tag::Strikethrough | Tag::Link { .. } | Tag::Image { .. })
-            | Event::End(
-                TagEnd::Emphasis | TagEnd::Strong | TagEnd::Strikethrough | TagEnd::Link | TagEnd::Image
-            )
-            | Event::Text(_)
-            | Event::Code(_)
-            | Event::InlineMath(_)
-            | Event::DisplayMath(_)
-            | Event::InlineHtml(_)
-            | Event::SoftBreak
-            | Event::HardBreak
-            | Event::FootnoteReference(_)
-    )
-}
-
-/// The spans of one text read alone: bold, italic, struck, code, math, links and images.
-pub fn parse_inline(source: &str) -> Vec<Span> {
-    let (mut words, mut notes, mut paragraphs) = (Words::default(), Notes::new(), 0);
-    for event in TextMergeStream::new(Parser::new_ext(source, crate::parse::OPTIONS)) {
-        match &event {
-            Event::Start(Tag::Paragraph | Tag::Heading { .. }) => {
-                paragraphs += 1;
-                if paragraphs > 1 {
-                    words.text(" ");
-                }
-            }
-            _ => _ = words.event(&event, &mut notes),
-        }
-    }
-    words.take()
 }

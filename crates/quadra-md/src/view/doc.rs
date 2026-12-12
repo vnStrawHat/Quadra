@@ -134,11 +134,12 @@ impl View for Markdown {
         let known = rows.clone();
         let on_heading = self.on_heading;
         let row = move |entry: &dyn Fn() -> Entry| -> Div {
-            let (key, kind, nest) = (entry().key, entry().kind, (entry().nest, entry().inside));
-            let block = block(&kind, nest, &on_link, base.as_deref());
+            let entry = entry();
+            let (key, kind, nest) = (entry.key, &entry.block().kind, (entry.block().nest, entry.inside));
+            let block = block(kind, nest, &on_link, base.as_deref());
             let known = known.clone();
             let row = column().on_mount(move |_, id| known.0.borrow_mut().push((id, key))).child(block);
-            match (&on_heading, &*kind) {
+            match (&on_heading, kind) {
                 (Some(told), crate::Kind::Heading { .. }) => {
                     let told = told.clone();
                     row.on_click(move |_| {

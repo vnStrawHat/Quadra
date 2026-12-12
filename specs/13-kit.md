@@ -1285,7 +1285,8 @@ What it reads and how it looks is behaviour/21. As built:
 - **A document that is not ours costs what its length costs**: the crate reads in a time
   linear in the text (its own tests and fuzzing), the turning of its events into blocks is
   one pass with a stack of where it is, and the tags of HTML are read once. Depths past 255
-  are 255. No input makes the parser fail, hang or recurse without bound; the seeded test
+  are 255. `parse_shared(source)` keeps the text read last and its blocks: a view of a
+  document and its outline read each change once between them. No input makes the parser fail, hang or recurse without bound; the seeded test
   (12, "Fuzzing") holds it to that with the corpus of the V tree.
 - **`markdown(source)`** shows a document; the source is a property. The blocks are the
   children of one column (a keyed list): a block is known by what it says, and which of

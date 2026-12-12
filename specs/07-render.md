@@ -292,6 +292,16 @@ loads a library meanwhile). The renderer is there at once: the UI thread opens i
 builds its view while the software device is made, and the first call that needs a device
 waits for it.
 
+The software device of the start is made without threads of its own: it draws a frame or
+two, and its threads cost the processor more than they save (the dashboard of gui-bench,
+median of four starts: 30 to 45 ms less of the processor's time, the window and its rest as
+soon). A software device that stays (no hardware, the tests) keeps its threads. When the
+renderer leaves a device, what it held is released first and the device is told to trim
+what it kept for them: the software device keeps ten megabytes otherwise. Starting on the
+hardware device alone would save the rest of what the software one costs (some 70 ms of the
+processor, 2 MB), but the window would show nothing for a hundred milliseconds or more where
+it now shows its first frame in fifty: the start keeps both.
+
 The move is not a mechanism of its own. A renderer that has a better device ready says its
 device is lost: the app then does what it does for a lost device (new device, tiles cleared,
 everything painted and uploaded again), and `recover` takes the device that is waiting instead

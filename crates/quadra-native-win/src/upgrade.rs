@@ -25,7 +25,7 @@ impl Upgrade {
             // One after the other: a hardware driver holds up whatever loads a library while
             // it starts, the software device too. Nobody is left to take a device when the
             // renderer is gone: nothing to do then.
-            let _ = first.send(Handoff(Device::new(true)));
+            let _ = first.send(Handoff(Device::first()));
             let _ = second.send(Handoff(Device::new(false)));
             wake.wake();
         });

@@ -8,6 +8,8 @@ use quadra_render::{
 };
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct3D11::D3D11_VIEWPORT;
+use windows::Win32::Graphics::Dxgi::IDXGIDevice3;
+use windows::core::Interface;
 
 use crate::atlas::AtlasTexture;
 use crate::backdrop::Backdrop;
@@ -243,21 +245,26 @@ impl Renderer for D3d11Renderer {
         let software = self.gpu.is_software();
         let made_for: Vec<_> = self.surfaces.iter().map(|s| s.as_ref().map(Surface::made_for)).collect();
         // A window takes a new swap chain only once the old one is gone, and a swap chain
-        // goes when nothing is bound and the context has been flushed.
+        // goes when nothing is bound and the context has been flushed. What the old device
+        // held goes first, and the device is told to give back what it kept for them: the
+        // software device of the start keeps ten megabytes otherwise.
         self.surfaces.clear();
+        self.layers.clear();
+        (self.coverage, self.color, self.backdrop) = (None, None, None);
         if let Some(old) = self.gpu.get() {
-            // SAFETY: plain calls on the old context, which is alive until it is replaced below.
+            // SAFETY: plain calls on the old device and context, alive until replaced below.
             unsafe {
                 old.context.ClearState();
                 old.context.Flush();
+                if let Ok(dxgi) = old.device.cast::<IDXGIDevice3>() {
+                    dxgi.Trim();
+                }
             }
         }
         self.gpu = Gpu::made(match self.upgrade.take().and_then(Upgrade::take) {
             Some(waiting) => waiting,
             None => Device::new(software)?,
         });
-        self.layers.clear();
-        (self.coverage, self.color, self.backdrop) = (None, None, None);
         self.timing.reset();
         for made_for in made_for {
             let surface = made_for.map(|(target, size)| self.make_surface(target, size)).transpose()?;

@@ -12,6 +12,7 @@ use windows::Win32::Graphics::Direct3D::{
 };
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_BIND_SHADER_RESOURCE, D3D11_BOX, D3D11_BUFFER_DESC, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+    D3D11_CREATE_DEVICE_FLAG, D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS,
     D3D11_RESOURCE_MISC_BUFFER_STRUCTURED, D3D11_SDK_VERSION, D3D11_USAGE_DEFAULT, D3D11CreateDevice,
     ID3D11Buffer, ID3D11Device, ID3D11DeviceContext, ID3D11Resource, ID3D11ShaderResourceView,
 };
@@ -45,6 +46,20 @@ pub(crate) struct Device {
 
 impl Device {
     pub fn new(software: bool) -> Result<Device, RenderError> {
+        Device::with(software, D3D11_CREATE_DEVICE_BGRA_SUPPORT)
+    }
+
+    /// The software device that draws the first frames while the hardware one starts
+    /// (specs/07, "Start-up"): without threads of its own, which cost more than they save
+    /// for a frame or two.
+    pub fn first() -> Result<Device, RenderError> {
+        Device::with(
+            true,
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS,
+        )
+    }
+
+    fn with(software: bool, flags: D3D11_CREATE_DEVICE_FLAG) -> Result<Device, RenderError> {
         let driver = if software { D3D_DRIVER_TYPE_WARP } else { D3D_DRIVER_TYPE_HARDWARE };
         let (mut device, mut context) = (None, None);
         // SAFETY: the out pointers and the feature level slice are valid for the call.
@@ -53,7 +68,7 @@ impl Device {
                 None,
                 driver,
                 HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                flags,
                 Some(&[D3D_FEATURE_LEVEL_11_0]),
                 D3D11_SDK_VERSION,
                 Some(&mut device),

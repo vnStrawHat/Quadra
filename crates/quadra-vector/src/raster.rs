@@ -23,9 +23,12 @@ pub struct Bounds {
 }
 
 impl Bounds {
-    /// The box of the points of `lines` and `margin` pixels around, cut to a bitmap.
+    /// The box of the points of `lines` and `margin` pixels around, cut to a bitmap. A point
+    /// off a side counts as on it, as a fill brings what is off it there: a shape wholly left
+    /// of the bitmap still has its first columns, where its sums were left.
     pub fn of(lines: &[Polyline], margin: f32, (width, height): (usize, usize)) -> Bounds {
-        let points = lines.iter().flat_map(|line| &line.points).filter(|p| finite(**p));
+        let side = |p: &Point| Point::new(p.x.clamp(0.0, width as f32), p.y);
+        let points = lines.iter().flat_map(|line| &line.points).filter(|p| finite(**p)).map(side);
         let (mut lo, mut hi) = (Point::new(f32::MAX, f32::MAX), Point::new(f32::MIN, f32::MIN));
         for p in points {
             (lo.x, lo.y, hi.x, hi.y) = (lo.x.min(p.x), lo.y.min(p.y), hi.x.max(p.x), hi.y.max(p.y));

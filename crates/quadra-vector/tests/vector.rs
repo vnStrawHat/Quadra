@@ -180,6 +180,7 @@ fn fills_one_after_another_cover_what_each_covers_alone() {
     };
     let (left, right) = (shape(2.0, 8.0), shape(27.0, 20.0));
     let mut both = Coverage::new(30, 30);
+    both.fill(&shape(-20.0, 15.0).flatten(1.0, Point::ZERO, 0.25)); // wholly left of it
     both.fill(&left.flatten(1.0, Point::ZERO, 0.25));
     both.fill(&right.flatten(1.0, Point::ZERO, 0.25));
     let (a, b) = (filled(&left, 30, 30, 0.25), filled(&right, 30, 30, 0.25));
@@ -222,4 +223,39 @@ fn a_slanted_stroke_covers_each_pixel_by_its_distance_to_the_segment() {
         let want = (half + 0.5 - (px - abx * t).hypot(py - aby * t)).clamp(0.0, 1.0);
         assert!((coverage.at(x, y) - want).abs() < 1e-5, "({x}, {y})");
     }
+}
+
+#[test]
+fn a_drawing_in_colour_is_each_shape_laid_over_the_whole_picture() {
+    // Overlapping shapes, translucent ones, one wholly left of the picture: what is laid in
+    // the box of each shape is what laying each over the whole picture gives.
+    let svg = Svg::parse(
+        r##"<svg viewBox="0 0 48 40"><rect x="-30" y="4" width="20" height="20" fill="#ff0000"/>
+        <rect x="2" y="2" width="30" height="20" rx="5" fill="#336699" stroke="#000000" stroke-width="2"/>
+        <circle cx="30" cy="22" r="14" fill="#ff8800" fill-opacity="0.5" stroke="currentColor"/>
+        <path d="M0 40 L24 10 L48 40" fill="none" stroke="#00ff00" stroke-opacity="0.75" stroke-width="3"/></svg>"##,
+    );
+    let (width, height, current) = (48, 40, Color::rgb(0x336699));
+    let mut want = vec![0.0f32; width * height * 4];
+    for shape in &svg.shapes {
+        let lines = shape.path.flatten(1.0, Point::ZERO, 0.25);
+        for (paint, filled) in [(shape.fill, true), (shape.stroke, false)] {
+            let Some(own) = paint else { continue };
+            let color = if shape.current { current } else { own };
+            let mut coverage = Coverage::new(width, height);
+            match filled {
+                true => coverage.fill(&lines),
+                false => coverage.stroke(&lines, shape.stroke_width),
+            }
+            for (i, pixel) in want.chunks_exact_mut(4).enumerate() {
+                let alpha = coverage.at(i % width, i / width) * color.a;
+                for (value, over) in pixel.iter_mut().zip([color.r, color.g, color.b, 1.0]) {
+                    *value = over * alpha + *value * (1.0 - alpha);
+                }
+            }
+        }
+    }
+    let got = svg.render_rgba(width, height, current);
+    let want: Vec<u8> = want.iter().map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8).collect();
+    assert_eq!(got, want);
 }

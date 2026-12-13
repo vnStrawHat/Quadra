@@ -214,6 +214,7 @@ pub(crate) fn build(
     state: Sheet,
     columns: Rc<Vec<Column>>,
     (height, pinned, look): (f32, usize, Look),
+    menu: Option<(super::menu::RowMenu, super::menu::Mounted)>,
     clipboard: Option<Rc<dyn Clipboard>>,
 ) -> AnyView {
     let (count, rows, cursor, of) = (state.rows.clone(), state.clone(), state.cursor, columns.clone());
@@ -234,7 +235,11 @@ pub(crate) fn build(
         signal(0.0),
         move |place| {
             let line = line(&rows, &of, (height, pinned, sx, look), place);
-            if pinned == 0 { line } else { crate::rows::sideways(line, sx, end) }
+            let line = if pinned == 0 { line } else { crate::rows::sideways(line, sx, end) };
+            match &menu {
+                Some((items, mounted)) => super::menu::row(line, &rows, place, items, mounted),
+                None => AnyView::new(line),
+            }
         },
     );
     let body = body.container(div().grow(1.0)).reveal(move || cursor.get());

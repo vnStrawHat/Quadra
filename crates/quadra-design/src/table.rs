@@ -3,6 +3,7 @@
 //! by dragging its edge; rows are selected by the pointer and the keys, and copied.
 
 mod live;
+mod menu;
 mod view;
 
 use std::rc::Rc;
@@ -142,6 +143,7 @@ pub struct Table {
     changes: Option<Signal<Vec<usize>>>,
     activate: Option<Activate>,
     dense: bool,
+    menu: Option<menu::RowMenu>,
 }
 
 /// A table of `rows` rows: `cell(row, column)` is what a cell says. Both are asked again
@@ -155,8 +157,22 @@ pub fn table(
     let (rows, cell) = (Rc::new(rows), Rc::new(cell));
     let (chosen, key, hidden, column, changes) = (None, None, None, None, None);
     let (row_height, pinned, activate) = (crate::token::px(crate::token::ROW_DATA), 0, None);
-    let dense = false;
-    Table { columns, rows, cell, chosen, key, row_height, hidden, pinned, column, changes, activate, dense }
+    let (dense, menu) = (false, None);
+    Table {
+        columns,
+        rows,
+        cell,
+        chosen,
+        key,
+        row_height,
+        hidden,
+        pinned,
+        column,
+        changes,
+        activate,
+        dense,
+        menu,
+    }
 }
 
 impl Table {
@@ -216,6 +232,14 @@ impl Table {
         self
     }
 
+    /// A menu of rows: a click with the other button on a row, or the menu key on the row the
+    /// keys are on, asks `items` for the rows it acts on, as the data numbers them. Those are
+    /// the selection when the row is in it; otherwise the row alone, selected first.
+    pub fn row_menu(mut self, items: impl Fn(&[usize]) -> Vec<crate::MenuItem> + 'static) -> Self {
+        self.menu = Some(Rc::new(items));
+        self
+    }
+
     /// With live data, the source says which rows (as the data numbers them) it changed,
     /// setting `rows` after each change: the cells of those are read, not of every row.
     pub fn changes(mut self, rows: Signal<Vec<usize>>) -> Self {
@@ -239,6 +263,12 @@ impl View for Table {
         let clipboard = use_context::<Rc<dyn Clipboard>>();
         let pinned = self.pinned.min(columns.len());
         let look = view::Look::of(self.dense);
-        view::build(sheet, columns, (self.row_height, pinned, look), clipboard).mount(cx)
+        let menu = self.menu.map(|items| (items, menu::Mounted::default()));
+        let (keys, sizes) = (menu.clone().map(|menu| (sheet.clone(), menu)), (self.row_height, pinned, look));
+        let table = view::build(sheet, columns, sizes, menu, clipboard).mount(cx);
+        if let Some((sheet, (items, mounted))) = keys {
+            menu::keys(cx, table, sheet, items, mounted);
+        }
+        table
     }
 }

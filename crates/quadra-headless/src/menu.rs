@@ -163,6 +163,18 @@ pub fn rows(list: Div, lines: Vec<Line>, ends: Ends) -> Div {
     list.children(parts)
 }
 
+impl crate::table::Sheet {
+    /// The rows a menu opened on the row at `place` acts on, as the data numbers them: the
+    /// selection when the row is in it; otherwise the row alone, selected first.
+    pub fn menu_rows(&self, place: usize) -> Vec<usize> {
+        let row = self.data(place);
+        if self.chosen.with_untracked(|rows| rows.binary_search(&row).is_err()) {
+            self.pick(place, Mods::NONE);
+        }
+        self.chosen.get_untracked()
+    }
+}
+
 /// Runs `open` when the view `of` is clicked with the other button: a menu at the pointer,
 /// opened with `popup::open_now`, in the scope `of` was mounted in. No node is added.
 pub fn on_context(cx: &mut MountCx, of: NodeId, open: impl Fn(&mut Tree, Scope, Point) + 'static) {

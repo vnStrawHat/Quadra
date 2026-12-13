@@ -5,13 +5,14 @@ use std::rc::Rc;
 
 use quadra_headless::menu::{self, Ends, Line};
 use quadra_layout::{Align, Justify};
-use quadra_reactive::signal;
-use quadra_tree::{Along, Side, State};
+use quadra_prim::Point;
+use quadra_reactive::{Scope, Signal, on_cleanup, signal};
+use quadra_tree::{Along, Side, State, Tree};
 use quadra_view::{Div, NodeRef, Place, by_text, column, div, row, scroll, text};
 
 use super::MenuItem;
 use crate::icon::icon;
-use crate::popup::{EDGE, listing, popup};
+use crate::popup::{EDGE, listing, open_now, popup};
 use crate::{icons, size, token};
 
 /// The most of a menu that shows before it scrolls.
@@ -136,4 +137,29 @@ pub(crate) fn rows(items: Vec<MenuItem>, ends: Ends) -> Div {
         true => column().child(scroll(signal(0.0), list).container(div().height(MOST))),
         false => list,
     }
+}
+
+/// Opens a menu of `items` at `at` as a context menu does: under it by the gap of a popup,
+/// so the pointer is over none of its rows. No items, no menu: an app's setting may turn it
+/// off. `shown` is true while it is open.
+pub(crate) fn open_at(
+    tree: &mut Tree,
+    owner: Scope,
+    at: Point,
+    items: Vec<MenuItem>,
+    shown: Option<Signal<bool>>,
+) {
+    if items.is_empty() {
+        return;
+    }
+    open_now(tree, owner, Place::At(Point::new(at.x, at.y + 4.0)), move |close| {
+        // In the popup's scope: it ends as the popup closes.
+        if let Some(shown) = shown {
+            shown.try_set(true);
+            on_cleanup(move || {
+                shown.try_set(false);
+            });
+        }
+        rows(items, Ends { done: close, leave: None })
+    })
 }

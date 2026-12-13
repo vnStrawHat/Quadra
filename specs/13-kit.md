@@ -509,7 +509,12 @@ As built so far:
   numbers them, in a signal the caller may own (`.selected(..)`). `.on_activate(|row| ..)`
   opens what a row names, as a list does: a double click on the row, or Enter on the row
   the keys are on, gives it the row as the data numbers it; the arrows only move. A button
-  in a cell keeps its press and its Enter to itself.
+  in a cell keeps its press and its Enter to itself. `.row_menu(|rows| items)` gives the
+  rows a menu: a click with the other button on a row, or the menu key or Shift-F10 on the
+  row the keys are on, opens it under the pointer or under that row, for the rows it acts
+  on, as the data numbers them. Those are the selection when the row is in it (a right
+  click keeps it); otherwise the row alone, selected first, so what the menu does lands
+  on the row the user sees it opened on.
 - **What a cell shows** (`table.rs`): what a cell says stays what it is, what sorts, what
   is copied and what live data compares; a column may show it otherwise.
   `.view(|row, says| view)` builds a cell's view once for each row that is mounted: `row`
@@ -824,7 +829,10 @@ of the window) and the shadow of its level.
   handler (`popup::open_now`), and goes with the scope of the view if it is still open then.
   The items are asked for as it opens; none, and nothing opens (an app's setting turns the
   menu off so, without mounting the view again). `.while_open(signal)` is written true as it
-  opens and false as it closes, however it closes: what it was opened on can show it.
+  opens and false as it closes, however it closes: what it was opened on can show it. Its
+  items know nothing of where in the view it was opened: a view of many things gives each
+  its own menu (the log view's lines, a work tab), or has one that knows (a table's
+  `.row_menu`).
 - The width a popup is said to have is that of its plane, border and all: what it holds
   asks for 2 px less (`popup::EDGE`). A menu is 200 px at least so.
 - The region a popup is shown in is not displayed (`.display(Display::None)`): where the

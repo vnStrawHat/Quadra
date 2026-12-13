@@ -7,15 +7,14 @@ mod search;
 use std::rc::Rc;
 
 use quadra_layout::Align;
-use quadra_prim::Point;
-use quadra_reactive::{Signal, on_cleanup, signal};
+use quadra_reactive::{Signal, signal};
 use quadra_tree::NodeId;
-use quadra_view::{AnyView, Div, MountCx, NodeRef, Place, View, by_text, div, row};
+use quadra_view::{AnyView, Div, MountCx, NodeRef, View, by_text, div, row};
 
-pub(crate) use self::rows::rows;
+pub(crate) use self::rows::{open_at, rows};
 pub use self::search::{menu_beside, searched_icon_button, searched_menu};
 use crate::button::{Button, Size, Variant, button, icon_button};
-use crate::popup::{below, listing, open_now, popover, popup};
+use crate::popup::{below, listing, popover, popup};
 use crate::token;
 pub(crate) use quadra_headless::menu::Ends;
 
@@ -184,21 +183,7 @@ where
     fn mount(self, cx: &mut MountCx) -> NodeId {
         let (of, items, shown) = (self.of.mount(cx), Rc::new(self.items), self.open);
         quadra_headless::menu::on_context(cx, of, move |tree, owner, at| {
-            // Under the pointer by the gap of a popup: the pointer is then over none of its rows.
-            // No items, no menu: the app's setting may turn it off.
-            let (place, items) = (Place::At(Point::new(at.x, at.y + 4.0)), items());
-            if !items.is_empty() {
-                open_now(tree, owner, place, move |close| {
-                    // In the popup's scope: it ends as the popup closes.
-                    if let Some(shown) = shown {
-                        shown.try_set(true);
-                        on_cleanup(move || {
-                            shown.try_set(false);
-                        });
-                    }
-                    rows(items, Ends { done: close, leave: None })
-                })
-            }
+            open_at(tree, owner, at, items(), shown)
         });
         of
     }

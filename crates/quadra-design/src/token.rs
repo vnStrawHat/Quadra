@@ -202,7 +202,7 @@ pub const SERIES: [Token; 8] =
 /// The measures of the design language (specs/design): the radii of controls, the spaces
 /// between things, and times in milliseconds. A theme file's `measures` may give them other
 /// numbers under these names; the order is that of their numbers.
-pub const MEASURES: [(&str, f32); 14] = [
+pub const MEASURES: [(&str, f32); 16] = [
     ("radius_xs", 2.0),
     ("radius_sm", 4.0),
     ("radius_md", 6.0),
@@ -217,6 +217,8 @@ pub const MEASURES: [(&str, f32); 14] = [
     ("space_xxxl", 32.0),
     ("duration_fast", 150.0),
     ("duration_slow", 400.0),
+    ("row_data", 24.0),
+    ("row_item", 28.0),
 ];
 
 /// The radii (specs/design/space.md): marks; small things and what is inside a rounded thing;
@@ -238,3 +240,15 @@ pub const SPACE_XXXL: Measure = Measure(11, 32);
 /// What comes and goes (a toast), and what fades slowly (a scroll thumb).
 pub const DURATION_FAST: Measure = Measure(12, 150);
 pub const DURATION_SLOW: Measure = Measure(13, 400);
+/// The heights of rows at a text scale of 1 (specs/17, "The heights of rows are measures"):
+/// a data row (a list's, a table's, a tree's, a menu's heading), an item row (a sidebar's
+/// place, a menu's row, a palette's command).
+pub const ROW_DATA: Measure = Measure(14, 24);
+pub const ROW_ITEM: Measure = Measure(15, 28);
+
+/// A measure's number under the app's theme, read when the view is built: a row's height
+/// (`.height(by_text(token::px(token::ROW_ITEM)))`). Its own number where no app gives one.
+pub fn px(measure: Measure) -> f32 {
+    let theme = quadra_reactive::use_context::<quadra_reactive::Signal<std::rc::Rc<quadra_tree::Theme>>>();
+    theme.map_or(f32::from(measure.1), |theme| theme.with_untracked(|theme| theme.measure(measure)))
+}

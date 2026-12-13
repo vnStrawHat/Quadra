@@ -92,9 +92,17 @@ numbers (13, "Tokens").
   hold it. A transition's time may be a measure, read from the theme of the box when it is
   mounted. The kit names its measures (`token::RADIUS_XS` to `RADIUS_LG`: 2, 4, 6, 10;
   `SPACE_XXS` to `SPACE_XXXL`: 2, 4, 6, 8, 12, 16, 24, 32; `DURATION_FAST` 150 and
-  `DURATION_SLOW` 400) and a theme file
+  `DURATION_SLOW` 400; `ROW_DATA` 24 and `ROW_ITEM` 28) and a theme file
   may give them other numbers under their names in lower case (`"measures": {"radius_md": 8}`).
   Its controls take their radii from them; the constants of `size` stay for arithmetic.
+- **The heights of rows are measures.** A data row (a list's, a table's, a tree's, a
+  dropdown's, a menu's heading) is `ROW_DATA`, an item row (a sidebar's place, a menu's row,
+  a palette's command) is `ROW_ITEM`, so a theme that raises them (`"row_item": 36`) makes
+  sidebars, menus and lists roomier together, and a view still writes no height of its own.
+  A row is a box of a line of text: the number is at a text scale of 1 and grows with text
+  (`by_text`). It is read from the app's theme when the view is built (`token::px`), as a
+  list's row height is a number it is built with: a theme given at the start reaches every
+  row; one that changes the rows later reaches the views built after it.
 - **Type** stays constants of the kit (`quadra_design::size`, `fonts`): a family is a name the
   text system knows, and no theme file varies one yet.
 - **What below the headless crate still has a look**: the scroll thumb (6 px, 4 px in from the edge,

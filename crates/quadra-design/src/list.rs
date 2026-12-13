@@ -31,11 +31,18 @@ where
     V: View + 'static,
     F: Fn(Signal<usize>) -> V + 'static,
 {
-    List { count: Box::new(count), selected, row, row_height: 24.0, activate: None, empty: None }
+    List {
+        count: Box::new(count),
+        selected,
+        row,
+        row_height: token::px(token::ROW_DATA),
+        activate: None,
+        empty: None,
+    }
 }
 
 impl<F> List<F> {
-    /// The height of every row: a data row (24) unless told; 32 for the rows of a picker.
+    /// The height of every row: a data row (`token::ROW_DATA`) unless told; 32 for the rows of a picker.
     pub fn row_height(mut self, height: f32) -> Self {
         self.row_height = height;
         self

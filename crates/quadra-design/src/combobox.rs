@@ -16,7 +16,6 @@ use crate::popup::surface;
 use crate::{icons, token};
 
 /// The height of an option, and the most of the list that shows.
-const ROW: f32 = 24.0;
 const MOST: f32 = 240.0;
 
 type Pick = Rc<dyn Fn(usize)>;
@@ -62,7 +61,7 @@ impl View for Combobox {
             let line = row()
                 .align_items(Align::Center)
                 .grow(1.0)
-                .height(by_text(ROW))
+                .height(by_text(token::px(token::ROW_DATA)))
                 .padding_x(token::SPACE_SM)
                 .radius(token::RADIUS_SM);
             let line = line.label(options[i].clone());
@@ -91,7 +90,7 @@ impl View for Combobox {
         let fill = crate::layout::fills();
         let panel = move |found: &quadra_headless::pick::Found, rows| {
             let matches = found.matches;
-            let row_px = by_text(ROW);
+            let row_px = by_text(token::px(token::ROW_DATA));
             let tall = move || Length::Px((matches.get().len() as f32 * row_px() + 8.0).min(MOST));
             let (field_of, fill) = (field_of.clone(), fill);
             let list = surface(1).width(move || Length::Px(wide.get()));

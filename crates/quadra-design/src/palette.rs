@@ -165,9 +165,9 @@ impl<F> Palette<F> {
         self
     }
 
-    /// Rows of 23 px, a state's mark first and a slot for the check: a picker of names.
+    /// Data rows, a state's mark first and a slot for the check: a picker of names.
     pub fn dense(mut self) -> Self {
-        (self.look.row, self.look.head, self.look.dense) = (24.0, 24.0, true);
+        (self.look.row, self.look.dense) = (self.look.head, true);
         self
     }
 
@@ -197,7 +197,8 @@ where
     F: Fn() -> Vec<Command> + 'static,
 {
     let (ask, none) = ("Type a command…".into(), "No commands".into());
-    let look = Look { row: 28.0, head: 24.0, dense: false, enter: true };
+    let look =
+        Look { row: token::px(token::ROW_ITEM), head: token::px(token::ROW_DATA), dense: false, enter: true };
     let (note, foot, footnote, under) = (None, None, None, None);
     Palette { open, commands, ask, none, note, foot, footnote, under, width: 608.0, look }
 }

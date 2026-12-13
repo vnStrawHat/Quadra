@@ -14,15 +14,14 @@ use crate::icon::icon;
 use crate::popup::{EDGE, listing, popup};
 use crate::{icons, size, token};
 
-/// The height of a row, and the most of a menu that shows before it scrolls.
-const ROW: f32 = 28.0;
+/// The most of a menu that shows before it scrolls.
 const MOST: f32 = 450.0;
 
-/// A row that is chosen: 28 px high, 4 px in from the menu's edge, 8 px beside what it holds,
+/// A row that is chosen: an item row high (`token::ROW_ITEM`), 4 px in from the menu's edge, 8 px beside what it holds,
 /// 6 px between its parts, the shortcut at the right and 16 px from the label at least.
 fn face(item: &MenuItem, marks: bool) -> Div {
     let face = row()
-        .height(by_text(ROW))
+        .height(by_text(token::px(token::ROW_ITEM)))
         .grow(1.0)
         .padding_x(token::SPACE_MD)
         .gap(token::SPACE_SM)
@@ -89,6 +88,7 @@ pub(crate) fn rows(items: Vec<MenuItem>, ends: Ends) -> Div {
         item.icon.is_some() || item.dot.is_some() || item.swatch.is_some() || item.checked.is_some()
     });
     let mut lines = Vec::new();
+    let (row_px, head_px) = (token::px(token::ROW_ITEM), token::px(token::ROW_DATA));
     let mut height = 8.0;
     for item in items {
         if item.separator {
@@ -101,15 +101,15 @@ pub(crate) fn rows(items: Vec<MenuItem>, ends: Ends) -> Div {
         if item.heading {
             let words = text(item.label.clone()).size(size::TEXT_SM.size).color(token::TEXT_2);
             let head = row()
-                .height(by_text(24.0))
+                .height(by_text(head_px))
                 .padding_x(token::SPACE_MD)
                 .align_items(Align::Center)
                 .child(words);
             lines.push(Line::Part(Box::new(head)));
-            height += 20.0;
+            height += head_px;
             continue;
         }
-        height += ROW;
+        height += row_px;
         let mut line = menu::Row::new(face(&item, marks), item.label.clone());
         let (mut wrap, beside) = (div().padding_x(token::SPACE_XS), NodeRef::new());
         if !item.items.is_empty() {

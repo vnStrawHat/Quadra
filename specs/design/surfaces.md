@@ -129,7 +129,7 @@ apart, its title (16, `text_2`) over it, 8 apart.
   switches are 22 px icon buttons whose on state is an accent icon.
 - **Activity bar**: 40 wide; an item is 40 × 40 with a 16 px icon; the active one has a 2 px
   `accent` bar at its left.
-- **Sidebar** (navigation): rows of 28, an icon 16 and a label, 8 inside, a section label
+- **Sidebar** (navigation): item rows (28, `row_item`), an icon 14 and a label 6 apart, 12 inside, a section label
   (12, `text_2`) over each group, 16 between groups; the chosen row `accent_tint` with the 2 px
   bar.
 - **Split**: a 1 px `line_strong` seam with a 6 px grab area; no handle is drawn.

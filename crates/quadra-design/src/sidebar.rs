@@ -191,9 +191,9 @@ impl View for Sidebar {
     }
 }
 
-/// The row of a place: 26 px, 12 px in from each side, its icon of 14 px, its label and its
-/// count, 6 px apart; filled when chosen, with
-/// the accent's mark at its left and its icon in the accent.
+/// The row of a place: an item row (`token::ROW_ITEM`), 12 px in from each side, its icon
+/// of 14 px, its label and its count, 6 px apart; filled when chosen, with the accent's mark
+/// at its left and its icon in the accent.
 fn place(
     item: NavItem,
     chosen: Signal<&'static str>,
@@ -205,7 +205,7 @@ fn place(
     let line = row()
         .align_items(Align::Center)
         .gap(token::SPACE_SM)
-        .height(by_text(28.0))
+        .height(by_text(token::px(token::ROW_ITEM)))
         .padding_x(token::SPACE_LG);
     let line = line.justify(move || if folded() { Justify::Center } else { Justify::Start });
     let (name, count) = (item.label.clone(), counts.clone());

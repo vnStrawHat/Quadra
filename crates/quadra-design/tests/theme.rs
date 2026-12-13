@@ -119,8 +119,11 @@ fn a_theme_file_gives_measures_other_numbers() {
     use token::*;
     let bare = quadra_tree::Theme::new(Vec::new());
     let named = [RADIUS_XS, RADIUS_SM, RADIUS_MD, RADIUS_LG, SPACE_XXS, SPACE_XS, SPACE_SM, SPACE_MD];
-    let named =
-        [&named[..], &[SPACE_LG, SPACE_XL, SPACE_XXL, SPACE_XXXL, DURATION_FAST, DURATION_SLOW]].concat();
+    let named = [
+        &named[..],
+        &[SPACE_LG, SPACE_XL, SPACE_XXL, SPACE_XXXL, DURATION_FAST, DURATION_SLOW, ROW_DATA, ROW_ITEM],
+    ]
+    .concat();
     assert_eq!(named.len(), MEASURES.len());
     for (at, (measure, (name, own))) in named.iter().zip(MEASURES).enumerate() {
         assert_eq!((measure.0 as usize, bare.measure(*measure)), (at, own), "{name}");
@@ -143,4 +146,26 @@ fn a_theme_file_gives_measures_other_numbers() {
         error(r#"{"mode": "dark", "measures": {"radius_md": -1}}"#),
         "measures.radius_md: a number of 0 or more"
     );
+}
+
+#[test]
+fn a_theme_that_raises_item_rows_makes_a_sidebars_places_taller() {
+    use quadra_design::{NavItem, sidebar};
+    use quadra_reactive::{provide, signal};
+    let place = |file: &str| {
+        let theme = std::rc::Rc::new(theme_from_json(file).unwrap().theme());
+        let mut h = quadra_testing::Harness::new();
+        h.tree.set_theme(theme.clone());
+        h.mount(move || {
+            // As an app gives its views the theme.
+            provide(signal(theme));
+            let places = sidebar(signal("a")).group("", [NavItem::new("a", "Inbox")]);
+            quadra_design::root().child(quadra_view::row().grow(1.0).child(places))
+        });
+        h.frame();
+        let inbox = h.get_by_role(quadra_tree::Role::TreeItem, "Inbox").node();
+        h.tree.window_rect(inbox).height
+    };
+    assert_eq!(place(r#"{"mode": "dark"}"#), 28.0);
+    assert_eq!(place(r#"{"mode": "dark", "measures": {"row_item": 36}}"#), 36.0);
 }

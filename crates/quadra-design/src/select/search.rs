@@ -15,7 +15,6 @@ use crate::palette::{best, fuzzy_hits, marked};
 use crate::{icons, token};
 
 /// The height of an option, and the most of the list that shows.
-const ROW: f32 = 24.0;
 const MOST: f32 = 280.0;
 
 /// What the popup of a select that is searched holds, `width` wide.
@@ -43,7 +42,7 @@ pub(super) fn searched(
             .align_items(Align::Center)
             .gap(token::SPACE_MD)
             .grow(1.0)
-            .height(by_text(ROW))
+            .height(by_text(token::px(token::ROW_DATA)))
             .padding_x(token::SPACE_SM);
         let line = line.radius(token::RADIUS_SM).label(options[i].clone());
         let line = line.hover(|s| s.bg(token::PANEL_HOVER)).when(State::SELECTED, |s| s.bg(token::PRESS));
@@ -82,7 +81,7 @@ pub(super) fn searched(
     let head = head.border_bottom(1.0).border_color(token::LINE);
     let head = head.child(icon(icons::SEARCH).size(12.0).color(token::TEXT_3));
     let head = head.child(div().grow(1.0).child(field));
-    let row_px = by_text(ROW);
+    let row_px = by_text(token::px(token::ROW_DATA));
     let tall = move || Length::Px((matches.get().len().max(1) as f32 * row_px() + 8.0).min(MOST));
     let list = scroll(signal(0.0), rows).container(div().height(tall));
     let panel = column().width(width).selection_color(token::SELECTION);

@@ -19,7 +19,6 @@ use crate::{icons, token};
 type Told = Box<dyn Fn(&str)>;
 
 const INDENT: f32 = 20.0;
-const ROW: f32 = 24.0;
 
 /// A thing of a tree: what it is known by, what it is called, and what is in it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -124,7 +123,14 @@ pub struct Tree {
 /// A tree of what `roots` gives, asked again when what it reads changes. `chosen` holds the
 /// id of the selected thing, if any. Give the tree a height, or let it grow.
 pub fn tree(roots: impl Fn() -> Vec<TreeNode> + 'static, chosen: Signal<Option<String>>) -> Tree {
-    Tree { roots: Box::new(roots), chosen, open: None, sizes: (ROW, INDENT), on_open: None, many: None }
+    Tree {
+        roots: Box::new(roots),
+        chosen,
+        open: None,
+        sizes: (token::px(token::ROW_DATA), INDENT),
+        on_open: None,
+        many: None,
+    }
 }
 
 impl Tree {

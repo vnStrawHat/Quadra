@@ -140,6 +140,23 @@ fn fonts_are_loaded_from_memory_and_found_by_their_family() {
 }
 
 #[test]
+fn fonts_loaded_one_call_after_another_are_all_found_at_each_weight() {
+    let mut dw = DirectWrite::new().unwrap();
+    let file = |name: &str| std::fs::read(format!("../quadra-design/fonts/{name}.ttf")).unwrap();
+    let (plex, semibold, lilex) =
+        (file("IBMPlexSans-Regular"), file("IBMPlexSans-SemiBold"), file("Lilex-Regular"));
+    assert_eq!(dw.load_fonts(&[&plex]).unwrap(), ["IBM Plex Sans"]);
+    assert_eq!(dw.load_fonts(&[&lilex, &semibold]).unwrap(), ["Lilex", "IBM Plex Sans"]);
+    for (family, weight) in [("IBM Plex Sans", 400), ("IBM Plex Sans", 600), ("Lilex", 400)] {
+        let key = FontKey { family: Rc::from(family), weight, italic: false };
+        assert!(dw.face(&key).is_some(), "{family} {weight}");
+    }
+    // A file that is no font leaves the families loaded before.
+    assert!(dw.load_fonts(&[b"not a font"]).is_err());
+    assert!(dw.face(&FontKey { family: Rc::from("Lilex"), weight: 700, italic: false }).is_some());
+}
+
+#[test]
 fn text_goes_from_a_view_to_pixels() {
     let mut dw = DirectWrite::new().unwrap();
     dw.cleartype = false;

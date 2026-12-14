@@ -69,7 +69,14 @@ impl DirectWrite {
                 builder.AddFontFile(&file)?;
             }
             let collection = self.collection_of(&builder)?;
-            self.loaded = Some(Loaded { factory: self.factory.clone(), loader, builder, collection });
+            // Changed in place: a `Loaded` dropped would take back the loader its files are
+            // read through.
+            match &mut self.loaded {
+                Some(loaded) => loaded.collection = collection,
+                None => {
+                    self.loaded = Some(Loaded { factory: self.factory.clone(), loader, builder, collection })
+                }
+            }
             Ok(names)
         }
     }

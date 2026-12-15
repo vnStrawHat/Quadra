@@ -46,6 +46,16 @@ fn term(fed: &str) -> Term {
 impl Term {
     /// Ctrl+click on a cell: the text told with the link, and the cells underlined.
     fn click(&mut self, row: usize, col: usize) -> (Option<String>, usize) {
+        let (link, lines) = self.follow(row, col);
+        (link.text, lines)
+    }
+
+    /// What the pressed row alone is told to show.
+    fn row(&mut self, row: usize, col: usize) -> Option<String> {
+        self.follow(row, col).0.row
+    }
+
+    fn follow(&mut self, row: usize, col: usize) -> (TermLink, usize) {
         let at = Point::new(8.0 + col as f32 * 6.0 + 3.0, 8.0 + row as f32 * 14.0 + 7.0);
         for input in [PointerInput::Move, PointerInput::Down, PointerInput::Up] {
             self.h.tree.pointer(input, MouseButton::Left, at, Mods::CTRL, self.h.now());
@@ -60,7 +70,7 @@ impl Term {
         let line = |i: &&quadra_render::Instance| i.kind == Kind::Quad as u32 && i.bounds[3] == 1.0;
         let lines = layers.flatten().filter(line).count();
         let link = self.links.borrow_mut().pop().expect("a link");
-        (link.text, lines)
+        (link, lines)
     }
 }
 
@@ -119,4 +129,30 @@ fn a_link_wrapped_off_the_top_of_the_rows_that_show_still_shows_its_target() {
     let mut t = term(&(run(1, 1, "", &url, &url) + &"\r\n".repeat(7)));
     assert!(t.s.screen_text()[0].starts_with(TAIL), "{:?}", t.s.screen_text());
     assert_eq!(t.click(0, 5), (None, TAIL.len()));
+}
+
+#[test]
+fn the_pressed_row_is_told_beside_the_link() {
+    for id in ["id=1", ""] {
+        let mut t = term(&(run(1, 3, id, URL, HEAD) + &run(2, 1, id, URL, TAIL)));
+        assert_eq!(t.row(0, 5).as_deref(), Some(HEAD), "{id:?}");
+        assert_eq!(t.row(1, 5).as_deref(), Some(TAIL), "{id:?}");
+    }
+    // Wrapped by the terminal, an OSC 8 link and a URL in the text: the same.
+    let url = format!("{HEAD}{}{TAIL}", "a".repeat(64 - HEAD.len()));
+    for fed in [run(1, 1, "", &url, &url), url.clone()] {
+        let mut t = term(&fed);
+        assert_eq!(t.click(1, 5), (None, url.len()));
+        assert_eq!(t.row(0, 5).as_deref(), Some(&url[..64]));
+        assert_eq!(t.row(1, 5).as_deref(), Some(TAIL));
+        // Its first row off the screen, one row of it shows.
+        t.s.feeder().feed("\r\n".repeat(7).as_bytes(), Instant::now());
+        t.h.settle();
+        assert_eq!((t.click(0, 5), t.row(0, 5).as_deref()), ((None, TAIL.len()), Some(TAIL)));
+    }
+    // A link on one row has no other to tell apart, nor has one that only shares its target.
+    assert_eq!(term(&run(1, 1, "id=1", URL, "here")).row(0, 1), None);
+    assert_eq!(term("www.example.com").row(0, 1), None);
+    let mut apart = term(&(run(1, 1, "", URL, "first") + &run(2, 1, "", URL, "second")));
+    assert_eq!(apart.row(1, 1), None);
 }

@@ -327,13 +327,16 @@ shell's handle.
   same link, as a program that places its rows itself (a multiplexer) wraps none of them.
   Rows of a link the program gave no `id` are one link only when their text read together is
   the target from its start, since all links to one target share theirs. With `Terminal::on_link(f)`, a press of the left button with Ctrl
-  on a link calls `f(TermLink { url, text })` and does nothing else: no selection, and neither
+  on a link calls `f(TermLink { url, text, row })` and does nothing else: no selection, and neither
   the press nor its release goes to a program that reports the mouse. `url` is an OSC 8 target
   as the program gave it (no scheme is filtered here: what opens, what asks first and what is
   refused is the app's); `text` is an OSC 8 link's visible text when it is not its target. The
   text of several rows is told together only when it is the target from its start; otherwise
   `text` is the pressed line's own, so a row that names another place is never hidden behind
-  an honest one above it.
+  an honest one above it. `row` is what the pressed row alone shows, for any link on more rows
+  than that one (placed by a program or wrapped, a URL in the text too, its other rows off the
+  screen too): a row may read as an address of another host while the rows together are the
+  target, and whether to warn of that is the app's.
   While Ctrl is held over a link (the pointer moving, or Ctrl pressed or released with the view
   focused), its cells are underlined and the pointer is a hand. The link is looked for only
   while Ctrl is held, and again only when the cell or Ctrl changed; a change paints the view

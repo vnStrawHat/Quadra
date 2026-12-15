@@ -86,7 +86,12 @@ impl Term {
 }
 
 fn link(url: &str, text: Option<&str>) -> TermLink {
-    TermLink { url: url.into(), text: text.map(Into::into) }
+    TermLink { url: url.into(), text: text.map(Into::into), row: None }
+}
+
+/// A URL in the text, on more rows than the pressed one, which shows `row` of it.
+fn wrapped(url: &str, row: &str) -> TermLink {
+    TermLink { url: url.into(), text: None, row: Some(row.into()) }
 }
 
 #[test]
@@ -114,9 +119,9 @@ fn a_url_that_wraps_is_one_link() {
     t.feed(format!("{} {url} end", "x".repeat(40)).as_bytes());
     assert!(t.s.screen_text()[1].starts_with("aaaa"), "it wraps");
     t.ctrl_click(1, 5);
-    assert_eq!(t.followed(), [link(&url, None)]);
+    assert_eq!(t.followed(), [wrapped(&url, &url[23..])]);
     t.ctrl_click(0, 45);
-    assert_eq!(t.followed(), [link(&url, None)], "from its first row too");
+    assert_eq!(t.followed(), [wrapped(&url, &url[..23])], "from its first row too");
 }
 
 #[test]
@@ -135,7 +140,7 @@ fn a_url_wrapped_off_the_top_of_the_rows_that_show_is_still_whole() {
     );
     assert!(t.s.screen_text()[0].starts_with("aaaa"), "its first rows went into the history");
     t.ctrl_click(0, 5);
-    assert_eq!(t.followed(), [link(&url, None)]);
+    assert_eq!(t.followed(), [wrapped(&url, &"a".repeat(64))]);
 }
 
 #[test]

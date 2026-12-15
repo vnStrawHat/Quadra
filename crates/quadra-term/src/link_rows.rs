@@ -33,7 +33,8 @@ fn beside(line: &SnapshotRow, id: HyperlinkId, by: &Range<usize>) -> Option<Rang
     runs(line, id).min_by_key(|it| it.start.saturating_sub(by.end).max(by.start.saturating_sub(it.end)))
 }
 
-fn text_of(line: &SnapshotRow, run: &Range<usize>) -> String {
+/// What the cells of a row show, without the space around it.
+pub(crate) fn text_of(line: &SnapshotRow, run: &Range<usize>) -> String {
     let mut text = String::new();
     for col in run.clone().filter(|&c| !line.cells[c].width.is_spacer()) {
         push_cell(&mut text, line, col);

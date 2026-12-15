@@ -12,16 +12,22 @@ use quadra_prim::Point;
 use quadra_tree::{Handle, NodeId, PointerKind, Tree};
 use quadra_view::MountCx;
 
-use crate::link_rows::{over_rows, push_cell};
+use crate::link_rows::{over_rows, push_cell, text_of};
 use crate::session::Session;
 use crate::widget::TerminalWidget;
 
-/// A link the user followed: what it opens, and the visible text of an OSC 8 link when that is
-/// not its target (a URL in the text is its own text).
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A link the user followed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TermLink {
+    /// What it opens.
     pub url: String,
+    /// The visible text of an OSC 8 link when that is not its target (a URL in the text is its
+    /// own text).
     pub text: Option<String>,
+    /// What the pressed row shows of the link, when the link is on more rows than that one: it
+    /// may read as an address of its own, and `text` does not tell when the rows together are
+    /// the target.
+    pub row: Option<String>,
 }
 
 /// The cells a link covers: a row and its columns, for each of its rows.
@@ -58,7 +64,9 @@ pub(crate) fn link_at(
     let k = at.iter().rposition(|&(r, c, _)| r == row && c <= col)?;
     let cell = |i: usize| &rows[at[i].0].cells[at[i].1];
     let byte = |i: usize| at.get(i).map_or(text.len() - after.len(), |it| it.2);
-    let (from, to, link) = match cell(k).hyperlink {
+    // Its cells when its rows do not wrap, and whether it goes on off the rows that show.
+    let (mut placed, mut beyond) = (None, false);
+    let (from, to, url, text) = match cell(k).hyperlink {
         Some(id) => {
             let from = (0..k).rev().take_while(|&i| cell(i).hyperlink == Some(id)).last().unwrap_or(k);
             let to = (k..at.len()).find(|&i| cell(i).hyperlink != Some(id)).unwrap_or(at.len());
@@ -71,35 +79,39 @@ pub(crate) fn link_at(
                 && let Some((n, rest)) = url.match_indices(shown).find(begun)
             {
                 shown = &url[..n + rest.len()];
+                beyond = true;
             }
-            let told = |shown: &str| (shown != url).then(|| shown.to_string());
             // The same link in rows that do not wrap, unless this line already says more of it.
-            if let Some((cells, read)) = over_rows(rows, (id, target), (row, at[k].1))
-                && (!target.implicit || read.as_ref().is_some_and(|it| it.len() >= shown.len()))
-            {
-                let shown = read.as_deref().filter(|it| it.len() >= shown.len()).unwrap_or(shown);
-                let text = told(shown);
-                return Some((TermLink { url, text }, cells));
-            }
-            let text = told(shown);
-            (from, to, TermLink { url, text })
+            let over = over_rows(rows, (id, target), (row, at[k].1));
+            let (cells, read) = over.map_or((None, None), |it| (Some(it.0), it.1));
+            let read = read.as_deref().filter(|it| it.len() >= shown.len());
+            placed = cells.filter(|_| !target.implicit || read.is_some());
+            let shown = read.unwrap_or(shown);
+            let text = (shown != url).then(|| shown.to_string());
+            (from, to, url, text)
         }
         None => {
             let span = quadra_text::find_urls(&text).into_iter().find(|it| it.range.contains(&at[k].2))?;
             let from = at.partition_point(|it| it.2 < span.range.start);
             let to = at.partition_point(|it| it.2 < span.range.end);
-            (from, to, TermLink { url: span.url, text: None })
+            beyond = span.range.start < before.len() || span.range.end > text.len() - after.len();
+            (from, to, span.url, None)
         }
     };
-    let mut cells: Cells = Vec::new();
-    for &(r, c, _) in &at[from..to] {
-        let (id, c) = (rows[r].id, c as u16);
-        match cells.last_mut() {
-            Some((last, cols)) if *last == id => cols.end = c + 1,
-            _ => cells.push((id, c..c + 1)),
+    let cells = placed.unwrap_or_else(|| {
+        let mut cells: Cells = Vec::new();
+        for &(r, c, _) in &at[from..to] {
+            let (id, c) = (rows[r].id, c as u16);
+            match cells.last_mut() {
+                Some((last, cols)) if *last == id => cols.end = c + 1,
+                _ => cells.push((id, c..c + 1)),
+            }
         }
-    }
-    Some((link, cells))
+        cells
+    });
+    let pressed = cells.iter().find(|it| it.0 == rows[row].id).filter(|_| beyond || cells.len() > 1);
+    let row = pressed.map(|(_, cols)| text_of(&rows[row], &(cols.start.into()..cols.end.into())));
+    Some((TermLink { url, text, row }, cells))
 }
 
 impl Session {

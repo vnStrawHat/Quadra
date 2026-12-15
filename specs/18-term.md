@@ -323,11 +323,17 @@ shell's handle.
   link), looked for in the snapshot the view drew last; the rows of the line above and below
   those that show (32 at most each way) are read from the engine, so a URL wrapped off them is
   whole, its cells underlined where they show. An OSC 8 link runs over the cells of its
-  id along the logical line. With `Terminal::on_link(f)`, a press of the left button with Ctrl
+  id along the logical line, and over the rows above and below whose nearest cells have the
+  same link, as a program that places its rows itself (a multiplexer) wraps none of them.
+  Rows of a link the program gave no `id` are one link only when their text read together is
+  the target from its start, since all links to one target share theirs. With `Terminal::on_link(f)`, a press of the left button with Ctrl
   on a link calls `f(TermLink { url, text })` and does nothing else: no selection, and neither
   the press nor its release goes to a program that reports the mouse. `url` is an OSC 8 target
   as the program gave it (no scheme is filtered here: what opens, what asks first and what is
-  refused is the app's); `text` is an OSC 8 link's visible text when it is not its target.
+  refused is the app's); `text` is an OSC 8 link's visible text when it is not its target. The
+  text of several rows is told together only when it is the target from its start; otherwise
+  `text` is the pressed line's own, so a row that names another place is never hidden behind
+  an honest one above it.
   While Ctrl is held over a link (the pointer moving, or Ctrl pressed or released with the view
   focused), its cells are underlined and the pointer is a hand. The link is looked for only
   while Ctrl is held, and again only when the cell or Ctrl changed; a change paints the view
@@ -433,7 +439,8 @@ done, idle. OSC 133 A (a new prompt) drops working, blocked and idle. `?` is ans
   a drag selects and copy gives its text (the harness's clipboard); the wheel scrolls history,
   and goes to a program that reports the mouse.
 - `tests/links.rs`: an OSC 8 link (its visible text when it differs) and a plain URL, one that
-  wraps, Ctrl+click calls the handler and selects nothing nor reaches a program that reports the
+  wraps, an OSC 8 link over rows that do not wrap (with an id and without, beside another pane,
+  and rows that name another place), Ctrl+click calls the handler and selects nothing nor reaches a program that reports the
   mouse, a click without Ctrl selects as before, the hand and the underline while Ctrl is held,
   the link under a press of the other button.
 - `tests/find.rs`: matches in history and on screen, case and whole words, the count, next and

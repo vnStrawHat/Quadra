@@ -19,6 +19,7 @@ mod kept;
 mod keys;
 mod line;
 mod link;
+mod link_rows;
 mod log;
 mod look;
 mod notify;

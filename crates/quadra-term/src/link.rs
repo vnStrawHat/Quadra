@@ -6,12 +6,13 @@ use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use oneterm_vt::{RowId, SnapshotContent, SnapshotState};
+use oneterm_vt::{RowId, SnapshotState};
 use quadra_platform::{Cursor, Key};
 use quadra_prim::Point;
 use quadra_tree::{Handle, NodeId, PointerKind, Tree};
 use quadra_view::MountCx;
 
+use crate::link_rows::{over_rows, push_cell};
 use crate::session::Session;
 use crate::widget::TerminalWidget;
 
@@ -47,12 +48,9 @@ pub(crate) fn link_at(
     // The logical line's text, and where each character's cell is and starts in it.
     let (mut text, mut at) = (before.clone(), Vec::new());
     for (r, line) in rows.iter().enumerate().take(last + 1).skip(first) {
-        for (c, cell) in line.cells.iter().enumerate().filter(|it| !it.1.width.is_spacer()) {
+        for (c, _) in line.cells.iter().enumerate().filter(|it| !it.1.width.is_spacer()) {
             at.push((r, c, text.len()));
-            match cell.content {
-                SnapshotContent::Scalar(ch) => text.push(ch),
-                SnapshotContent::Cluster { start, len } => text.extend(line.cluster(start, len)),
-            }
+            push_cell(&mut text, line, c);
         }
     }
     text.push_str(&after);
@@ -64,9 +62,26 @@ pub(crate) fn link_at(
         Some(id) => {
             let from = (0..k).rev().take_while(|&i| cell(i).hyperlink == Some(id)).last().unwrap_or(k);
             let to = (k..at.len()).find(|&i| cell(i).hyperlink != Some(id)).unwrap_or(at.len());
-            let url = state.hyperlink(id)?.uri.to_string();
-            let shown = text[byte(from)..byte(to)].trim();
-            let text = (shown != url).then(|| shown.to_string());
+            let target = state.hyperlink(id)?;
+            let url = target.uri.to_string();
+            let mut shown = text[byte(from)..byte(to)].trim();
+            // The target's start is in the rows above those that show.
+            let begun = |&(n, _): &(usize, &str)| n > 0 && before.ends_with(&url[..n]);
+            if from == 0
+                && let Some((n, rest)) = url.match_indices(shown).find(begun)
+            {
+                shown = &url[..n + rest.len()];
+            }
+            let told = |shown: &str| (shown != url).then(|| shown.to_string());
+            // The same link in rows that do not wrap, unless this line already says more of it.
+            if let Some((cells, read)) = over_rows(rows, (id, target), (row, at[k].1))
+                && (!target.implicit || read.as_ref().is_some_and(|it| it.len() >= shown.len()))
+            {
+                let shown = read.as_deref().filter(|it| it.len() >= shown.len()).unwrap_or(shown);
+                let text = told(shown);
+                return Some((TermLink { url, text }, cells));
+            }
+            let text = told(shown);
             (from, to, TermLink { url, text })
         }
         None => {

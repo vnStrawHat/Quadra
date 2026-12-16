@@ -4,12 +4,13 @@
 //! underline and strike. A glyph's colour is its class's when the program left it the default
 //! (semantic highlighting), and keeps the look's minimum contrast against its background.
 
-use oneterm_vt::{Attrs, Color as VtColor, CursorShape, Pos, SnapshotContent, SnapshotRow, Style};
+use oneterm_vt::{Attrs, CursorShape, Pos, SnapshotContent, SnapshotRow, Style};
 use quadra_prim::{Color, Edges, Point, Rect};
 use quadra_render::Quad;
 use quadra_text::{FaceId, TextStyle};
 use quadra_tree::{PaintCx, paint_glyph_with};
 
+use crate::contrast::glyph_color;
 use crate::highlight::{Highlight, plain};
 use crate::shape::Scratch;
 use crate::widget::{TerminalWidget, color};
@@ -18,22 +19,6 @@ use crate::widget::{TerminalWidget, color};
 pub(crate) fn colors(w: &TerminalWidget, style: &Style) -> (Color, Color) {
     let (fg, bg) = (color(w.palette.resolve(style.fg)), color(w.palette.resolve(style.bg)));
     if style.attrs.contains(Attrs::INVERSE) { (bg, fg) } else { (fg, bg) }
-}
-
-/// A glyph's colour: its class's when it has one (the program left it the default), else its
-/// style's; moved to the look's contrast unless the program named it exactly or the character
-/// is a drawing (specs/18, "The view"); faint is it at 60 %.
-fn glyph_color(w: &mut TerminalWidget, style: &Style, c: Option<char>, class: Option<Highlight>) -> Color {
-    let named = if style.attrs.contains(Attrs::INVERSE) { style.bg } else { style.fg };
-    let exact = matches!(named, VtColor::Rgb(_) | VtColor::Palette(16..));
-    let drawing =
-        c.is_some_and(|c| matches!(c as u32, 0x2500..=0x25FF | 0xE0B0..=0xE0D7 | 0x1FB00..=0x1FBFF));
-    let (mut fg, bg) = colors(w, style);
-    if let Some(class) = class {
-        fg = w.colors.highlights[class.index()].unwrap_or_else(|| color(w.palette.indexed[class.ansi()]));
-    }
-    let fg = if exact || drawing { fg } else { w.contrast.fg(fg, bg) };
-    if style.attrs.contains(Attrs::DIM) { fg.alpha(0.6) } else { fg }
 }
 
 pub(crate) fn paint(w: &mut TerminalWidget, cx: &mut PaintCx) {
@@ -164,13 +149,18 @@ pub(crate) fn text(
     let (stop, split) = (on_row(cursor.0), on_row(cursor.1));
     let (mut buf, mut token_to) = (String::new(), 0);
     let hovered = w.hover.iter().find(|it| it.0 == row.id).map(|it| it.1.clone()).unwrap_or_default();
+    // The link under Ctrl is a link's colour over the program's own, highlighting on or off.
+    let class = &|col: usize, style: &Style| match hovered.contains(&(col as u16)) {
+        true => Some(Highlight::Url),
+        false => class(col).filter(|_| plain(style)).and_then(Highlight::of),
+    };
     for (col, cell) in row.cells.iter().enumerate() {
         if cell.width.is_spacer() {
             continue;
         }
         let style = row.style_of(cell);
-        let meant = class(col).filter(|_| plain(style)).and_then(Highlight::of);
-        let underlined = meant.is_some_and(Highlight::underlined) || hovered.contains(&(col as u16));
+        let meant = class(col, style);
+        let underlined = meant.is_some_and(Highlight::underlined);
         let blank = matches!(cell.content, SnapshotContent::Scalar(c) if crate::shape::blank(c));
         if blank && !underlined && !style.attrs.intersects(Attrs::ALL_UNDERLINES | Attrs::STRIKEOUT) {
             continue; // nothing to draw, so no colour to work out
@@ -240,7 +230,7 @@ fn token(
     (from, to): (usize, usize),
     (x, baseline): (f32, f32),
     face: FaceId,
-    class: &dyn Fn(usize) -> Option<u8>,
+    class: &dyn Fn(usize, &Style) -> Option<Highlight>,
 ) {
     let mut s = std::mem::take(&mut w.shaping);
     let Scratch { text, starts, placed, inks } = &mut s;
@@ -263,8 +253,7 @@ fn token(
             Some(fg) => fg,
             None => {
                 let first = text[starts[at] as usize..].chars().next();
-                let meant = class(col).filter(|_| plain(style)).and_then(Highlight::of);
-                *inks[at].insert(glyph_color(w, style, first, meant))
+                *inks[at].insert(glyph_color(w, style, first, class(col, style)))
             }
         };
         let glyph = &word.glyphs[g];

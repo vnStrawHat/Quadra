@@ -3,7 +3,12 @@
 
 use std::collections::HashMap;
 
+use oneterm_vt::{Attrs, Color as VtColor, Style};
 use quadra_prim::Color;
+
+use crate::highlight::Highlight;
+use crate::paint::colors;
+use crate::widget::{TerminalWidget, color};
 
 /// The WCAG 2 contrast of two opaque colours, from 1 to 21.
 pub fn contrast_ratio(a: Color, b: Color) -> f32 {
@@ -105,6 +110,28 @@ impl Contrast {
         self.last = Some((pair, color));
         color
     }
+}
+
+/// A glyph's colour: its class's when it has one (the program left it the default, or it is of
+/// the link under Ctrl), else its style's; moved to the look's contrast unless it is what the
+/// program named exactly or the character is a drawing (specs/18, "The view"); faint is it at
+/// 60 %.
+pub(crate) fn glyph_color(
+    w: &mut TerminalWidget,
+    style: &Style,
+    c: Option<char>,
+    class: Option<Highlight>,
+) -> Color {
+    let named = if style.attrs.contains(Attrs::INVERSE) { style.bg } else { style.fg };
+    let exact = class.is_none() && matches!(named, VtColor::Rgb(_) | VtColor::Palette(16..));
+    let drawing =
+        c.is_some_and(|c| matches!(c as u32, 0x2500..=0x25FF | 0xE0B0..=0xE0D7 | 0x1FB00..=0x1FBFF));
+    let (mut fg, bg) = colors(w, style);
+    if let Some(class) = class {
+        fg = w.colors.highlights[class.index()].unwrap_or_else(|| color(w.palette.indexed[class.ansi()]));
+    }
+    let fg = if exact || drawing { fg } else { w.contrast.fg(fg, bg) };
+    if style.attrs.contains(Attrs::DIM) { fg.alpha(0.6) } else { fg }
 }
 
 #[cfg(test)]

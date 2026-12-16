@@ -338,7 +338,9 @@ shell's handle.
   screen too): a row may read as an address of another host while the rows together are the
   target, and whether to warn of that is the app's.
   While Ctrl is held over a link (the pointer moving, or Ctrl pressed or released with the view
-  focused), its cells are underlined and the pointer is a hand. The link is looked for only
+  focused), its cells are underlined, text and line in the colour of a URL (`Highlight::Url`),
+  and the pointer is a hand: so for any link, with semantic highlighting on or off, and over a
+  colour the program gave the text. The link is looked for only
   while Ctrl is held, and again only when the cell or Ctrl changed; a change paints the view
   (it has no paint of its own by row) without taking a new snapshot. Without `on_link` the
   pointer behaves as before. `Session::link_pressed()` is the link under the last press of the
@@ -446,6 +448,8 @@ done, idle. OSC 133 A (a new prompt) drops working, blocked and idle. `?` is ans
   and rows that name another place), Ctrl+click calls the handler and selects nothing nor reaches a program that reports the
   mouse, a click without Ctrl selects as before, the hand and the underline while Ctrl is held,
   the link under a press of the other button.
+- `tests/link_ink.rs`: the link under Ctrl in the colour of a URL, text and line, highlighting on
+  and off, a glyph a cell and with ligatures, over a program's colours; as it was once let go.
 - `tests/find.rs`: matches in history and on screen, case and whole words, the count, next and
   previous wrapping, the view scrolled to a match in history and left alone for one in view,
   output found again after the wait with the current match kept, the quads painted, an empty
